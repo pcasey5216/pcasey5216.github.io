@@ -154,6 +154,15 @@ dialog.collectible{width:min(690px,calc(100% - 24px));background:linear-gradient
 body[data-lesson=arrival] #lesson{margin-top:8px}body[data-lesson=arrival] footer{display:none}body:is([data-lesson=skill],[data-lesson=wbs]) #trees .pagehead,body:is([data-lesson=skill],[data-lesson=wbs]) #treeTip{display:none}body:is([data-lesson=skill],[data-lesson=wbs]) #treeArea{margin-top:18px}body[data-lesson=skill] #treeArea .shoplist{display:none}body[data-lesson=wbs] #treeArea .shoplist{padding:8px 10px}body:is([data-lesson=skill],[data-lesson=wbs]) #treeArea{grid-template-columns:minmax(0,690px);justify-content:center}
 @media(max-width:650px){.comicStage{grid-template-columns:1fr}.comicStage img{border:0;border-bottom:2px solid var(--ink)}.speech{margin:7px 12px 9px 21%;padding:7px 12px;transform:rotate(-1deg);border-width:2px;border-radius:14px;box-shadow:2px 2px var(--ink)}.speech small{font-size:.61rem;margin:0 0 2px}.speech strong{font-size:1.06rem}.speech:before{width:10px;height:10px;left:-7px;top:24%;border-width:2px}.issueTop{font-size:.62rem;padding:6px 9px}.comicSlug{left:7px;top:7px}.comicCaption{padding:10px}.comicCaption p{font-size:.89rem;line-height:1.32}.comicTransport{padding:7px;gap:5px;flex-wrap:wrap}.comicControls{gap:3px}.comicControls button{padding:6px;font-size:.75rem}.pageDots i{width:8px}.folio{padding-right:9px}.crewSheet{grid-template-columns:1fr}.portraitFrame{max-width:min(45vw,180px);justify-self:center}.crewBio .pullquote{font-size:.95rem}.collectible #modalBody{padding:13px}.collectible h2{margin:9px 0}.collectible .buttons{margin-top:10px}.exhibitPlate svg{max-height:160px}.practiceScope{height:153px}.nodeRow{padding-left:calc(var(--depth) * 5px)}.nodeRow .fold,.nodeRow .twig{width:24px;flex-basis:24px}.nodeRow .pick{gap:4px}.nodeRow .cost{font-size:.69rem}.comicReader{box-shadow:3px 4px #071212}}
 @media(prefers-reduced-motion:reduce){.comicStage img{animation:none}}
+.radioDialStatus,.dialEarned{line-height:1.45}
+#radioActions .radioDialStatus{margin:.55rem 0 .2rem;color:var(--dim);font-size:.79rem}
+#modalBody .dialEarned{margin:0 0 .6rem;flex:0 0 auto;color:var(--paper);font-size:.84rem}
+.radioDialStatus b,.dialEarned b{display:inline-block;margin-right:.35em;padding:.15em .48em;border:1px solid currentColor;border-radius:2px;color:#ffc28a;font:700 .72rem/1.2 var(--mono);letter-spacing:.035em;text-transform:uppercase}
+.dialEarned b{border-style:double;border-width:3px;transform:rotate(-2deg)}
+@media(prefers-reduced-motion:no-preference){
+ .dialEarned b{animation:dialStamp .22s ease-out}
+ @keyframes dialStamp{from{transform:rotate(-6deg) scale(1.15);opacity:.4}}
+}
 
 .ev-card {
   --ev-ink: #23332f;
@@ -803,54 +812,118 @@ dialog .filingFooter{margin:12px 0 0}
 }
 .radio #radioBody .targetmap {
   position: relative;
+  height: 192px;
+  isolation: isolate;
+}
+.radio .targetmap .radarchart {position: absolute;inset: 0;opacity: 1;pointer-events: none}
+.radio .targetmap .signal,.radio .practiceSignal {
+  --dial-face: #ff9a57;
+  --dial-edge: #ffe9ba;
+  position: absolute;
+  box-sizing: border-box;
   display: grid;
-  grid-template: repeat(2, minmax(0,1fr)) / repeat(2,minmax(0,1fr));
-  min-height: 208px;
-  height: auto;
-  gap: 8px;
-  padding: 8px;
-}
-.radio .targetmap .radarchart {position: absolute;inset: 0;opacity: 1}
-.radio .targetmap .signal {
-  position: relative;
-  inset: auto;
-  width: auto;
+  place-items: center;
+  width: var(--catch-size,48px);
+  height: var(--catch-size,48px);
   min-width: 0;
-  min-height: 80px;
-  padding: 8px 9px 10px;
-  align-self: stretch;
-  background: #f5e8cb;
-  color: var(--radio-ink);
-  border: 1px solid #d2c6ad;
-  border-left: 4px solid var(--radio-orange);
-  border-radius: 3px;
-  box-shadow: 1px 2px 0 #0d202b;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  border: 2px solid var(--dial-edge);
+  border-radius: 50%;
+  color: #242b2c;
+  background: radial-gradient(circle,var(--dial-face) 63%,#925327 65%);
+  box-shadow: 0 0 0 2px #112836,0 2px 5px 2px #0a202ab3;
+  text-align: center;
+  touch-action: manipulation;
 }
-.radio .targetmap .signal:hover {background: #fff2d7}
-.radio .targetmap .signal:active {background: #ffca96}
-.radio .targetmap .signal:focus-visible {outline: 3px solid #ffb470;outline-offset: 2px}
-.radio .signal.pos0 {grid-area: 1 / 1}
-.radio .signal.pos1 {grid-area: 1 / 2}
-.radio .signal.pos2 {grid-area: 2 / 1}
-.radio .signal.pos3 {grid-area: 2 / 2}
-.radio .targetmap .signal::after {background: #af4c15}
-.radio .targetmap .signal.lockedOn {background: #ffd394;border-color: #ee984f}
-.radio .targetmap .signal.lockedOn::after {background: #96320b}
-.radio .targetmap .signal .signalPay,
-.radio .targetmap .signal.lockedOn .signalPay {color: #81320b}
-.radio .targetmap .speaker,.radio .targetmap .signal .clipType {color: #3c5460}
-.radio .targetmap .signal .speaker {white-space: normal;line-height: 1.15}
-.radio .targetmap .signal strong {overflow-wrap: anywhere}
-.radio .practiceSignal {
-  color: var(--radio-ink);
-  background: #f5e8cb;
-  border: 1px solid #d9c9a6;
-  border-left: 4px solid var(--radio-orange);
-  border-radius: 3px;
-  box-shadow: 1px 2px 0 #112736;
+.radio .targetmap .signal {
+  left: var(--signal-left,6px);
+  top: var(--signal-top,6px);
+  animation: none;
+  transition-property: none;
 }
-.radio .practiceSignal small {color: #324d5c}
-.radio .practiceSignal strong {color: #81320b}
+.radio .practiceSignal {left: 32%;top: 35%}
+@media (max-width: 420px) {
+  .radio .practiceScope {height: 116px}
+}
+.radio .dialNumber {font: 800 calc(var(--catch-size,48px) * .45)/1 var(--mono)}
+.radio .targetmap .signal strong {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.radio .targetmap .signal::after,.radio .practiceSignal::after {
+  content: "";
+  position: absolute;
+  left: 28%;
+  bottom: 14%;
+  width: 44%;
+  height: 3px;
+  border-radius: 1px;
+  background: linear-gradient(to right,#473629 var(--life,100%),#a36b40 0);
+}
+.radio :is(.signal,.practiceSignal):focus-visible {
+  outline: 2px solid #fff9e5;
+  outline-offset: 3px;
+}
+.radio .targetmap .signal.lockedOn {--dial-face: #ffcb68;--dial-edge: #fff6bf}
+.radio .targetmap .signal.lockedOn::after {background: linear-gradient(to right,#54360c var(--life,100%),#ac8754 0)}
+@media (hover: hover) {
+  .radio .targetmap .signal:hover,.radio .practiceSignal:hover {--dial-face: #ffb879}
+}
+.radio .targetmap .signal:active,.radio .practiceSignal:active {--dial-face: #f17d36}
+.radio #liveClips {display: grid;gap: 3px}
+.radio #liveClips:not(:empty) {margin-bottom: 8px}
+.radio .liveClip {
+  display: grid;
+  grid-template: "channel phrase" auto "channel meta" auto / 24px minmax(0,1fr);
+  gap: 1px 8px;
+  align-items: start;
+  padding: 5px 8px;
+  border-left: 3px solid #cb9266;
+  color: #162d3c;
+  background: #f2e7cc;
+  overflow-wrap: anywhere;
+}
+.radio .clipChannel {
+  grid-area: channel;
+  align-self: center;
+  display: grid;
+  place-items: center;
+  height: 24px;
+  border: 1px solid #ad7143;
+  border-radius: 50%;
+  color: #713a1d;
+  font: 800 .85rem/1 var(--mono);
+}
+.radio .clipPhrase {grid-area: phrase;font-size: .94rem;line-height: 1.13}
+.radio .clipMeta {
+  grid-area: meta;
+  display: flex;
+  flex-flow: row-reverse wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 0 6px;
+  color: #3b5159;
+  font-size: .75rem;
+  line-height: 1.2;
+}
+.radio .clipCredit {margin-left: auto;white-space: nowrap;color: #7e350e;font: 750 .74rem var(--mono)}
+.radio .freshClue .clipType,.radio .lockedOn .clipType {font-weight: 750;color: #6f3915}
+.radio .liveClip.lockedOn {border-color: #d98519;background: #ffedc5}
+@media (orientation: portrait) and (max-height: 650px) {
+  .radio:has(.onair) .radio-content {gap: 6px;padding: 7px 10px}
+  .radio:has(.onair) .panelbar {padding-block: 4px;min-height: 32px}
+  .radio #radioBody .targetmap {height: 152px;margin-top: 4px}
+  /* Reserve the incoming channels so a new caller cannot push Pause off screen. */
+  .radio #liveClips {min-height: calc(42px * var(--channels));align-content: start}
+  .radio .liveClip {padding-block: 4px}
+}
 .radio .listening {background: #163143;color: #e1e8e5}
 .radio .radio-actions .textbtn,.radio .tierNote {color: #f9c190}
 .radio #radioActions:has(#liveButtons) {min-width: 0}
@@ -862,21 +935,21 @@ dialog .filingFooter{margin:12px 0 0}
   .radio:has(.onair) .panelbar {min-height: 32px;padding-block: 4px}
   .radio:has(.onair) .radio-content {
     display: grid;
-    grid-template-columns: minmax(0,2fr) minmax(130px,1fr);
+    grid-template-columns: repeat(2,minmax(0,1fr));
     gap: 6px 12px;
     padding: 7px 12px 9px;
   }
   .radio .radiometer.onair {grid-column: 1 / -1;min-height: 32px;padding-block: 3px}
-  .radio #radioBody:has(.targetmap) {min-width: 0}
+  /* Framing measures the chart and Pause. The optional filter can extend below them. */
+  .radio #radioBody:has(.targetmap) {min-width: 0;align-self: start}
   .radio #radioBody .targetmap {
-    min-height: 148px;
-    gap: 5px;
+    height: 148px;
     margin-top: 4px;
-    padding: 5px;
   }
-  .radio .targetmap .signal {min-height: 62px;padding: 4px 7px 6px}
-  .radio .targetmap .signal strong {font-size: .85rem}
-  .radio .signalTop {margin-bottom: 1px}
+  .radio #liveClips {gap: 2px}
+  .radio #liveClips:not(:empty) {margin-bottom: 4px}
+  .radio .liveClip {padding: 3px 5px;gap: 0 6px}
+  .radio .clipPhrase {font-size: .85rem}
   .radio #liveButtons {gap: 4px}
   .radio #liveButtons button {padding-inline: 8px}
   .radio #radioActions #radioFlash {margin-top: 5px;line-height: 1.25}
@@ -1303,6 +1376,12 @@ const CHANGE_EVENT = {
 const AIRTIME_LEVELS = [
   {count:0,seconds:8}, {count:3,seconds:12}, {count:6,seconds:18},
   {count:10,seconds:24}, {count:15,seconds:30}, {count:22,seconds:45}
+];
+const RADIO_DIALS = [
+  {name:'Field issue', size:48, requirement:'Start your first shift'},
+  {name:'Scope defined', size:56, requirement:'Identify a need in an interview'},
+  {name:'Source verified', size:64, requirement:'File a case with its source'},
+  {name:'Board signed', size:72, requirement:'Get the director’s signature'}
 ];
 const CREW = {
   cargo:{gate:null, specialty:'Clinic logistics', bio:'Mara packs a week of supplies into one rigid blue case. She knows exactly how the loading crew carries it and where it catches on the door.', ask:'What has to fit, in what position, and who approved the clearance?', quote:'The supplies are flexible. The case has declined to participate.'},
@@ -2139,9 +2218,9 @@ function handleEstimateAction(action,value){
   if(action==='est-answer'&&d.phase==='brief'){
     if(value!=='unit'){estimateFeedback(value==='half'?'Half the budget contains half the one-time work. The two-aircraft baseline already includes each common lot once.':'The third aircraft shares the same configuration. The baseline already includes the shared design and setup lots.');return true}
     if(!estimateChecked(d,s)||!quoteDecisionsReady(d)||(d.scope.includes('gravel')&&d.log.scenario!=='filed'))return true;
-    const bonus=!d.signed.length;d.signed=d.scope.slice();d.signedNotes=reviewedDecisions(d);d.phase='signed';
+    const previousDial=radioDial(),bonus=!d.signed.length;d.signed=d.scope.slice();d.signedNotes=reviewedDecisions(d);d.phase='signed';
     if(bonus)income(100);
-    save();render();chime('file');openEstimate();if(bonus)toast('Director signed. +100 Analysis Credits.');
+    save();render();chime('file');openEstimate();showDialUpgrade(previousDial);if(bonus)toast('Director signed. +100 Analysis Credits.');
   }
   if(action==='est-revise'&&filed().some(k=>!d.scope.includes(k))){
     d.scope=filed().slice();d.phase='build';save();openEstimate();
@@ -2434,9 +2513,121 @@ function nextSignal(){
   const text=level?RADIO_FACTS[k][level-1]:t.leads[(Math.floor(idx/crew.length)+round.seed)%t.leads.length];
   return {id:++serial,key:k,depth:level,text,who:t.speaker,pay:2+level*2+(has('guide')?1:0),life:6+(has('notes')?3:0)};
 }
-function addSignal(){const i=round.lanes.findIndex(n=>!n);if(i<0)return;const n=nextSignal(),occupied=new Set(round.lanes.filter(Boolean).map(x=>x.place));let place=[0,3,1,2][(serial-1)%4];while(occupied.has(place))place=(place+1)%4;n.place=place;n.duration=n.life;round.lanes[i]=n}
+function addSignal(){
+  const lane=round.lanes.findIndex(signal=>!signal);
+  if(lane<0)return;
+  const signal=nextSignal();
+  // Retain a valid quadrant for readers of the original flight-save format.
+  const occupied=new Set(round.lanes.filter(Boolean).map(s=>s.place));
+  signal.place=[0,3,1,2].find(quadrant=>!occupied.has(quadrant));
+  signal.duration=signal.life;
+  // Unequal steps give consecutive transmissions distinct spots across the full chart.
+  const sequence=round.seq+s.briefs*3;
+  signal.x=(sequence*.618033989)%1;
+  signal.y=(sequence*.414213562)%1;
+  signal.hopped=false;
+  round.lanes[lane]=signal;
+}
+
+const reducedSignalMotion=matchMedia('(prefers-reduced-motion: reduce)');
+const hoverSignalInput=matchMedia('(any-hover: hover)');
+const heldSignals=new Map();
+document.addEventListener('pointerdown',event=>{
+  const card=event.target.closest('.targetmap .signal');
+  if(card)heldSignals.set(event.pointerId,card);
+},true);
+for(const type of ['pointerup','pointercancel'])document.addEventListener(type,event=>heldSignals.delete(event.pointerId),true);
+window.addEventListener('blur',()=>heldSignals.clear());
+
+function signalField(map,card){
+  const inset=6,gap=6,width=card.offsetWidth,height=card.offsetHeight;
+  if(!width||!height||!map.clientWidth||!map.clientHeight)return null;
+  return {inset,dx:width+gap,dy:height+gap,
+    spanX:Math.max(0,map.clientWidth-width-2*inset),spanY:Math.max(0,map.clientHeight-height-2*inset)};
+}
+function signalDistance(a,b,field){
+  return Math.hypot((a.x-b.x)*field.spanX,(a.y-b.y)*field.spanY);
+}
+function clearChartSpots(wanted,occupied,field){
+  // The nearest clear spot is the requested point, a chart edge, or just beyond another dial.
+  function axis(key,span,separation){
+    const coordinates=[wanted[key],0,1];
+    if(span)for(const other of occupied)coordinates.push(other[key]-separation/span,other[key]+separation/span);
+    return [...new Set(coordinates.filter(value=>value>=0&&value<=1))];
+  }
+  const xs=axis('x',field.spanX,field.dx),ys=axis('y',field.spanY,field.dy),spots=[];
+  for(const x of xs)for(const y of ys){
+    if(occupied.every(p=>Math.abs(p.x-x)*field.spanX+.001>=field.dx||Math.abs(p.y-y)*field.spanY+.001>=field.dy))spots.push({x,y});
+  }
+  return spots.sort((a,b)=>signalDistance(a,wanted,field)-signalDistance(b,wanted,field));
+}
+function placeChartDials(signals,field,capacity,placed=[]){
+  if(placed.length===capacity)return placed;
+  // Leave room for the other channel(s) so a new arrival never nudges an existing dial.
+  const wanted=signals[placed.length]||{x:.5,y:.5};
+  const candidates=clearChartSpots(wanted,placed,field);
+  for(const spot of candidates){
+    const layout=placeChartDials(signals,field,capacity,[...placed,spot]);
+    if(layout)return layout;
+  }
+  return null;
+}
+function positionDial(card,spot,field){
+  Object.assign(card.signal,spot);
+  card.style.setProperty('--signal-left',Math.round(field.inset+spot.x*field.spanX)+'px');
+  card.style.setProperty('--signal-top',Math.round(field.inset+spot.y*field.spanY)+'px');
+}
+function layoutSignalPositions(map){
+  const cards=[...map.querySelectorAll('.signal')].sort((a,b)=>a.signal.id-b.signal.id);
+  if(!cards.length||!round)return;
+  const field=signalField(map,cards[0]);
+  if(!field)return;
+  const layout=placeChartDials(cards.map(card=>card.signal),field,round.lanes.length);
+  if(layout)cards.forEach((card,i)=>positionDial(card,layout[i],field));
+}
+let observedSignalMap=null;
+const chartObserver=new ResizeObserver(()=>{
+  if(observedSignalMap?.isConnected)layoutSignalPositions(observedSignalMap);
+});
+function observeSignalMap(map){
+  if(map===observedSignalMap)return;
+  chartObserver.disconnect();observedSignalMap=map;
+  if(map)chartObserver.observe(map);
+}
+function hopSignal(signal,lane){
+  const age=signal.duration-signal.life;
+  if(signal.hopped||age<2.7||signal.life<1.5||reducedSignalMotion.matches)return;
+  const card=$('channel-'+lane);
+  if(!card||card===document.activeElement||card.matches(':active')||[...heldSignals.values()].includes(card))return;
+  if(hoverSignalInput.matches&&card.matches(':hover'))return;
+  const field=signalField($('liveSignalMap'),card);
+  if(!field)return;
+  const occupied=round.lanes.filter(other=>other&&other!==signal);
+  const wanted={x:(signal.x+.53)%1,y:(signal.y+.47)%1};
+  const spot=clearChartSpots(wanted,occupied,field).find(p=>
+    signalDistance(p,signal,field)>=field.dx&&placeChartDials([],field,round.lanes.length,[...occupied,p]));
+  if(spot)positionDial(card,spot,field);
+  signal.hopped=true;
+}
 function lockedSignal(n){return has('units')&&(s.pace==='calm'||(n.duration-n.life>=.8&&n.duration-n.life<=2.3))}
-function updateSignalBars(){if(!round)return;round.lanes.forEach((n,i)=>{if(!n)return;const card=document.querySelector('.targetmap [data-value="'+i+'"]');if(!card)return;const lock=lockedSignal(n);card.classList.toggle('lockedOn',lock);card.style.setProperty('--life',(s.pace==='calm'?100:n.life/n.duration*100)+'%');card.classList.toggle('freshClue',isDiscovery(n));const label=card.querySelector('.clipType');if(label)label.textContent=signalLabel(n);card.querySelector('.signalPay').textContent='+'+(captureValue(n)+(lock?2:0))+(lock?' LOCK':' C')})}
+function updateSignalBars(){
+  if(!round)return;
+  round.lanes.forEach((signal,index)=>{
+    const card=$('channel-'+index);
+    if(!signal||!card)return;
+    const locked=lockedSignal(signal),clue=signalLabel(signal);
+    card.style.setProperty('--life',(s.pace==='calm'?100:signal.life/signal.duration*100)+'%');
+    const row=$('clip-'+index);
+    if(!row)return;
+    const pay='+'+(captureValue(signal)+(locked?2:0))+' C';
+    const detail=locked?clue+' · Lock':clue;
+    if(row.pay.textContent!==pay)row.pay.textContent=pay;
+    if(row.detail.textContent!==detail)row.detail.textContent=detail;
+    card.classList.toggle('lockedOn',locked);
+    row.classList.toggle('lockedOn',locked);
+    row.classList.toggle('freshClue',isDiscovery(signal));
+  });
+}
 function briefingSeconds(){return timeTier().seconds}
 function frameLiveRadio(){
   if(!round||!playing||view!=='desk'||$('modal').open)return;
@@ -2456,7 +2647,11 @@ function frameLiveRadio(){
   const spare=Math.max(0,availableHeight-(bottom-top));
   window.scrollBy({top:top-headerBottom-Math.max(6,spare/2),behavior:'instant'});
 }
-function startRound(){if(!playing||round||(s.lesson==='radio'&&!s.practiced))return;lastRound=null;round={limit:briefingSeconds(),left:briefingSeconds(),wait:2.25,seq:0,seed:s.briefs%keys.length,lanes:Array(slots()).fill(null),earned:0,caught:0,streak:0,finds:[],missed:null,shield:has('notes'),flash:'',lastKey:''};lastFrame=performance.now();s.briefs++;addSignal();if(s.pace==='calm')while(round.lanes.some(n=>!n))addSignal();save();radioRender();nextAction();lessonRender();frameLiveRadio()}
+function startRound(){
+  if(!playing||round||(s.lesson==='radio'&&!s.practiced))return;
+  clearTimeout(toastTimer);$('toast').classList.remove('visible');
+  lastRound=null;round={limit:briefingSeconds(),left:briefingSeconds(),wait:2.25,seq:0,seed:s.briefs%keys.length,lanes:Array(slots()).fill(null),earned:0,caught:0,streak:0,finds:[],missed:null,shield:has('notes'),flash:'',lastKey:''};lastFrame=performance.now();s.briefs++;addSignal();if(s.pace==='calm')while(round.lanes.some(n=>!n))addSignal();save();radioRender();nextAction();lessonRender();frameLiveRadio()
+}
 function endRound(){
   if(!round)return;
   const focusPin=s.pinnedStudy&&($('radioBody').contains(document.activeElement)||$('radioActions').contains(document.activeElement));
@@ -2499,9 +2694,16 @@ function refreshControls(host,html,fallback){
   host.innerHTML=html;host._paint={html,first:host.firstChild};
   if(keep){const buttons=[...host.querySelectorAll('button:not(:disabled)')];const next=buttons.find(b=>b.dataset.action===keep.action&&b.dataset.value===keep.value)||buttons[0]||fallback;next?.focus({preventScroll:true})}
 }
+function radioClipContents(index,signal){
+  const number=index+1;
+  return '<span class="clipChannel" aria-label="Channel '+number+'">'+number+'</span><strong class="clipPhrase">'+esc(signal.text)+'</strong><div id="clip-meta-'+index+'" class="clipMeta"><span class="clipCredit signalPay">+'+captureValue(signal)+' C</span><span class="clipSource"><span class="clipType">'+esc(signalLabel(signal))+'</span> · '+esc(signal.who)+'</span></div>';
+}
 function liveRadioControls(){
   const host=$('radioActions');
-  if(!$('liveButtons'))host.innerHTML='<div id="liveButtons" class="radio-actions"></div><p id="radioFlash" role="status"></p><div id="liveFilter"></div>';
+  if(!$('liveButtons')){
+    host.innerHTML='<div id="liveClips" role="list" aria-label="Live transmissions"></div><div id="liveButtons" class="radio-actions"></div><p id="radioFlash" role="status"></p><div id="liveFilter"></div>';
+    $('liveClips').style.setProperty('--channels',round.lanes.length);
+  }
   const buttons=btn('Pause briefing','pause','quiet small-btn')+(round.missed&&has('recorder')?btn('Replay signal','replay','secondary small-btn'):'')+(round.lastKey&&s.lesson==='done'?btn('Interview','case','textbtn',round.lastKey):'');
   refreshControls($('liveButtons'),buttons);
   const flash=$('radioFlash'),message=round.flash||'New clues enter your casebook. Every fifth consecutive catch earns a chain bonus.';
@@ -2528,33 +2730,52 @@ function radioRender(){
     updatePinnedStudy();
   }
   const live=Boolean(round);$('mobileTune').hidden=!live;$('mobileTune').textContent=live?'Go to live radio':'Start briefing';$('airStatus').textContent=live?'On air':'Standby';$('airStatus').className='tag'+(live?' live':'');$('radioMeter').classList.toggle('onair',live);$('radioDial').textContent='BW • '+String(Math.max(1,s.briefs)).padStart(2,'0');paintClock();
-  if(!live){const r=lastRound;
+  if(!live){observeSignalMap(null);const r=lastRound;
     if(s.lesson==='radio'&&!r&&(!s.practiced||!s.briefs)){showPractice();return}
     $('radioBody').innerHTML=r?'<div class="kicker">Briefing complete</div><h3>'+r.caught+' signal'+(r.caught===1?'':'s')+' caught</h3><p>You brought in <strong class="warm">'+r.earned+' credits</strong>. '+(r.caught?'Your casebook keeps the leads you caught.':'The dispatcher can give you another slot.')+'</p>':'<div class="kicker">Incoming transmission</div><h3>Breakwater Clinic calling</h3><p class="radioquote">“We need something roomy that can use the little airfield.”</p><p>Catch the crew’s words. Earn credits to ask better questions and reveal the aircraft in the hangar.</p>';
     $('radioBody').insertAdjacentHTML('beforeend','<div class="standby-map'+(s.bridge?' hasManifest':'')+'">'+$('chart').innerHTML+(s.bridge?'<span class="mapDispatchNote">Tuesday · one flight booked</span>':'')+'</div>');
     if(r)$('radioBody').insertAdjacentHTML('beforeend',fieldDebrief(r)+'<p class="debriefQuip">'+esc(signOff(r.caught,r.key))+'</p>');
-    $('radioActions').innerHTML='<div class="radio-actions">'+btn(r?'Start next briefing':'Start briefing','radio','primary')+(s.lesson==='done'?(r&&r.key?btn('Follow a lead','case','secondary',r.key):btn('Signal settings','settings','textbtn')):'')+'</div><p>'+briefingSeconds()+ ' seconds · click a signal or press its channel number</p>'+(s.lesson==='done'?'<p class="tierNote">'+esc(airtimeLine())+'</p>':'');return;
+    $('radioActions').innerHTML='<div class="radio-actions">'+btn(r?'Start next briefing':'Start briefing','radio','primary')+(s.lesson==='done'?(r&&r.key?btn('Follow a lead','case','secondary',r.key):btn('Signal settings','settings','textbtn')):'')+'</div><p>'+briefingSeconds()+' seconds · tap a signal or press its channel number</p>'+radioDialStatus()+(s.lesson==='done'?'<p class="tierNote">'+esc(airtimeLine())+'</p>':'');return;
   }
   if(!$('liveSignalMap')){
-    $('radioBody').innerHTML='<div class="kicker">Catch the live signals</div><div id="liveSignalMap" class="targetmap">'+$('chart').innerHTML+'<span id="listening" class="listening">Listening for the next signal…</span></div><div class="liveTips"><span id="catchCount"></span><span id="roundReward" class="reward"></span></div>';
+    $('radioBody').innerHTML='<div class="kicker">Catch a dial or press its number</div><div id="liveSignalMap" class="targetmap">'+$('chart').innerHTML+'<span id="listening" class="listening">Listening for the next signal…</span></div><div class="liveTips"><span id="catchCount"></span><span id="roundReward" class="reward"></span></div>';
   }
   const map=$('liveSignalMap'),focused=document.activeElement;
+  const size=String(radioDial().size);
+  if(map.dataset.catchSize!==size){
+    map.dataset.catchSize=size;
+    map.style.setProperty('--catch-size',size+'px');
+  }
+  liveRadioControls();
   const focusedChannel=map.contains(focused)?focused.dataset.value:undefined;
   for(const card of map.querySelectorAll('.signal')){
-    if(card.signal!==round.lanes[Number(card.dataset.value)])card.remove();
+    if(card.signal!==round.lanes[Number(card.dataset.value)]){
+      $('clip-'+card.dataset.value)?.remove();
+      card.remove();
+    }
   }
   round.lanes.forEach((signal,index)=>{
     if(!signal||$('channel-'+index))return;
-    const words=signal.text.split(' ');
-    const label=signal.node&&words.length>6?words.slice(0,6).join(' ')+'…':signal.text;
-    map.insertAdjacentHTML('beforeend','<button id="channel-'+index+'" class="lane signal pos'+signal.place+'" data-action="catch" data-signal-id="'+signal.id+'" data-value="'+index+'" aria-label="Catch '+esc(signal.text)+'" title="'+esc(signal.text)+'"><span class="signalTop"><span class="laneNum">CH '+(index+1)+'</span><span class="signalPay"></span></span><strong>'+esc(label)+'</strong><span class="speaker"><span class="clipType"></span> · '+esc(signal.who)+'</span></button>');
+    const number=index+1,phrase=esc(signal.text);
+    map.insertAdjacentHTML('beforeend','<button id="channel-'+index+'" class="lane signal" data-action="catch" data-signal-id="'+signal.id+'" data-value="'+index+'" aria-label="Catch channel '+number+' · '+phrase+'" aria-describedby="clip-meta-'+index+'" aria-keyshortcuts="'+number+'"><span class="dialNumber" aria-hidden="true">'+number+'</span><strong>'+phrase+'</strong></button>');
     $('channel-'+index).signal=signal;
+    const clips=$('liveClips');
+    const row=document.createElement('div');
+    row.id='clip-'+index;
+    row.dataset.channel=index;
+    row.className='liveClip';
+    row.setAttribute('role','listitem');
+    row.innerHTML=radioClipContents(index,signal);
+    row.pay=row.querySelector('.signalPay');
+    row.detail=row.querySelector('.clipType');
+    clips.insertBefore(row,[...clips.children].find(other=>Number(other.dataset.channel)>index)||null);
   });
+  observeSignalMap(map);
+  layoutSignalPositions(map);
   $('listening').hidden=round.lanes.some(Boolean);
   $('catchCount').textContent=round.caught+(round.caught===1?' catch · ':' catches · ')+round.streak+' streak';
   $('roundReward').textContent='+'+round.earned+' C';
   updateSignalBars();
-  liveRadioControls();
   if(focusedChannel!==undefined&&!focused.isConnected){
     const next=$('channel-'+focusedChannel)||map.querySelector('.signal')||$('liveButtons').querySelector('[data-action="pause"]');
     next?.focus({preventScroll:true});
@@ -2571,7 +2792,7 @@ function tick(){
   }
   const dt=settleRadioClock();if(!dt)return;
   paintClock();
-  let redraw=false;if(s.pace!=='calm')round.lanes.forEach((n,i)=>{if(!n)return;n.life-=dt;if(n.life<=0){round.missed=n;round.lanes[i]=null;if(round.shield)round.shield=false;else round.streak=0;redraw=true}});
+  let redraw=false;if(s.pace!=='calm')round.lanes.forEach((n,i)=>{if(!n)return;n.life-=dt;if(n.life<=0){round.missed=n;round.lanes[i]=null;if(round.shield)round.shield=false;else round.streak=0;redraw=true}else hopSignal(n,i)});
   round.wait-=dt;if(round.wait<=0){addSignal();round.wait=has('second')?1.35:2.4;redraw=true}
   if(redraw){radioRender()}else{$('clock').textContent=Math.ceil(round.left)+' s';updateSignalBars()}
 }
@@ -2680,11 +2901,12 @@ function answer(i){const {key:k,stage:n,type}=dialogState;if(type!=='case'||!key
   rewardStage(k,n,c.why);
 }
 function rewardStage(k,n,why){const t=THREADS[k];if(s.stage[k]!==n)return;
+  const previousDial=radioDial();
   liveAccount();s.stage[k]++;if(n===1)delete s.labDrafts[k];if(n===3)s.traced=k;income(PAYOUT[n]+(n===3&&has('trace')?4:0));chime(n===3?'file':'catch');
   if(s.lesson==='interview'&&n===0){
     changeLesson('wbs');dialogState={type:'feedback'};
     const lead=k==='cargo'?'The door belongs to the fuselage, the body of the plane.':'You can now investigate '+esc(nodeBy[t.node].name)+'.';
-    modal('First interview · +4 Analysis Credits','That’s a usable lead.',cardFor(k,{compare:true,radioNote:''})+'<p>'+lead+' Your 4 credits cover the first study on that path.</p>'+btn('See Air Vehicle','lesson-wbs','primary'));return;
+    modal('First interview · +4 Analysis Credits','That’s a usable lead.',cardFor(k,{compare:true,radioNote:''})+'<p>'+lead+' Your 4 credits cover the first study on that path.</p>'+btn('See Air Vehicle','lesson-wbs','primary'));showDialUpgrade(previousDial);return;
   }
   apply();
   dialogState={type:'feedback'};const complete=n===3;
@@ -2708,6 +2930,7 @@ function rewardStage(k,n,why){const t=THREADS[k];if(s.stage[k]!==n)return;
       '<p class="earnedMark">+'+PAYOUT[n]+' Analysis Credits</p><div class="buttons">'+act+links+'</div>');
   }
   $('modal').classList.add('evidenceDialog');
+  showDialUpgrade(previousDial);
 }
 function sourceFiling(k){if(k==='parking'&&!s.parkingRuling)parkingQuery();else if(k==='gravel'&&!s.gravelBasis)gravelBasis();else mapDialog(k)}
 const mapChoices={cargo:['1.2.8','1.2.2.2','1.10'],parking:['1.2.2.3','1.2.4.9','1.7'],gravel:['1.8','1.2.2.3','1.2.4.9'],power:['1.2.4.5','1.2.8','1.10']};
@@ -2717,7 +2940,7 @@ function mapAnswer(id){const k=dialogState.key;if(dialogState.type!=='map'||!s.p
 function changeDialog(){if(!filed().length){mission();return}dialogState={type:'change'};modal('Radio interruption',CHANGE_EVENT.headline,'<p class="pullquote">'+esc(CHANGE_EVENT.quote)+'</p>'+(s.change?'<div class="feedback"><b>'+esc(s.change==='park'?'Deferred for future review':'Separate estimate requested')+'</b><p>'+esc(CHANGE_EVENT[s.change])+'</p></div><div class="buttons">'+(s.change==='investigate'?btn(s.coldDone?'Read carrier basis':'Call Tess about the option','cold-case','primary'):btn('Back to desk','desk','primary'))+'</div>':'<p>The director’s current request covers supplies for the original clinic. How will you handle this request?</p>'+btn('Log it as a future option','change-choice','choice','park')+btn('Investigate a separately priced option','change-choice','choice','investigate')))}
 function chooseChange(k){if(!filed().length||s.change||!['park','investigate'].includes(k))return;s.change=k;income(12);chime('buy');apply();changeDialog();toast('Change disposition recorded. +12 credits.')}
 function mission(){dialogState={type:'mission'};modal('Breakwater Air Service · dispatch log','Two decisions for the island',dispatchStrip()+'<h3>Tuesday’s relief flight</h3><p>The ferry is down for two weeks. Find a cleared way to carry this shipment on the borrowed twin-engine plane.</p><h3>A year of regular service</h3><p>After a second ferry disruption this year, the board is considering a year of scheduled clinic flights with two aircraft matching the loaner. Aircraft acquisition and normal flying costs have separate budgets. Catch what the crew says, work the field exercises, and file at least two sources against the work they affect. Record the chilled-carrier request, assemble the quote for the documented work, and show what a third matching aircraft would add.</p><div class="buttons">'+(canDispatch()&&!s.bridge?btn('Call Mara','bridge-case','primary'):btn('Open casebook','cases','primary'))+btn('Field guide','help','quiet')+'</div>')}
-function guide(){dialogState={type:'guide'};modal('Field guide','From “roomy” to an estimate','<h3>What is a WBS?</h3><p>A work breakdown structure divides program scope into a hierarchy. Think of nesting folders. Aircraft System contains Air Vehicle, which contains Air Frame, which contains Fuselage. Each number gives a piece of work an address. A parent groups the work in its children.</p><p>Training, test, and engineering also take effort. Look for those branches beside Air Vehicle. The coverage meter counts each lowest-level element in this campaign once. Studying an element reveals it in the hangar. Filing evidence tells you which work to price.</p><h3>How do I earn credits?</h3><p>Catch radio signals using the buttons or number keys. Your first slot lasts 8 seconds. After 3, 6, 10, 15, and 22 WBS purchases, each new slot lasts 12, 18, 24, 30, and 45 seconds respectively. The free program root does not count. After Mara identifies the loading need, ask her who knows the parking bay or the gravel route. Mara or Jo can introduce Tess. Follow-up calls live in your casebook. A finding opens its WBS study path. Credits pay for the studies, and only verified, filed work can enter the estimate. Select a studied part in the hangar to open its WBS entry. That entry also has a Locate in hangar button. The radio clock pauses while you read an interview or visit the office. Every fifth consecutive capture earns a bonus. After orientation, the first catch at a new evidence stage for each contact earns 4 extra credits. Vague repeats start at 2 credits. Refined signals are worth more as the interview develops. The full note appears in your casebook, and signed records establish the basis for the estimate. The Leverage branch eventually produces recurring income from your sourced records.</p><h3>What makes a requirement useful?</h3><p>Identify the need, a measure and unit, the conditions under which it applies, and who approved it. Compare it with the current configuration. A documented operating assumption can also drive costs. Keep that distinction in the record.</p><h3>What does the director need?</h3><p>Price your filed work for two matching aircraft over one year. For the door, check whether the vendor already included installation. For the chargers, record the cost of checking capacity and who will resolve the wiring question. For gravel, test a second schedule before you brief the director. Only the cases you filed create these decisions.</p><h3>About the campaign</h3><p>This campaign uses a selection from MIL-STD-881F, Appendix A. Appendix K defines common elements such as training. A case points to the product its evidence affects. In-service maintenance is sustainment work, which the standard addresses separately in Appendix L. All program records, people, values, and prices are fictional. The cover, opening comic, and crew portraits were AI-illustrated, and the game was developed with AI assistance. Credits represent game progress. A real estimate also needs a method and cost data.</p><p><a href="https://quicksearch.dla.mil/qsDocDetails.aspx?ident_number=36026" target="_blank" rel="noopener">MIL-STD-881 revision history and standard</a></p><div class="buttons">'+btn('Return to game','close','primary')+'</div>')}
+function guide(){dialogState={type:'guide'};modal('Field guide','From “roomy” to an estimate','<h3>What is a WBS?</h3><p>A work breakdown structure divides program scope into a hierarchy. Think of nesting folders. Aircraft System contains Air Vehicle, which contains Air Frame, which contains Fuselage. Each number gives a piece of work an address. A parent groups the work in its children.</p><p>Training, test, and engineering also take effort. Look for those branches beside Air Vehicle. The coverage meter counts each lowest-level element in this campaign once. Studying an element reveals it in the hangar. Filing evidence tells you which work to price.</p><h3>How do I earn credits?</h3><p>Tap a numbered signal or press its number on the keyboard. Your catch button grows when you identify a need, file your first sourced case, and get your first signature. Your first slot lasts 8 seconds. After 3, 6, 10, 15, and 22 WBS purchases, each new slot lasts 12, 18, 24, 30, and 45 seconds respectively. The free program root does not count. After Mara identifies the loading need, ask her who knows the parking bay or the gravel route. Mara or Jo can introduce Tess. Follow-up calls live in your casebook. A finding opens its WBS study path. Credits pay for the studies, and only verified, filed work can enter the estimate. Select a studied part in the hangar to open its WBS entry. That entry also has a Locate in hangar button. The radio clock pauses while you read an interview or visit the office. Every fifth consecutive capture earns a bonus. After orientation, the first catch at a new evidence stage for each contact earns 4 extra credits. Vague repeats start at 2 credits. Refined signals are worth more as the interview develops. The full note appears in your casebook, and signed records establish the basis for the estimate. The Leverage branch eventually produces recurring income from your sourced records.</p><h3>What makes a requirement useful?</h3><p>Identify the need, a measure and unit, the conditions under which it applies, and who approved it. Compare it with the current configuration. A documented operating assumption can also drive costs. Keep that distinction in the record.</p><h3>What does the director need?</h3><p>Price your filed work for two matching aircraft over one year. For the door, check whether the vendor already included installation. For the chargers, record the cost of checking capacity and who will resolve the wiring question. For gravel, test a second schedule before you brief the director. Only the cases you filed create these decisions.</p><h3>About the campaign</h3><p>This campaign uses a selection from MIL-STD-881F, Appendix A. Appendix K defines common elements such as training. A case points to the product its evidence affects. In-service maintenance is sustainment work, which the standard addresses separately in Appendix L. All program records, people, values, and prices are fictional. The cover, opening comic, and crew portraits were AI-illustrated, and the game was developed with AI assistance. Credits represent game progress. A real estimate also needs a method and cost data.</p><p><a href="https://quicksearch.dla.mil/qsDocDetails.aspx?ident_number=36026" target="_blank" rel="noopener">MIL-STD-881 revision history and standard</a></p><div class="buttons">'+btn('Return to game','close','primary')+'</div>')}
 function review(){dialogState={type:'review'};const f=filed(),ready=f.length>=2&&!!s.change&&s.bridge;
   if(s.reviewed){if(!s.bridge){bridgeCase();return}openEstimate();return}
   if(!ready){modal('Campaign milestone','Estimate review','<p>The director will review the evidence once these items are ready.</p><ul class="checklist"><li>'+esc(s.bridge?'✓':'○')+' Clear Tuesday’s shipment with Mara</li><li>'+esc(f.length>=2?'✓':'○')+' File two distinct cases with verified sources ('+f.length+' filed)</li><li>'+esc(s.change?'✓':'○')+' Record the disposition of the chilled-transport request</li></ul><div class="buttons">'+(!s.bridge&&canDispatch()?btn('Call Mara','bridge-case','primary'):f.length&&!s.change?btn('Take the call','change','primary'):btn('Open casebook','cases','primary'))+'</div>');return}
@@ -2727,7 +2950,7 @@ let importCandidate=null;
 function settings(){
   dialogState={type:'settings'};
   const progress=s.started?'<p>'+fmt(s.earned)+' lifetime credits · '+s.catches+' catches · best streak '+s.best+'. Continue resumes the current lesson or paused briefing.</p>':'<p>Start a new campaign or import an earlier Scope Creep save.</p>';
-  modal(playing?'Flight desk':'Main menu','Settings & save','<div class="settingrow"><div><strong>Radio signals</strong><p>Hold keeps phrases on screen. Both settings use the same briefing clock.</p></div><div class="seg">'+['live','calm'].map(p=>'<button data-action="pace" data-value="'+p+'" aria-pressed="'+(s.pace===p)+'">'+(p==='live'?'Fade':'Hold')+'</button>').join('')+'</div></div><div class="settingrow"><div><strong>Radio sounds</strong><p>Short tones for catches, purchases, and sign-off.</p></div>'+btn(s.sound?'Sound on':'Sound off','sound','quiet')+'</div><div class="factblock"><b>Campaign save</b>'+progress+'<div class="buttons">'+(s.started?btn('Export save','export','quiet'):'')+btn('Import save','import','quiet')+'</div></div><div class="buttons">'+btn(playing?'Return to game':'Back to title','close','primary')+(playing?btn('Save & title screen','title','quiet'):'')+'</div>');
+  modal(playing?'Flight desk':'Main menu','Settings & save','<div class="settingrow"><div><strong>Radio signals</strong><p>Fade signals can hop once. Hold keeps each signal still and available until sign-off. Both use the same clock.</p></div><div class="seg">'+['live','calm'].map(p=>'<button data-action="pace" data-value="'+p+'" aria-pressed="'+(s.pace===p)+'">'+(p==='live'?'Fade':'Hold')+'</button>').join('')+'</div></div><div class="settingrow"><div><strong>Radio sounds</strong><p>Short tones for catches, purchases, and sign-off.</p></div>'+btn(s.sound?'Sound on':'Sound off','sound','quiet')+'</div><div class="factblock"><b>Campaign save</b>'+progress+'<div class="buttons">'+(s.started?btn('Export save','export','quiet'):'')+btn('Import save','import','quiet')+'</div></div><div class="buttons">'+btn(playing?'Return to game':'Back to title','close','primary')+(playing?btn('Save & title screen','title','quiet'):'')+'</div>');
 }
 function exportSave(){if(!s.started)return;if(playing){liveAccount();save()}const file=new Blob([JSON.stringify(s,null,2)],{type:'application/json'}),url=URL.createObjectURL(file),a=document.createElement('a');a.href=url;a.download='Scope-Creep-Save.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);toast('Save exported.')}
 function changePace(v){if(!['live','calm'].includes(v))return;s.pace=v;writePreferences();render();settings()}
@@ -2812,7 +3035,13 @@ $('settings').onclick=settings;$('help').onclick=guide;$('footerGuide').onclick=
 new ResizeObserver(() => {
   document.documentElement.style.setProperty('--game-header-height', gameHeader.offsetHeight + 'px');
 }).observe(gameHeader);
-window.addEventListener('resize',syncCoach);window.addEventListener('scroll',syncCoach,true);
+window.addEventListener('resize',()=>{
+  syncCoach();
+  if(!round||view!=='desk'||$('modal').open)return;
+  const meter=$('radioMeter').getBoundingClientRect();
+  if(meter.bottom>0&&meter.top<innerHeight)requestAnimationFrame(frameLiveRadio);
+});
+window.addEventListener('scroll',syncCoach,true);
 matchMedia('(orientation: landscape)').addEventListener('change',()=>requestAnimationFrame(frameLiveRadio));
 $('modal').addEventListener('cancel',e=>{if(dialogState.type==='reveal'){e.preventDefault();dismissReveal()}});
 $('modal').addEventListener('close',()=>{requestAnimationFrame(syncCoach);if(playing&&s.notices.length&&!$('modal').open){presentNotice();if($('modal').open)return}lastFrame=performance.now();if(!$('modal').open&&ddlFocus?.isConnected&&ddlFocus.offsetParent!==null)ddlFocus.focus({preventScroll:true})});
@@ -2833,8 +3062,11 @@ function readFlight(raw, campaign) {
     if (!v || !(keys.includes(v.key) || Object.hasOwn(nodeBy,v.node)) || ![6,9].includes(v.duration)) return null;
     if (!Number.isFinite(v.life) || !Number.isInteger(v.place) || v.place < 0 || v.place > 3) return null;
     const level=keys.includes(v.key)?RADIO_FACTS[v.key].indexOf(v.text)+1:0;
+    // Older saved flights specified only a chart quadrant.
+    const coordinate=(value,far)=>Number.isFinite(value)&&value>=0&&value<=1 ? value : (far ? 0.8 : 0.2);
     return {depth:Number.isInteger(v.depth)&&v.depth>=0&&v.depth<=4?v.depth:level,id:integer(v.id),key:keys.includes(v.key)?v.key:undefined,node:Object.hasOwn(nodeBy,v.node)?v.node:undefined,
-      who:short(v.who),text:short(v.text),pay:integer(v.pay,20),life:Math.min(v.duration,Math.max(0,v.life)),duration:v.duration,place:v.place};
+      who:short(v.who),text:short(v.text),pay:integer(v.pay,20),life:Math.min(v.duration,Math.max(0,v.life)),duration:v.duration,place:v.place,
+      x:coordinate(v.x,v.place%2===1),y:coordinate(v.y,v.place>=2),hopped:v.hopped===true};
   }
   const lanes = raw.lanes.map(signal);
   const positions = lanes.filter(Boolean).map(v => v.place);
@@ -2845,7 +3077,7 @@ function readFlight(raw, campaign) {
 }
 
 function signOff(count,key) {
-  if (!count) return 'Dispatch will call again. Click a lit phrase or press its channel number. Your next slot is open.';
+  if (!count) return 'Dispatch will call again. Tap a dial or press its channel number. Your next slot is open.';
   if (count < 4) return {cargo:'Mara underlined “roomy” twice. The door is still the same size.',parking:'Ellis sends his regards from inside the painted lines.',gravel:'Jo signed off. There’s still gravel in her shoes.',power:'Tess has labeled both chargers. Someone had written “the other one” on each.'}[key]||'Dispatch copied your notes. The next radio slot is open.';
   if (count < 10) return 'Filed under actual things people said. A surprisingly exclusive category.';
   return 'The minutes of this meeting may be longer than the meeting.';
@@ -2931,9 +3163,9 @@ function lessonRender() {
   let label,title,copy,action='';
   if(step==='radio'){
     label='First shift · 1 of 4';title=round?'You’re on the air':'Catch your first leads';
-    if(round){copy=s.cash>=8?'You have the 8 credits you need. Keep catching until the dispatcher signs off.':'Click each phrase or press its channel number. Each catch adds credits to your wallet. Reach 8 C to buy Follow-up Question.'}
+    if(round){copy=s.cash>=8?'You have the 8 credits you need. Keep catching until the dispatcher signs off.':'Tap the dials or press their channel numbers. Reach 8 C to buy Follow-up Question.'}
     else if(lastRound){copy='You banked '+lastRound.earned+' credits this time. Your balance is '+s.cash+' of the 8 needed. Take another slot to pick up the rest.'}
-    else{title=s.practiced?(s.briefs?'Back on frequency':'Your first two credits'):'Catch Mara’s words';copy=s.practiced?(s.briefs?'Your wallet holds '+fmt(s.cash)+' credits. Earn '+Math.max(0,8-s.cash)+' more to unlock Follow-up Question.':'Start your first timed briefing when you’re ready. Three more 2-credit catches buy your first question. Credits carry over between briefings.'):'Click the words “Roomy cabin” below. You’ll record a lead and earn 2 Analysis Credits. Spend these game credits on questions and scope. Later you’ll use dollars to price the actual work.'}
+    else{title=s.practiced?(s.briefs?'Back on frequency':'Your first two credits'):'Catch Mara’s words';copy=s.practiced?(s.briefs?'Your wallet holds '+fmt(s.cash)+' credits. Earn '+Math.max(0,8-s.cash)+' more to unlock Follow-up Question.':'Start your first timed briefing when you’re ready. Three more 2-credit catches buy your first question. Credits carry over between briefings.'):'Mara is on channel 1. Tap the orange dial to record “Roomy cabin” and earn 2 Analysis Credits. Credits buy better questions. You’ll use dollars to price the work.'}
   } else if(step==='skill'){
     label='First shift · 2 of 4';title='Spend your first 8 credits';
     copy=(lastRound?'Radio closed. You caught '+lastRound.caught+' signal'+(lastRound.caught===1?'':'s')+' and earned '+lastRound.earned+' credits. ':'')+'Follow-up Question lets you interview a stakeholder. Select Unlock to spend 8 credits on that skill.';
@@ -3052,14 +3284,32 @@ function dismissReveal(){
   if(dialogState.queued){s.notices=s.notices.filter(v=>v!==dialogState.token);save()}
   dialogState={};closeDialog();presentNotice();syncCoach();
 }
+function radioDial(campaign=s){
+  if(campaign.estimate.signed.length)return RADIO_DIALS[3];
+  const stages=Object.values(campaign.stage);
+  if(stages.includes(4))return RADIO_DIALS[2];
+  if(stages.some(stage=>stage>=1))return RADIO_DIALS[1];
+  return RADIO_DIALS[0];
+}
+function radioDialStatus(){
+  const dial=radioDial(),next=RADIO_DIALS[RADIO_DIALS.indexOf(dial)+1];
+  return '<p class="radioDialStatus" data-radio-dial data-catch-size="'+dial.size+'"><b>'+dial.name+'</b> '+
+    (next?next.requirement+' to earn a larger catch button.':'Largest catch button issued.')+'</p>';
+}
+function showDialUpgrade(previous){
+  const dial=radioDial();
+  if(dial.size<=previous.size)return;
+  $('dialogTitle').insertAdjacentHTML('afterend','<p class="dialEarned" data-dial-earned data-catch-size="'+dial.size+'"><b>'+dial.name+'</b> Dispatch issued you a larger catch button.</p>');
+}
 function showPractice(){
   const value=s.practiced;
-  $('radioBody').innerHTML=value?'<div class="firstReceipt"><div class="kicker">Lead recorded</div><h3>Roomy cabin <span>+2 C</span></h3><p>Mara’s words are in your notebook. Three more ordinary catches will buy your first question.</p></div>':'<div class="kicker">Try a catch · clock stopped</div><div class="practiceScope">'+$('chart').innerHTML+'<button class="practiceSignal" data-action="practice"><small>CH 1 · MARA BELL</small><b>Roomy cabin</b><strong>+2 C</strong></button></div>';
-  $('radioActions').innerHTML=value?'<div class="radio-actions">'+btn('Start 8-second briefing','radio','primary')+'</div><p>Click the phrases or use the numbered channel keys. Credits carry over between briefings.</p>':'<p>Click Mara’s signal, or press <kbd>1</kbd>. The number on it is what goes in your wallet.</p>';
+  $('radioBody').innerHTML=value?'<div class="firstReceipt"><div class="kicker">Lead recorded</div><h3>Roomy cabin <span>+2 C</span></h3><p>Mara’s words are in your notebook. Three more ordinary catches will buy your first question.</p></div>':'<div class="kicker">Try a catch · clock stopped</div><div class="practiceScope">'+$('chart').innerHTML+'<button class="practiceSignal" data-action="practice" aria-label="Catch channel 1 · Roomy cabin" aria-describedby="clip-meta-0" aria-keyshortcuts="1"><span class="dialNumber" aria-hidden="true">1</span></button></div><div class="liveClip">'+radioClipContents(0,{key:'cargo',depth:0,text:'Roomy cabin',who:'Mara Bell',pay:2})+'</div>';
+  $('radioActions').innerHTML=value?'<div class="radio-actions">'+btn('Start 8-second briefing','radio','primary')+'</div><p>Watch the map. Tap a dial or press its number to catch the caller.</p>'+radioDialStatus():'<p>Tap Mara’s orange dial, or press <kbd>1</kbd>, to earn 2 Analysis Credits.</p>';
 }
 function practiceCatch(){
   if(!playing||s.lesson!=='radio'||round||s.practiced||$('modal').open)return;
   s.practiced=true;s.catches++;putClipInLog({key:'cargo',depth:0,text:'Roomy cabin'});s.stage.cargo=Math.max(0,s.stage.cargo);income(2);chime('catch');apply();toast('Mara’s lead caught. +2 Analysis Credits.');
+  $('radioActions').querySelector('[data-action="radio"]')?.scrollIntoView({block:'nearest',behavior:'instant'});
 }
 let comicElapsed=0,comicMark=0;
 let preparedPanel = null;
@@ -3121,8 +3371,9 @@ function syncCoach(){
     else if(dialogState.type==='feedback'){el=dialog.querySelector('.primary');label='Continue here'}
     else if(dialogState.type==='reveal'){el=dialog.querySelector('.primary');label='Next up, radio'}
   }else if(s.lesson==='radio'){
-    el=round?$('radioBody').querySelector('.lane.signal'):document.querySelector('.practiceSignal,#radioActions [data-action="radio"]');
-    label=round?'Catch + credits':s.practiced?'Start the clock':'Click to catch';
+    if(round){pointer.hidden=true;return}
+    el=document.querySelector('.practiceSignal,#radioActions [data-action="radio"]');
+    label=s.practiced?'Start the clock':'Tap to catch';
   }else if(s.lesson==='interview'){el=$('lesson').querySelector('[data-action="case"]');label='Start here'}
   else if(s.lesson==='handoff'){el=$('lesson').querySelector('.primary');label='Your turn'}
   else{el=$('buyArea')?.querySelector('[data-action="buy"]');label=s.lesson==='skill'?'Spend 8 credits':'Spend 4 credits'}
