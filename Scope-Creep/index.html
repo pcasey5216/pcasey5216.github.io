@@ -159,10 +159,14 @@ body[data-lesson=arrival] #lesson{margin-top:8px}body[data-lesson=arrival] foote
 #modalBody .dialEarned{margin:0 0 .6rem;flex:0 0 auto;color:var(--paper);font-size:.84rem}
 .radioDialStatus b,.dialEarned b{display:inline-block;margin-right:.35em;padding:.15em .48em;border:1px solid currentColor;border-radius:2px;color:#ffc28a;font:700 .72rem/1.2 var(--mono);letter-spacing:.035em;text-transform:uppercase}
 .dialEarned b{border-style:double;border-width:3px;transform:rotate(-2deg)}
+.handoff .buttons{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
 @media(prefers-reduced-motion:no-preference){
  .dialEarned b{animation:dialStamp .22s ease-out}
  @keyframes dialStamp{from{transform:rotate(-6deg) scale(1.15);opacity:.4}}
 }
+#missionBtn {flex:none;min-height:44px;white-space:nowrap}
+.missionRecap {margin-top:20px;border-top:1px solid var(--line);padding-top:5px}
+.missionRecap summary {padding-block:10px;cursor:pointer}
 
 .ev-card {
   --ev-ink: #23332f;
@@ -802,6 +806,8 @@ dialog .filingFooter{margin:12px 0 0}
 .radio .reward,.radio .firstReceipt h3 span,.radio .warm {color: #ffb276}
 .radio .radio-actions button,.radio #liveFilter select {min-height: 44px}
 .radio #radioActions {margin-top: 0}
+.radio #radioBody:has(.standby-map) + #radioActions .radio-actions,
+.radio #radioBody #pinnedStudy {scroll-margin-block-end:min(9vh,3rem)}
 .radio #radioActions p {color: #cfdae0}
 .radio .radio-actions :is(.quiet,.secondary) {
   color: var(--radio-cream);
@@ -972,7 +978,7 @@ dialog .filingFooter{margin:12px 0 0}
 <header><div class="header-inner"><a href="#titleScreen" id="brand" aria-label="Return to title screen" title="Return to title screen"><svg viewBox="0 0 45 38" width="42" height="35" aria-hidden="true"><path fill="#ffa76d" d="M2 31 19 4h7L12 31zm15 0L32 6h8L25 31z"/><path fill="#9cdecc" d="m29 31 8-13 4 13z"/></svg><span>Scope Creep</span></a><nav aria-label="Game screens"><button data-nav="desk">Flight desk</button><button data-nav="trees">Upgrade trees</button><button data-nav="cases">Casebook</button></nav><div class="headstock"><span class="wallet" title="Analysis Credits"><span class="coin">C</span><b id="hudCash">0</b><span class="currencyName"> credits</span></span><button class="iconbtn" id="settings" aria-label="Settings and saved games" title="Settings and saved games"><span data-icon="settings"></span></button><button class="iconbtn" id="help" aria-label="Field guide" title="Field guide"><span data-icon="book"></span></button></div></div></header>
 <main id="main">
 <section id="lesson" aria-label="First shift orientation" hidden></section>
-<section id="desk" class="screen"><div class="pagehead"><div><div class="overline"><i></i>Aircraft campaign <span>/</span> Breakwater Island</div><h1>The island lifeline<span>.</span></h1><p id="missionLine">The ferry is laid up. The clinic needs an aircraft. Find out what it has to carry.</p><button id="mobileTune" class="primary compact" data-action="radio">Start briefing</button></div><button id="missionBtn" class="quiet withicon"><span data-icon="flag"></span>Mission brief</button></div>
+<section id="desk" class="screen"><div class="pagehead"><div><div class="overline"><i></i>Aircraft campaign <span>/</span> Breakwater Island</div><h1>The island lifeline<span>.</span></h1><p id="missionLine">The ferry is laid up. The clinic needs an aircraft. Find out what it has to carry.</p><button id="mobileTune" class="primary compact" data-action="radio">Start briefing</button></div><button id="missionBtn" class="quiet" aria-haspopup="dialog">What now?</button></div>
 <div id="missionRoute"></div>
 <div id="deskStudySlot"><aside id="pinnedStudy" aria-label="Pinned study" hidden>
   <div><span class="smallcap">Pinned study</span><strong id="pinnedStudyName"></strong><span id="pinnedStudyBalance"></span></div>
@@ -2654,7 +2660,9 @@ function startRound(){
 }
 function endRound(){
   if(!round)return;
-  const focusPin=s.pinnedStudy&&($('radioBody').contains(document.activeElement)||$('radioActions').contains(document.activeElement));
+  const radioFocused=$('radioBody').contains(document.activeElement)||$('radioActions').contains(document.activeElement);
+  const chart=$('liveSignalMap')?.getBoundingClientRect();
+  const watching=view==='desk'&&!$('modal').open&&chart&&chart.bottom>gameHeader.getBoundingClientRect().bottom&&chart.top<innerHeight;
   lastRound={caught:round.caught,earned:round.earned,key:round.lastKey,finds:round.finds||[]};
   round=null;chime('end');
   if(s.lesson==='radio'&&s.cash>=8&&keys.some(k=>s.stage[k]>=0)){
@@ -2664,8 +2672,11 @@ function endRound(){
   apply();
   if(s.pinnedStudy){
     $('radioBody').insertBefore(pinnedStudyNote,$('radioBody').querySelector('.standby-map'));
-    if(focusPin)pinnedStudyNote.querySelector('button').focus({preventScroll:true});
   }
+  const actions=$('radioActions').querySelector('.radio-actions');
+  const next=s.pinnedStudy?pinnedStudyNote:actions;
+  if(radioFocused)next?.querySelector('button')?.focus({preventScroll:true});
+  if(watching)next?.scrollIntoView({block:'nearest',behavior:'instant'});
 }
 function catchSignal(i,replay=false){
   if(!playing||!round||view!=='desk'||$('modal').open)return;
@@ -2731,11 +2742,17 @@ function radioRender(){
   }
   const live=Boolean(round);$('mobileTune').hidden=!live;$('mobileTune').textContent=live?'Go to live radio':'Start briefing';$('airStatus').textContent=live?'On air':'Standby';$('airStatus').className='tag'+(live?' live':'');$('radioMeter').classList.toggle('onair',live);$('radioDial').textContent='BW • '+String(Math.max(1,s.briefs)).padStart(2,'0');paintClock();
   if(!live){observeSignalMap(null);const r=lastRound;
-    if(s.lesson==='radio'&&!r&&(!s.practiced||!s.briefs)){showPractice();return}
+    if(s.lesson==='radio'&&!r&&!s.practiced){showPractice();return}
     $('radioBody').innerHTML=r?'<div class="kicker">Briefing complete</div><h3>'+r.caught+' signal'+(r.caught===1?'':'s')+' caught</h3><p>You brought in <strong class="warm">'+r.earned+' credits</strong>. '+(r.caught?'Your casebook keeps the leads you caught.':'The dispatcher can give you another slot.')+'</p>':'<div class="kicker">Incoming transmission</div><h3>Breakwater Clinic calling</h3><p class="radioquote">“We need something roomy that can use the little airfield.”</p><p>Catch the crew’s words. Earn credits to ask better questions and reveal the aircraft in the hangar.</p>';
+    if(!r&&!s.briefs&&s.practiced&&has('follow')){
+      $('radioBody').innerHTML='<div class="kicker">Radio standby</div><h3>Your first live briefing</h3><p>Read the caller’s words on the paper strip. Tap the matching dial or press its number to bank the credits shown. The clock starts when you choose Start briefing.</p>';
+    }
     $('radioBody').insertAdjacentHTML('beforeend','<div class="standby-map'+(s.bridge?' hasManifest':'')+'">'+$('chart').innerHTML+(s.bridge?'<span class="mapDispatchNote">Tuesday · one flight booked</span>':'')+'</div>');
     if(r)$('radioBody').insertAdjacentHTML('beforeend',fieldDebrief(r)+'<p class="debriefQuip">'+esc(signOff(r.caught,r.key))+'</p>');
-    $('radioActions').innerHTML='<div class="radio-actions">'+btn(r?'Start next briefing':'Start briefing','radio','primary')+(s.lesson==='done'?(r&&r.key?btn('Follow a lead','case','secondary',r.key):btn('Signal settings','settings','textbtn')):'')+'</div><p>'+briefingSeconds()+' seconds · tap a signal or press its channel number</p>'+radioDialStatus()+(s.lesson==='done'?'<p class="tierNote">'+esc(airtimeLine())+'</p>':'');return;
+    let extra='';
+    if(r&&r.caught===0)extra=btn('Help me catch one','catch-help','secondary');
+    else if(s.lesson==='done')extra=r&&r.key?btn('Follow a lead','case','secondary',r.key):btn('Signal settings','settings','textbtn');
+    $('radioActions').innerHTML='<div class="radio-actions">'+btn(r?'Start next briefing':'Start briefing','radio','primary')+extra+'</div><p>'+briefingSeconds()+' seconds · tap a signal or press its channel number</p>'+radioDialStatus()+(s.lesson==='done'?'<p class="tierNote">'+esc(airtimeLine())+'</p>':'');return;
   }
   if(!$('liveSignalMap')){
     $('radioBody').innerHTML='<div class="kicker">Catch a dial or press its number</div><div id="liveSignalMap" class="targetmap">'+$('chart').innerHTML+'<span id="listening" class="listening">Listening for the next signal…</span></div><div class="liveTips"><span id="catchCount"></span><span id="roundReward" class="reward"></span></div>';
@@ -2939,7 +2956,36 @@ function mapDialog(k,warning=''){const t=THREADS[k];dialogState={type:'map',key:
 function mapAnswer(id){const k=dialogState.key;if(dialogState.type!=='map'||!s.pending.includes(k)||s.stage[k]!==3||(k==='parking'&&!s.parkingRuling)||(k==='gravel'&&!s.gravelBasis))return;const t=THREADS[k];if(id!==t.node){mapDialog(k,mapReasons[k]);return}if(!own(id)){const n=nodeBy[id];modal('Source verified · filing location needed',t.name,'<div class="feedback">'+esc(mapReasons[k])+'</div><p>Your source is saved. Open <b>'+esc(nodeBy[id].name)+'</b> in the WBS tree, then return here to file it.</p><p class="breadcrumbs">'+esc(trail(id))+'</p><div class="buttons">'+btn('View '+n.name,'node','primary',n.id)+btn('Return to desk','desk','quiet')+'</div>');return}s.pending=s.pending.filter(v=>v!==k);rewardStage(k,3,mapReasons[k])}
 function changeDialog(){if(!filed().length){mission();return}dialogState={type:'change'};modal('Radio interruption',CHANGE_EVENT.headline,'<p class="pullquote">'+esc(CHANGE_EVENT.quote)+'</p>'+(s.change?'<div class="feedback"><b>'+esc(s.change==='park'?'Deferred for future review':'Separate estimate requested')+'</b><p>'+esc(CHANGE_EVENT[s.change])+'</p></div><div class="buttons">'+(s.change==='investigate'?btn(s.coldDone?'Read carrier basis':'Call Tess about the option','cold-case','primary'):btn('Back to desk','desk','primary'))+'</div>':'<p>The director’s current request covers supplies for the original clinic. How will you handle this request?</p>'+btn('Log it as a future option','change-choice','choice','park')+btn('Investigate a separately priced option','change-choice','choice','investigate')))}
 function chooseChange(k){if(!filed().length||s.change||!['park','investigate'].includes(k))return;s.change=k;income(12);chime('buy');apply();changeDialog();toast('Change disposition recorded. +12 credits.')}
-function mission(){dialogState={type:'mission'};modal('Breakwater Air Service · dispatch log','Two decisions for the island',dispatchStrip()+'<h3>Tuesday’s relief flight</h3><p>The ferry is down for two weeks. Find a cleared way to carry this shipment on the borrowed twin-engine plane.</p><h3>A year of regular service</h3><p>After a second ferry disruption this year, the board is considering a year of scheduled clinic flights with two aircraft matching the loaner. Aircraft acquisition and normal flying costs have separate budgets. Catch what the crew says, work the field exercises, and file at least two sources against the work they affect. Record the chilled-carrier request, assemble the quote for the documented work, and show what a third matching aircraft would add.</p><div class="buttons">'+(canDispatch()&&!s.bridge?btn('Call Mara','bridge-case','primary'):btn('Open casebook','cases','primary'))+btn('Field guide','help','quiet')+'</div>')}
+function mission(){
+  const [title,why,label,action,value]=recommendation();
+  const price=action==='skill'?skillBy[value].price:action==='node'?studyCost(value):0;
+  let detail=esc(why),actions=btn(label,action,'primary',value);
+  if(price>s.cash){
+    const gap=price-s.cash;
+    detail+=' You need '+fmt(gap)+' more Analysis Credit'+(gap===1?'':'s')+'.';
+    actions+=btn(round?'Resume the radio':'Earn credits on the radio','radio','secondary');
+  }else if(action==='bridge-case'&&availableCalls('cargo').some(call=>call.meet&&!roster().includes(call.meet))){
+    actions+=btn('Ask Mara who else to call','followups','secondary','cargo');
+  }
+  const count=filed().length;
+  const tuesday=s.bridge?'Tuesday’s supplies are booked in two loan cases.':'Find a way to load Tuesday’s supplies onto the borrowed plane.';
+  const friday=count<2?'You have '+count+' of the two sourced cases needed to take Friday’s estimate to the director.':count+' sourced cases are available for Friday’s estimate.';
+  dialogState={type:'mission'};
+  modal('Dispatch · what now?',title,'<p>'+detail+'</p><div class="buttons">'+actions+'</div><details class="missionRecap"><summary>Mission brief</summary>'+
+    '<h3>Tuesday’s relief flight</h3><p>'+tuesday+'</p><h3>Friday’s estimate</h3><p>'+friday+' Price the extra work to prepare and support two matching aircraft for one year of regular clinic flights. Record the chilled-samples request and show what a third matching aircraft would add. Aircraft purchases and routine flying have separate budgets.</p>'+
+    btn('Field guide','help','textbtn')+'</details>');
+}
+function catchHelp(){
+  if(round||lastRound?.caught!==0)return;
+  const hold=s.pace==='calm';
+  const controls=hold?btn('Start next briefing','radio','primary'):
+    btn('Try with Hold','retry-hold','primary')+btn('Retry in Fade','radio','secondary');
+  dialogState={type:'catch-help'};
+  modal('Radio · off air','Catch a signal',
+    '<p>Tap an orange dial on the map or press its number on your keyboard. Its paper strip shows the caller and credits.</p>'+
+    '<p>'+ (hold?'Hold is on. Each dial stays put until you catch it or the briefing ends.':'Hold keeps each dial still until sign-off. You can switch back to Fade in Settings.')+'</p>'+
+    '<div class="buttons">'+controls+'</div>');
+}
 function guide(){dialogState={type:'guide'};modal('Field guide','From “roomy” to an estimate','<h3>What is a WBS?</h3><p>A work breakdown structure divides program scope into a hierarchy. Think of nesting folders. Aircraft System contains Air Vehicle, which contains Air Frame, which contains Fuselage. Each number gives a piece of work an address. A parent groups the work in its children.</p><p>Training, test, and engineering also take effort. Look for those branches beside Air Vehicle. The coverage meter counts each lowest-level element in this campaign once. Studying an element reveals it in the hangar. Filing evidence tells you which work to price.</p><h3>How do I earn credits?</h3><p>Tap a numbered signal or press its number on the keyboard. Your catch button grows when you identify a need, file your first sourced case, and get your first signature. Your first slot lasts 8 seconds. After 3, 6, 10, 15, and 22 WBS purchases, each new slot lasts 12, 18, 24, 30, and 45 seconds respectively. The free program root does not count. After Mara identifies the loading need, ask her who knows the parking bay or the gravel route. Mara or Jo can introduce Tess. Follow-up calls live in your casebook. A finding opens its WBS study path. Credits pay for the studies, and only verified, filed work can enter the estimate. Select a studied part in the hangar to open its WBS entry. That entry also has a Locate in hangar button. The radio clock pauses while you read an interview or visit the office. Every fifth consecutive capture earns a bonus. After orientation, the first catch at a new evidence stage for each contact earns 4 extra credits. Vague repeats start at 2 credits. Refined signals are worth more as the interview develops. The full note appears in your casebook, and signed records establish the basis for the estimate. The Leverage branch eventually produces recurring income from your sourced records.</p><h3>What makes a requirement useful?</h3><p>Identify the need, a measure and unit, the conditions under which it applies, and who approved it. Compare it with the current configuration. A documented operating assumption can also drive costs. Keep that distinction in the record.</p><h3>What does the director need?</h3><p>Price your filed work for two matching aircraft over one year. For the door, check whether the vendor already included installation. For the chargers, record the cost of checking capacity and who will resolve the wiring question. For gravel, test a second schedule before you brief the director. Only the cases you filed create these decisions.</p><h3>About the campaign</h3><p>This campaign uses a selection from MIL-STD-881F, Appendix A. Appendix K defines common elements such as training. A case points to the product its evidence affects. In-service maintenance is sustainment work, which the standard addresses separately in Appendix L. All program records, people, values, and prices are fictional. The cover, opening comic, and crew portraits were AI-illustrated, and the game was developed with AI assistance. Credits represent game progress. A real estimate also needs a method and cost data.</p><p><a href="https://quicksearch.dla.mil/qsDocDetails.aspx?ident_number=36026" target="_blank" rel="noopener">MIL-STD-881 revision history and standard</a></p><div class="buttons">'+btn('Return to game','close','primary')+'</div>')}
 function review(){dialogState={type:'review'};const f=filed(),ready=f.length>=2&&!!s.change&&s.bridge;
   if(s.reviewed){if(!s.bridge){bridgeCase();return}openEstimate();return}
@@ -2969,11 +3015,18 @@ function route(a,v){
     case 'ack-reveal':dismissReveal();break;case 'fold':toggleBranch(v);break;
     case 'lesson-wbs':if(s.lesson==='wbs'){closeDialog();focusLesson()}break;
     case 'skip-lesson':case 'finish-lesson':changeLesson('done');break;
+    case 'first-briefing':if(s.lesson==='handoff'){changeLesson('done');startRound()}break;
     case 'radio':{
       if(roster().includes(v)&&s.stage[v]<0&&!round?.lanes.some(n=>n?.key===v))s.nextCaller=v;
       setView('desk');if(!round)startRound();else{if(s.nextCaller&&round.lanes.includes(null)){addSignal();radioRender()}save();frameLiveRadio()}break;
     }
     case 'end':endRound();break;case 'catch':catchSignal(Number(v));break;case 'replay':catchSignal(0,true);break;
+    case 'catch-help':catchHelp();break;
+    case 'retry-hold':
+      if(!round&&lastRound?.caught===0&&dialogState.type==='catch-help'){
+        s.pace='calm';writePreferences();route('radio');
+      }
+      break;
     case 'skill':openShop('skills',v);break;case 'node':selectWbs(v);break;
     case 'pin-study':
       if(view==='trees'&&tree==='wbs'&&s.lesson==='done'&&v===selection&&canPinStudy(v)){
@@ -3141,6 +3194,20 @@ function requestNew() {
   modal('Campaign slot','Start a new game?','<p>Your current campaign will be replaced. To keep a copy, export it from Settings before starting again.</p><div class="buttons">'+btn('Keep current game','close','secondary')+btn('Start new game','confirm-new','primary')+'</div>');
 }
 function resumeLesson() {
+  // This also brings an earlier save parked immediately after practice to the shop.
+  if(s.lesson==='radio'&&s.practiced&&!s.briefs&&!round&&s.stage.cargo===0&&!has('follow')&&s.cash>=2){
+    const price=skillBy.follow.price,allowance=Math.min(6,Math.max(0,price-s.cash));
+    income(allowance);s.lesson='skill';s.lessonKey='cargo';save();
+    openShop('skills','follow');
+    $('buyArea').querySelector('[data-action="buy"]').focus();
+    dialogState={type:'first-upgrade'};
+    modal('Mara’s lead recorded','Your first upgrade',
+      '<p>You caught “Roomy cabin.” Buy <b>Follow-up Question</b> to ask Mara what actually has to fit.</p>'+
+      '<div class="factblock"><b>Your Analysis Credits</b><p>Practice catch <strong>+2</strong>'+
+      (allowance?' · First-shift allowance <strong>+'+allowance+'</strong>':'')+'</p><p>Available to spend <strong>'+fmt(s.cash)+'</strong></p></div>'+
+      '<div class="buttons">'+btn('Buy Follow-up Question · '+price+' C','buy','primary','follow')+btn('Look at the upgrade','close','quiet')+'</div>');
+    return;
+  }
   if(s.lesson==='skill') {openShop('skills','follow');focusLesson();return}
   if(s.lesson==='wbs') {openShop('wbs','1.2');focusLesson();return}
   if(s.lesson==='interview'){setView('cases');showCase(s.lessonKey);return}
@@ -3165,10 +3232,10 @@ function lessonRender() {
     label='First shift · 1 of 4';title=round?'You’re on the air':'Catch your first leads';
     if(round){copy=s.cash>=8?'You have the 8 credits you need. Keep catching until the dispatcher signs off.':'Tap the dials or press their channel numbers. Reach 8 C to buy Follow-up Question.'}
     else if(lastRound){copy='You banked '+lastRound.earned+' credits this time. Your balance is '+s.cash+' of the 8 needed. Take another slot to pick up the rest.'}
-    else{title=s.practiced?(s.briefs?'Back on frequency':'Your first two credits'):'Catch Mara’s words';copy=s.practiced?(s.briefs?'Your wallet holds '+fmt(s.cash)+' credits. Earn '+Math.max(0,8-s.cash)+' more to unlock Follow-up Question.':'Start your first timed briefing when you’re ready. Three more 2-credit catches buy your first question. Credits carry over between briefings.'):'Mara is on channel 1. Tap the orange dial to record “Roomy cabin” and earn 2 Analysis Credits. Credits buy better questions. You’ll use dollars to price the work.'}
+    else{title=s.practiced?'Back on frequency':'Catch Mara’s words';copy=s.practiced?'Your wallet holds '+fmt(s.cash)+' credits. Earn '+Math.max(0,8-s.cash)+' more to unlock Follow-up Question.':'Mara is on channel 1. Catch her words to earn 2 Analysis Credits and open your first upgrade. Credits buy better questions. You’ll use dollars to price the work.'}
   } else if(step==='skill'){
     label='First shift · 2 of 4';title='Spend your first 8 credits';
-    copy=(lastRound?'Radio closed. You caught '+lastRound.caught+' signal'+(lastRound.caught===1?'':'s')+' and earned '+lastRound.earned+' credits. ':'')+'Follow-up Question lets you interview a stakeholder. Select Unlock to spend 8 credits on that skill.';
+    copy='Buy Follow-up Question to ask '+t.speaker.split(' ')[0]+' what the crew actually needs. You have '+fmt(s.cash)+' Analysis Credits to spend.';
   } else if(step==='interview'){
     label='First shift · 3 of 4';title='Put that question to work';copy='You caught a lead from '+t.speaker+'. Ask which detail matters to the estimate. Identify what the clinic needs to earn 4 credits.';
     action=btn('Interview '+t.speaker,'case','primary compact',s.lessonKey);
@@ -3176,7 +3243,8 @@ function lessonRender() {
     label='First shift · 4 of 4';title='Your first aircraft study';
     copy='A work breakdown structure (WBS) groups work by what it affects. Start with Air Vehicle, the branch for the aircraft itself.';
   } else {
-    host.innerHTML='<div class="handoff"><div class="kicker">First shift complete</div><h1>Air Vehicle studied.</h1><p>The loan plane’s outline is now in your hangar. Your next call is with Mara. Tuesday’s supplies are still on the pier.</p><p>Any two filed cases can support Friday’s estimate for the regular route.</p>'+btn('Take the flight desk','finish-lesson','primary')+'</div>';return;
+    const destination=canDispatch()&&!s.bridge?'Call Mara from the flight desk about Tuesday’s shipment.':'The flight desk has your next lead.';
+    host.innerHTML='<div class="handoff"><div class="kicker">First shift complete</div><h1>Air Vehicle studied.</h1><p>The outline is in your hangar. '+destination+' For Friday’s estimate, file two cases with sources.</p><p>Need credits for another question? Start a briefing. Tap the numbered dials or press their keys. You keep every catch at sign-off.</p><div class="buttons">'+btn('Start '+briefingSeconds()+'-second briefing','first-briefing','primary')+btn('Take the flight desk','finish-lesson','secondary')+'</div></div>';return;
   }
   host.innerHTML='<div class="lessonStrip"><div><div class="kicker">'+label+'</div><h2>'+title+'</h2><p>'+esc(copy)+'</p></div><div class="lessonControls">'+action+skip+'</div></div>';
 }
@@ -3302,14 +3370,13 @@ function showDialUpgrade(previous){
   $('dialogTitle').insertAdjacentHTML('afterend','<p class="dialEarned" data-dial-earned data-catch-size="'+dial.size+'"><b>'+dial.name+'</b> Dispatch issued you a larger catch button.</p>');
 }
 function showPractice(){
-  const value=s.practiced;
-  $('radioBody').innerHTML=value?'<div class="firstReceipt"><div class="kicker">Lead recorded</div><h3>Roomy cabin <span>+2 C</span></h3><p>Mara’s words are in your notebook. Three more ordinary catches will buy your first question.</p></div>':'<div class="kicker">Try a catch · clock stopped</div><div class="practiceScope">'+$('chart').innerHTML+'<button class="practiceSignal" data-action="practice" aria-label="Catch channel 1 · Roomy cabin" aria-describedby="clip-meta-0" aria-keyshortcuts="1"><span class="dialNumber" aria-hidden="true">1</span></button></div><div class="liveClip">'+radioClipContents(0,{key:'cargo',depth:0,text:'Roomy cabin',who:'Mara Bell',pay:2})+'</div>';
-  $('radioActions').innerHTML=value?'<div class="radio-actions">'+btn('Start 8-second briefing','radio','primary')+'</div><p>Watch the map. Tap a dial or press its number to catch the caller.</p>'+radioDialStatus():'<p>Tap Mara’s orange dial, or press <kbd>1</kbd>, to earn 2 Analysis Credits.</p>';
+  $('radioBody').innerHTML='<div class="kicker">Try a catch · clock stopped</div><div class="practiceScope">'+$('chart').innerHTML+'<button class="practiceSignal" data-action="practice" aria-label="Catch channel 1 · Roomy cabin" aria-describedby="clip-meta-0" aria-keyshortcuts="1"><span class="dialNumber" aria-hidden="true">1</span></button></div><div class="liveClip">'+radioClipContents(0,{key:'cargo',depth:0,text:'Roomy cabin',who:'Mara Bell',pay:2})+'</div>';
+  $('radioActions').innerHTML='<p>Tap Mara’s orange dial, or press <kbd>1</kbd>, to earn 2 Analysis Credits.</p>';
 }
 function practiceCatch(){
   if(!playing||s.lesson!=='radio'||round||s.practiced||$('modal').open)return;
-  s.practiced=true;s.catches++;putClipInLog({key:'cargo',depth:0,text:'Roomy cabin'});s.stage.cargo=Math.max(0,s.stage.cargo);income(2);chime('catch');apply();toast('Mara’s lead caught. +2 Analysis Credits.');
-  $('radioActions').querySelector('[data-action="radio"]')?.scrollIntoView({block:'nearest',behavior:'instant'});
+  s.practiced=true;s.catches++;putClipInLog({key:'cargo',depth:0,text:'Roomy cabin'});s.stage.cargo=Math.max(0,s.stage.cargo);income(2);chime('catch');
+  resumeLesson();save();
 }
 let comicElapsed=0,comicMark=0;
 let preparedPanel = null;
@@ -3364,7 +3431,7 @@ function comicTick(){
 }
 function syncCoach(){
   const pointer=$('coachPointer');if(!pointer)return;
-  if(!playing||!['radio','skill','interview','wbs','handoff'].includes(s.lesson)){pointer.hidden=true;return}
+  if(!playing||!['radio','skill','interview','wbs'].includes(s.lesson)){pointer.hidden=true;return}
   const dialog=$('modal');let el,label;
   if(dialog.open){
     if(dialogState.type==='case'){el=dialog.querySelector('.interviewPrompt');label='Read the question'}
@@ -3375,7 +3442,6 @@ function syncCoach(){
     el=document.querySelector('.practiceSignal,#radioActions [data-action="radio"]');
     label=s.practiced?'Start the clock':'Tap to catch';
   }else if(s.lesson==='interview'){el=$('lesson').querySelector('[data-action="case"]');label='Start here'}
-  else if(s.lesson==='handoff'){el=$('lesson').querySelector('.primary');label='Your turn'}
   else{el=$('buyArea')?.querySelector('[data-action="buy"]');label=s.lesson==='skill'?'Spend 8 credits':'Spend 4 credits'}
   const r=el?.getBoundingClientRect();
   if(!r||!r.width||!r.height||r.bottom<15||r.top>innerHeight-10){pointer.hidden=true;return}
