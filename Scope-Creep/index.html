@@ -484,7 +484,16 @@ dialog .edIssueFooter{flex:0 0 auto;margin:10px 0 0}
   body:not(.at-title) {
     background: linear-gradient(145deg, #203c50, #132938 60vh);
   }
-  header { background: #162d3e; border-bottom: 2px solid #5b7584 }
+  :root { scroll-padding-top: calc(var(--game-header-height, 0px) + 8px) }
+  body > header {
+    position: sticky;
+    top: 0;
+    z-index: 18;
+    padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) 0 env(safe-area-inset-left, 0px);
+    background: #162d3e;
+    border-bottom: 2px solid #5b7584;
+  }
+  .shop .detail { top: calc(var(--game-header-height, 0px) + 14px) }
   #brand svg path:last-child { fill: #aacbd9 }
   .wallet { color: #f2ddb2; background: #203544; border-color: #597080; border-radius: 3px }
   .pagehead h1, .sectionhead h2, .handoff h1, .lessonStrip h2, .detail h2 {
@@ -551,6 +560,20 @@ dialog .edIssueFooter{flex:0 0 auto;margin:10px 0 0}
   .case-summary { border-width: 1px 0; background: transparent }
   #caseCards, #quickCases { align-items: start }
   #caseCards .buttons { display: flex; flex-wrap: wrap; align-items: center; gap: 10px }
+}
+
+@media screen and (max-width: 360px) {
+  .header-inner nav button { min-height: 44px; padding-inline: 4px }
+}
+
+/* Leave the short landscape viewport room for both rows of radio signals. */
+@media screen and (orientation: landscape) and (max-height: 520px) and (min-width: 560px) {
+  .header-inner { min-height: 44px; height: auto; flex-wrap: nowrap; gap: 12px; padding-block: 0 }
+  .header-inner nav { order: 0; width: auto; gap: 6px }
+  .header-inner nav button, .headstock .iconbtn { min-height: 44px }
+}
+@media screen and (orientation: landscape) and (max-height: 520px) and (min-width: 560px) and (max-width: 720px) {
+  #brand span { display: none }
 }
 
 #mobileTune[hidden]{display:none!important}#missionRoute+#nextAction{margin:0 0 14px}
@@ -808,6 +831,12 @@ dialog .filingFooter{margin:12px 0 0}
   .radio #liveButtons {gap: 4px}
   .radio #liveButtons button {padding-inline: 8px}
   .radio #radioActions #radioFlash {margin-top: 5px;line-height: 1.25}
+}
+
+@media (orientation: landscape) and (max-height: 360px) {
+  .radio:has(.onair) .radio-content {padding-block: 4px;row-gap: 4px}
+  .radio #radioBody .targetmap {margin-top: 2px}
+  .radio #radioBody .liveTips {margin-top: 3px}
 }
 </style></head>
 <body class="at-title"><a href="#main" class="skip">Skip to game</a>
@@ -2202,6 +2231,7 @@ function handleDecision(action,value){
 }
 </script><script>'use strict';
 const $ = id => document.getElementById(id);
+const gameHeader = document.querySelector('body > header');
 const keys = Object.keys(THREADS);
 const nodeBy = Object.fromEntries(AIRCRAFT.map(n=>[n.id,n]));
 const skillBy = Object.fromEntries(SKILLS.map(n=>[n.id,n]));
@@ -2346,16 +2376,19 @@ function frameLiveRadio(){
   if(!round||!playing||view!=='desk'||$('modal').open)return;
   const controls=$('liveButtons');
   if(!controls)return;
+  const headerBottom=gameHeader.getBoundingClientRect().bottom;
+  const availableHeight=innerHeight-headerBottom;
   const panel=$('radioMeter').closest('.radio').getBoundingClientRect();
-  if(panel.height<=innerHeight-12){
-    if(panel.top<6||panel.bottom>innerHeight-6)window.scrollBy({top:panel.top-(innerHeight-panel.height)/2,behavior:'instant'});
+  if(panel.height<=availableHeight-12){
+    if(panel.top<headerBottom+6||panel.bottom>innerHeight-6)window.scrollBy({top:panel.top-headerBottom-(availableHeight-panel.height)/2,behavior:'instant'});
     return;
   }
   const meter=$('radioMeter').getBoundingClientRect();
   const bottom=Math.max($('radioBody').getBoundingClientRect().bottom,controls.getBoundingClientRect().bottom);
-  if(meter.top>=6&&bottom<=innerHeight-6)return;
-  const spare=Math.max(0,innerHeight-(bottom-meter.top));
-  window.scrollBy({top:meter.top-Math.max(6,spare/2),behavior:'instant'});
+  const top=bottom-panel.top<=availableHeight-12 ? panel.top : meter.top;
+  if(top>=headerBottom+6&&bottom<=innerHeight-6)return;
+  const spare=Math.max(0,availableHeight-(bottom-top));
+  window.scrollBy({top:top-headerBottom-Math.max(6,spare/2),behavior:'instant'});
 }
 function startRound(){if(!playing||round||(s.lesson==='radio'&&!s.practiced))return;lastRound=null;round={limit:briefingSeconds(),left:briefingSeconds(),wait:2.25,seq:0,seed:s.briefs%keys.length,lanes:Array(slots()).fill(null),earned:0,caught:0,streak:0,finds:[],missed:null,shield:has('notes'),flash:'',lastKey:''};lastFrame=performance.now();s.briefs++;addSignal();if(s.pace==='calm')while(round.lanes.some(n=>!n))addSignal();save();radioRender();nextAction();lessonRender();frameLiveRadio()}
 function endRound(){if(!round)return;lastRound={caught:round.caught,earned:round.earned,key:round.lastKey,finds:round.finds||[]};round=null;chime('end');if(s.lesson==='radio'&&s.cash>=8&&keys.some(k=>s.stage[k]>=0)){s.lessonKey=s.stage.cargo>=0?'cargo':keys.find(k=>s.stage[k]>=0);s.lesson='skill';save();openShop('skills','follow');focusLesson();return}apply()}
@@ -2660,6 +2693,9 @@ document.addEventListener('input',e=>{
 });
 document.addEventListener('change',e=>{if(playing)estimateInput(e.target);if(e.target.id==='filterChoice'&&roster().includes(e.target.value)){s.tune=e.target.value;save()}});
 $('settings').onclick=settings;$('help').onclick=guide;$('footerGuide').onclick=guide;
+new ResizeObserver(() => {
+  document.documentElement.style.setProperty('--game-header-height', gameHeader.offsetHeight + 'px');
+}).observe(gameHeader);
 window.addEventListener('resize',syncCoach);window.addEventListener('scroll',syncCoach,true);
 matchMedia('(orientation: landscape)').addEventListener('change',()=>requestAnimationFrame(frameLiveRadio));
 $('modal').addEventListener('cancel',e=>{if(dialogState.type==='reveal'){e.preventDefault();dismissReveal()}});
