@@ -568,6 +568,19 @@ dialog .edIssueFooter{flex:0 0 auto;margin:10px 0 0}
  .ed-signoff .ed-director{font-size:.94rem}
 }
 
+/* Friday’s Red Pen supplement. */
+.rp-supplement .rp-papers,.rp-supplement .rp-totals{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:12px 0}
+.rp-supplement .rp-totals{grid-template-columns:repeat(3,minmax(0,1fr))}
+.rp-supplement .rp-totals div,.rp-supplement .rp-paper{padding:11px;background:#faeed0;color:#233740;border-top:3px solid #b6573f;border-radius:4px}
+.rp-supplement .rp-voice{padding:10px;border-left:3px solid #dc815a;background:#25404b}
+.rp-supplement .rp-voice b,.rp-supplement .rp-totals span,.rp-supplement .rp-totals strong{display:block}
+.rp-supplement .rp-paper h3{margin:4px 0;font-size:1rem}.rp-supplement .rp-paper p{margin:4px 0;color:#233740}
+.rp-supplement .rp-paper small{color:#833a22;font-weight:800}.rp-supplement .rp-choices{display:grid;gap:8px;margin:14px 0}
+.rp-supplement .rp-choices button{width:100%;margin:0;min-height:44px}
+.rp-supplement #redPenStatus:empty{display:none}.rp-supplement #redPenStatus{border-left:3px solid #ffb178;padding:8px}
+.redPenEntry{margin:12px 0}.redPenEntry summary{font-weight:700;cursor:pointer}.redPenEntry .buttons{margin-top:8px}
+@media(max-width:480px){.rp-supplement .rp-papers,.rp-supplement .rp-totals{grid-template-columns:1fr}}
+
 /* The desk is enamel and steel. Records that can be read and filed are paper. */
 @media screen {
   :root {
@@ -2199,7 +2212,7 @@ const ESTIMATE_COOL={quote:'BW-21E',once:900,unit:450};
 const estimateDollars=n=>'$'+n.toLocaleString('en-US');
 const estimateOptionTotal=()=>ESTIMATE_COOL.once+ESTIMATE_PLANES*ESTIMATE_COOL.unit;
 function freshEstimate(){
-  return {scope:[],sets:'',units:{},cold:'',phase:'build',signed:[],log:newDecisionLog(),signedNotes:[],signedEvidence:null};
+  return {scope:[],sets:'',units:{},cold:'',phase:'build',signed:[],log:newDecisionLog(),signedNotes:[],signedEvidence:null,redPen:null};
 }
 function receiptEvidence(scope,campaign){
   return {
@@ -2240,6 +2253,7 @@ function readEstimate(raw,campaign){
         }
       }
     }
+    if(d.signed.includes('gravel'))d.redPen=RedPen.load(raw.redPen);
     d.signedNotes=Array.isArray(raw.signedNotes)?reviewedDecisions(d).filter(k=>d.signed.includes(k)&&raw.signedNotes.includes(k)):[];
     if(raw.phase==='brief'&&estimateChecked(d,campaign)&&quoteDecisionsReady(d))d.phase='brief';
     if(raw.phase==='signed'&&d.signed.length===d.scope.length&&estimateChecked(d,campaign))d.phase='signed';
@@ -2394,7 +2408,7 @@ function estimateEnding(){
     '<p class="ed-director">“Mara has Tuesday covered. Now I can tell the board what this part of a regular route costs, and why a third plane adds '+estimateDollars(t.perPlane)+'. I’ll take your worksheet with me.”</p></div>';
   const revisions=(filed().length>scope.length?btn('Revise with new filings','est-revise','primary'):'')+(scope.some(k=>k!=='parking'&&!s.estimate.signedNotes.includes(k))?btn('Reopen for decision notes','est-review-file','secondary'):'');
   return '<div class="ed-issuedPages">'+estimateReceipt(scope,s.estimate.signedEvidence)+signoff+showDecisionNotes(scope,s.estimate.signedNotes)+'<p class="ed-terms">Quantity drives the aircraft work. A different donor configuration would reopen the shared design assumption.'+(s.estimate.signedEvidence.chilled?' One additional carrier would add '+estimateDollars(ESTIMATE_COOL.unit)+' to the separate option for a third plane.':'')+'</p>'+
-    (revisions?'<div class="buttons">'+revisions+'</div>':'')+'<details><summary>After the signature · support review</summary><p>A second team wants to use your evidence. Check what belongs in its estimate.</p>'+btn(s.supportReviewed?'Read completed review':'Open support review','support-check','quiet')+'</details></div>'+
+    (revisions?'<div class="buttons">'+revisions+'</div>':'')+redPenEntry()+'<details><summary>After the signature · support review</summary><p>A second team wants to use your evidence. Check what belongs in its estimate.</p>'+btn(s.supportReviewed?'Read completed review':'Open support review','support-check','quiet')+'</details></div>'+
     '<div class="buttons edIssueFooter">'+btn('Print board brief','print-brief','primary')+btn('Flight desk','desk','secondary')+'</div>';
 }
 function viewSignedCopy(){
@@ -2576,6 +2590,144 @@ function handleDecision(action,value){
       if(log.arrivals!==BOARD_ARRIVALS){estimateFeedback('Set the schedule to 50 arrivals per aircraft-year to file the board’s requested comparison.');return true}
       log.scenario='filed';save();openEstimate();
     }
+  }
+  return true;
+}
+
+'use strict';
+// Fictional campaign records. Signed basis is immutable; this flow never writes the source estimate.
+const RedPen = (() => {
+  const REQUEST=Object.freeze({id:'FR-17',arrivals:50,status:'proposal'});
+  const APPROVAL=Object.freeze({id:'O-12 Rev B',arrivals:50,status:'approved',owner:'Route manager'});
+  const FILES=Object.freeze(['cargo','parking','gravel','power']);
+  function basis(p) {
+    if(!p||p.source!=='O-12 Rev A'||!Array.isArray(p.scope))return null;
+    const scope=FILES.filter(k=>p.scope.includes(k));
+    if(!scope.includes('gravel')||scope.length<2||scope.length!==p.scope.length)return null;
+    const fields=['fleet','arrivals','rate','setup','total'];
+    if(fields.some(k=>!Number.isSafeInteger(p[k])||p[k]<0||p[k]>1e8)||
+        p.fleet!==2||p.arrivals!==40||p.rate!==35||p.setup!==1200||
+        p.total<p.setup+p.fleet*p.arrivals*p.rate)return null;
+    return Object.freeze({source:p.source,scope:Object.freeze(scope), ...Object.fromEntries(fields.map(k=>[k,p[k]]))});
+  }
+  function load(raw) {
+    const original=basis(raw?.original);
+    return original&&['request','waiting','approval','price','draft'].includes(raw.step)?
+      Object.freeze({original,step:raw.step}):null;
+  }
+  function start(signed){return load({original:signed,step:'request'});}
+  function next(state,choice){
+    const moves={request:{separate:'waiting'},waiting:{read:'approval'},approval:{driver:'price'},price:{delta:'draft'}};
+    const wrong={
+      overwrite:'FR-17 asks what 50 would cost. It has no approval. Keep Rev A in the signed basis.',
+      ignore:'The board can compare the proposed case against the signed one. You can answer without editing the original.',
+      multiply:'Only the number of scheduled arrivals changed. The two aircraft, their configuration and the one-time setup are unchanged.',
+      unchanged:'Rev B is now approved. Keep Issue 01 as issued, but reflect the new basis in a separate draft.',
+      perFleet:'The increase is 10 arrivals on each aircraft, not 10 across the whole fleet.',
+      common:'The common inspection setup is already in the signed total. Do not buy it twice.'
+    };
+    const options=moves[state?.step];
+    const step=options&&Object.hasOwn(options,choice)?options[choice]:null;
+    return step?{state:Object.freeze({...state,step}),feedback:''}:{state,feedback:Object.hasOwn(wrong,choice)?wrong[choice]:''};
+  }
+  function compare(state){
+    if(!state||!['waiting','approval','price','draft'].includes(state.step))return null;
+    const p=state.original, oldFleet=p.fleet*p.arrivals, newFleet=p.fleet*APPROVAL.arrivals;
+    const delta=(newFleet-oldFleet)*p.rate;
+    const approved=state.step!=='waiting';
+    return Object.freeze({status:state.step==='draft'?'draft-not-signed':approved?'approved-input':'scenario-only',
+      authority:approved?APPROVAL.id:REQUEST.id, oldFleet,newFleet,delta,
+      originalGravel:p.setup+oldFleet*p.rate,newGravel:p.setup+newFleet*p.rate,
+      originalTotal:p.total,newTotal:p.total+delta});
+  }
+  return {start,load,next,compare,REQUEST,APPROVAL};
+})();
+if (typeof module !== 'undefined') module.exports=RedPen;
+
+'use strict';
+const RedPenScene=(() => {
+ const money=n=>new Intl.NumberFormat('en-US',{style:'currency',currency:'USD',maximumFractionDigits:0}).format(n);
+ const choose=(id,label)=>'<button type="button" data-red-choice="'+id+'">'+label+'</button>';
+ const paper=(tag,title,body)=>'<article class="rp-paper"><small>'+tag+'</small><h3>'+title+'</h3><p>'+body+'</p></article>';
+ const choices=(...args)=>'<div class="rp-choices">'+args.join('')+'</div>';
+ const metric=(label,value)=>'<div><span>'+label+'</span><strong>'+value+'</strong></div>';
+ const totals=(state)=>{
+   const m=RedPen.compare(state);
+   const revised=m.status==='scenario-only'?'Scenario only · approval pending':'Revision draft · not signed';
+   return '<div class="rp-totals">'+metric('Signed estimate on file',money(m.originalTotal))+
+     metric(revised,money(m.newTotal))+metric('Difference','+'+money(m.delta))+'</div>';
+ };
+ function page(state){
+   const b=state.original, m=RedPen.compare(state);
+   switch(state.step){
+     case 'request':
+       return {title:'Two sheets, one number', progress:'01 / 03 · Check the authority', html:
+        '<p class="rp-voice"><b>Jo, on the line</b> “I can schedule forty. Somebody just left fifty on my desk. Do I order more inspections or buy a better eraser?”</p>'+
+        '<div class="rp-papers">'+paper('SIGNED BASIS','Operating profile · O-12 Rev A','40 scheduled gravel arrivals per aircraft-year for two matching aircraft. Approved by Route Operations.')+
+        paper('UNSIGNED REQUEST','Staff note · FR-17','“What if we make it 50 per aircraft? I need a number before the board meets.”')+'</div>'+
+        choices(choose('overwrite','Replace 40 with 50 in the signed estimate'),choose('separate','Keep the signed basis and price 50 separately'),choose('ignore','Drop the request because it is not approved'))};
+     case 'waiting':
+       return {title:'File it as a scenario',progress:'01 / 03 · Check the authority',html:
+        '<p>The staff note changes the question, not the approved plan. Send the scenario as a separate figure and keep the signed estimate on file.</p>'+totals(state)+
+        '<p class="rp-voice"><b>Dispatch, later</b> “Route Operations sent a signed page. This one has a name on it.”</p>'+
+        choices(choose('read','Open the signed route direction'))};
+     case 'approval':
+       return {title:'Now what changes?',progress:'02 / 03 · Identify the cost driver',html:
+        paper('APPROVED DIRECTION','Operating profile · O-12 Rev B','The route manager approves 50 scheduled gravel arrivals per aircraft-year for the same two aircraft. No change to equipment scope or the upkeep rate.')+
+        '<p>Which part of the estimate should move in the revision?</p>'+
+        choices(choose('multiply','Increase every line by 25%'),choose('driver','Change only the number of gravel arrivals'),choose('unchanged','Leave every estimate input at 40'))};
+     case 'price':
+       return {title:'Carry the difference',progress:'03 / 03 · Reconcile the delta',html:
+        '<div class="rp-papers">'+paper('SIGNED BASIS','40 × 2 = '+m.oldFleet+' arrivals','The filed upkeep rate is '+money(b.rate)+' per arrival. The shared setup was '+money(b.setup)+'.')+
+        paper('REV B','50 × 2 = '+m.newFleet+' arrivals','The rate, scope and shared setup are unchanged.')+'</div>'+
+        '<p>What increases the total?</p>'+
+        choices(choose('perFleet','10 more arrivals × '+money(b.rate)+' = +'+money(10*b.rate)),
+          choose('common','20 more arrivals and another setup = +'+money(m.delta+b.setup)),
+          choose('delta','20 more arrivals × '+money(b.rate)+' = +'+money(m.delta)))};
+     case 'draft':
+       return {title:'Revision draft filed',progress:'Complete · No credits or purchases required',html:
+        totals(state)+'<p><b>Gravel service:</b> '+money(m.originalGravel)+' → '+money(m.newGravel)+'. Only 20 additional fleet arrivals × '+money(b.rate)+' moved. The single '+money(b.setup)+' setup, two-aircraft scope and other priced work stay fixed.</p>'+
+        '<p class="rp-voice"><b>Jo, on the line</b> “Fifty is in the schedule now. Good. I’ll call the team before somebody prints sixty.”</p>'+
+        '<p>Rev B authorizes the planning input. The estimate revision is still a draft. The earlier signed issue has not changed.</p>'};
+   }
+ }
+ return {page};
+})();
+if(typeof module!=='undefined')module.exports=RedPenScene;
+
+// This supplement is deliberately separate from the estimate issue and the credit economy.
+function redPenEntry(){
+  const d=s.estimate;
+  if(d.phase!=='signed'||!d.signed.includes('gravel'))return '';
+  const label=d.redPen?.step==='draft'?'Read the revision draft':d.redPen?'Continue Friday’s Red Pen':'Open Friday’s Red Pen';
+  return '<details class="redPenEntry"><summary>Optional follow-up · Friday’s Red Pen</summary>'+
+    '<p>A staff note questions the gravel schedule. Compare it to the signed basis without changing the issued estimate.</p>'+
+    '<div class="buttons">'+btn(label,'red-pen-open','quiet')+'</div></details>';
+}
+function openRedPen(){
+  const d=s.estimate;
+  if(d.phase!=='signed'||!d.signed.includes('gravel'))return;
+  if(!d.redPen){
+    const b=ESTIMATE_BIDS.gravel;
+    const snapshot=RedPen.start({source:'O-12 Rev A',scope:d.signed,
+      fleet:ESTIMATE_PLANES,arrivals:b.unitsPerPlane,rate:b.unit,setup:b.once,total:estimateTotals(d.signed).base});
+    if(!snapshot)return;
+    d.redPen=snapshot;save();
+  }
+  const v=RedPenScene.page(d.redPen);
+  dialogState={type:'red-pen'};
+  const html=v.html.replace(/data-red-choice="([A-Za-z]+)"/g,'class="choice" data-action="red-pen-choice" data-value="$1"');
+  modal('Friday’s Red Pen · '+v.progress,v.title,'<section class="ed-desk rp-supplement">'+html+
+    '<p id="redPenStatus" role="status"></p><div class="buttons">'+btn('Back to signed estimate','red-pen-back','secondary')+'</div></section>');
+}
+function handleRedPenAction(action,value){
+  if(action==='red-pen-open'){openRedPen();return true}
+  if(dialogState.type!=='red-pen'||s.estimate.phase!=='signed')return true;
+  if(action==='red-pen-back'){openEstimate();return true}
+  if(action==='red-pen-choice'){
+    const d=s.estimate, outcome=RedPen.next(d.redPen,value);
+    if(outcome.state!==d.redPen){d.redPen=outcome.state;save();openRedPen();}
+    else $('redPenStatus').textContent=outcome.feedback;
   }
   return true;
 }
@@ -3399,6 +3551,7 @@ function changePace(v){if(!['live','calm'].includes(v))return;s.pace=v;writePref
 function route(a,v){
   if(!playing&&!['new-game','confirm-new','continue-game','settings','close','pace','sound','export','import','load-confirm'].includes(a))return;
   if(playing&&a.startsWith('decision-')&&handleDecision(a,v))return;
+  if(playing&&a.startsWith('red-pen-')&&handleRedPenAction(a,v))return;
   if(playing&&a.startsWith('est-')&&handleEstimateAction(a,v))return;
   if(a==='desk'||a==='cases'){setView(a);return}
   switch(a){
