@@ -1039,17 +1039,16 @@ dialog .filingFooter{margin:12px 0 0}
   box-sizing: border-box;
   display: grid;
   place-items: center;
-  width: var(--catch-size,48px);
-  height: var(--catch-size,48px);
+  width: var(--catch-size,44px);
+  height: var(--catch-size,44px);
   min-width: 0;
   min-height: 0;
   margin: 0;
   padding: 0;
-  border: 2px solid var(--dial-edge);
+  border: 0;
   border-radius: 50%;
-  color: #242b2c;
-  background: radial-gradient(circle,var(--dial-face) 63%,#925327 65%);
-  box-shadow: 0 0 0 2px #112836,0 2px 5px 2px #0a202ab3;
+  background: transparent;
+  box-shadow: none;
   text-align: center;
   touch-action: manipulation;
 }
@@ -1066,7 +1065,18 @@ dialog .filingFooter{margin:12px 0 0}
 @media (max-width: 350px) {
   .radio .panelbar h2::after {display: none}
 }
-.radio .dialNumber {font: 800 calc(var(--catch-size,48px) * .45)/1 var(--mono)}
+.radio .dialFace {
+  position: relative;display: grid;place-items: center;box-sizing: border-box;
+  width: var(--face-size);height: var(--face-size);border-radius: 50%;
+  border: 2px solid var(--dial-edge);color: #242b2c;
+  background: radial-gradient(circle,var(--dial-face) 63%,#925327 65%);
+  box-shadow: 0 0 0 2px #112836,0 2px 5px 2px #0a202ab3;
+  opacity: calc(var(--idle-opacity) + (1 - var(--idle-opacity)) * var(--signal-clarity,0));
+  pointer-events: none;
+}
+.radio .dialNumber {font: 800 calc(var(--face-size) * .47)/1 var(--mono)}
+.radio .holdSignals .dialFace,.radio button:focus-visible .dialFace {opacity: 1}
+.radio .targetmap .signal::after {content: none}
 .radio .targetmap .signal strong {
   position: absolute;
   width: 1px;
@@ -1076,7 +1086,7 @@ dialog .filingFooter{margin:12px 0 0}
   clip-path: inset(50%);
   white-space: nowrap;
 }
-.radio .targetmap .signal::after,.radio .practiceSignal::after {
+.radio .dialFace::after {
   content: "";
   position: absolute;
   left: 28%;
@@ -1091,7 +1101,7 @@ dialog .filingFooter{margin:12px 0 0}
   outline-offset: 3px;
 }
 .radio .targetmap .signal.lockedOn {--dial-face: #ffcb68;--dial-edge: #fff6bf}
-.radio .targetmap .signal.lockedOn::after {background: linear-gradient(to right,#54360c var(--life,100%),#ac8754 0)}
+.radio .targetmap .signal.lockedOn .dialFace::after {background: linear-gradient(to right,#54360c var(--life,100%),#ac8754 0)}
 @media (hover: hover) {
   .radio .targetmap .signal:hover,.radio .practiceSignal:hover {--dial-face: #ffb879}
 }
@@ -1646,10 +1656,10 @@ const AIRTIME_LEVELS = [
   {count:10,seconds:24}, {count:15,seconds:30}, {count:22,seconds:45}
 ];
 const RADIO_DIALS = [
-  {name:'Field issue', size:48, requirement:'Start your first shift'},
-  {name:'Scope defined', size:56, requirement:'Identify a need in an interview'},
-  {name:'Source verified', size:64, requirement:'File a case with its source'},
-  {name:'Director signed', size:72, requirement:'Get the director’s signature'}
+  {name:'Field issue', size:44, face:32, idleOpacity:.38, requirement:'Start your first shift'},
+  {name:'Calibrated', size:56, face:46, idleOpacity:.46, requirement:'Complete a measurement worksheet'},
+  {name:'Source verified', size:64, face:58, idleOpacity:.55, requirement:'File a case with its source'},
+  {name:'Director signed', size:72, face:72, idleOpacity:.64, requirement:'Get the director’s signature'}
 ];
 const CREW = {
   cargo:{gate:null, specialty:'Clinic logistics', bio:'Mara packs a week of supplies into one rigid blue case. She knows exactly how the loading crew carries it and where it catches on the door.', ask:'What has to fit, in what position, and who approved the clearance?', quote:'The supplies are flexible. The case has declined to participate.'},
@@ -1810,7 +1820,7 @@ function gravelBasis(feedback=''){
 function chooseGravelBasis(value){
   if(dialogState.type!=='gravel-basis'||!s.pending.includes('gravel')||s.gravelBasis)return;
   if(value!=='gravel'){gravelBasis(value==='paved'?'The lower rate comes from a different operating surface. Look for a record that includes the extra upkeep caused by gravel.':'That total paid for 80 arrivals. Divide by its recorded quantity before applying the rate to Jo’s schedule.');return}
-  s.gravelBasis=true;save();mapDialog('gravel');
+  s.gravelBasis=true;apply();mapDialog('gravel');
 }
 
 // Every plate depicts an example. The definition describes the broader WBS element.
@@ -2533,8 +2543,10 @@ function estimateEnding(){
   const scope=s.estimate.signed,t=estimateTotals(scope);
   const signoff='<div class="ed-signoff"><div class="ed-hero"><img src="'+gameArt('comic-4')+'" alt="The island team gathers around the signed estimate at the worktable."><div class="ed-signed"><span class="ed-seal">Signed</span><h3>Carry the scoped estimate to the board.</h3></div></div>'+
     '<p class="ed-director">“Mara has Tuesday covered. Now I can tell the board what this part of a regular route costs, and why a third plane adds '+estimateDollars(t.perPlane)+'. I’ll take your worksheet with me.”</p></div>';
-  const revisions=(filed().length>scope.length?btn('Revise with new filings','est-revise','primary'):'')+(scope.some(k=>k!=='parking'&&!s.estimate.signedNotes.includes(k))?btn('Reopen for decision notes','est-review-file','secondary'):'');
-  return '<div class="ed-issuedPages">'+estimateReceipt(scope,s.estimate.signedEvidence)+signoff+showDecisionNotes(scope,s.estimate.signedNotes)+'<p class="ed-terms">Quantity drives the aircraft work. A different donor configuration would reopen the shared design assumption.'+(s.estimate.signedEvidence.chilled?' One additional carrier would add '+estimateDollars(ESTIMATE_COOL.unit)+' to the separate option for a third plane.':'')+'</p>'+
+  const lead=nextRevisionLead();
+  const investigation=lead?'<section class="scopeRecord"><b>'+esc(lead[0])+'</b><p>'+esc(lead[1])+'</p>'+btn(lead[2],lead[3],'secondary',lead[4])+'</section>':'';
+  const revisions=scope.some(k=>k!=='parking'&&!s.estimate.signedNotes.includes(k))?btn('Reopen for decision notes','est-review-file','secondary'):'';
+  return '<div class="ed-issuedPages">'+estimateReceipt(scope,s.estimate.signedEvidence)+signoff+investigation+showDecisionNotes(scope,s.estimate.signedNotes)+'<p class="ed-terms">Quantity drives the aircraft work. A different donor configuration would reopen the shared design assumption.'+(s.estimate.signedEvidence.chilled?' One additional carrier would add '+estimateDollars(ESTIMATE_COOL.unit)+' to the separate option for a third plane.':'')+'</p>'+
     (revisions?'<div class="buttons">'+revisions+'</div>':'')+redPenEntry()+'<details><summary>After the signature · support review</summary><p>A second team wants to use your evidence. Check what belongs in its estimate.</p>'+btn(s.supportReviewed?'Read completed review':'Open support review','support-check','quiet')+'</details></div>'+
     '<div class="buttons edIssueFooter">'+btn('Print board brief','print-brief','primary')+btn('Flight desk','desk','secondary')+'</div>';
 }
@@ -2559,8 +2571,9 @@ function openEstimate(){
 function handleEstimateAction(action,value){
   if(!action.startsWith('est-'))return false;
   if(action==='est-open'){openEstimate();return true}
-  if(dialogState.type!=='estimate'||!s.reviewed||!s.bridge)return true;
   const d=s.estimate;
+  if(!s.reviewed||!s.bridge)return true;
+  if(dialogState.type!=='estimate'&&!(action==='est-revise'&&d.phase==='signed'))return true;
   if(action==='est-check'&&d.phase==='build')estimateCheckDraft();
   if(action==='est-edit'&&d.phase==='brief'){d.phase='build';save();openEstimate()}
   if(action==='est-answer'&&d.phase==='brief'){
@@ -2879,7 +2892,7 @@ const MARA_HAIL='Ellis, how much room have we got in Bay Three?';
 const ELLIS_REPLY='Depends. Is the fuel cart still pretending it’s a building?';
 const MARA_READBACK='The case fits. My hands are another matter.';
 const LESSONS=['arrival','radio','skill','interview','wbs','handoff','done'];
-function fresh(){return {version:1,edition:3,radioReport:null,cargoReadback:'',pinnedStudy:'',fieldCalls:[],gravelBasis:false,scopeQueue:[],scopeNotes:[],scopeLast:'',untilScope:3,parkingRuling:false,supportReviewed:false,supportCase:'',bridge:false,coldStep:0,coldDone:false,traced:'',nextCaller:'',airLog:[],heardPhrases:[],firstLeads:{},labDrafts:{},estimate:freshEstimate(),panel:0,comicPaused:false,practiced:false,guests:[],branches:[],notices:[],refundNotice:false,started:false,lesson:'done',lessonKey:'cargo',flight:null,cash:0,earned:0,catches:0,best:0,briefs:0,skills:[],nodes:['1.0'],pending:[],stage:Object.fromEntries(keys.map(k=>[k,-1])),change:'',reviewed:false,latest:'1.0',tune:'cargo',sound:false,pace:'live',fraction:0,stamp:Date.now()}}
+function fresh(){return {version:1,edition:3,calibratedDial:false,radioReport:null,cargoReadback:'',pinnedStudy:'',fieldCalls:[],gravelBasis:false,scopeQueue:[],scopeNotes:[],scopeLast:'',untilScope:3,parkingRuling:false,supportReviewed:false,supportCase:'',bridge:false,coldStep:0,coldDone:false,traced:'',nextCaller:'',airLog:[],heardPhrases:[],firstLeads:{},labDrafts:{},estimate:freshEstimate(),panel:0,comicPaused:false,practiced:false,guests:[],branches:[],notices:[],refundNotice:false,started:false,lesson:'done',lessonKey:'cargo',flight:null,cash:0,earned:0,catches:0,best:0,briefs:0,skills:[],nodes:['1.0'],pending:[],stage:Object.fromEntries(keys.map(k=>[k,-1])),change:'',reviewed:false,latest:'1.0',tune:'cargo',sound:false,pace:'live',fraction:0,stamp:Date.now()}}
 function parseSave(x){
   if(!x||x.version!==1||!Array.isArray(x.nodes)||!Array.isArray(x.skills)||!x.stage||typeof x.stage!=='object'||!Number.isFinite(x.cash)||x.cash<0)throw Error('This file is not a Scope Creep v1 save.');
   const r=fresh(), arr=(a,allowed)=>[...new Set(a.filter(v=>typeof v==='string'&&Object.hasOwn(allowed,v)))];
@@ -2888,6 +2901,9 @@ function parseSave(x){
   for(const id of r.nodes){const p=nodeBy[id].parent;if(p&&!r.nodes.includes(p))throw Error('A purchased WBS parent is missing.')}
   for(const id of r.skills){const p=skillBy[id].parent;if(p&&!r.skills.includes(p))throw Error('A prerequisite skill is missing.')}
   for(const k of keys){const n=x.stage[k];r.stage[k]=Number.isInteger(n)&&n>=-1&&n<=4?n:-1;if(n===4&&!r.nodes.includes(THREADS[k].node))throw Error('A filed case is missing its WBS element.')}
+  // Earlier releases issued the second dial at the first need. Honor that award on import or reload.
+  r.calibratedDial=Object.values(r.stage).some(stage=>stage>=2 ||
+    (stage>=1 && (x.calibratedDial===true || !Object.hasOwn(x,'calibratedDial'))));
   r.pending=Array.isArray(x.pending)?keys.filter(k=>r.stage[k]===3&&x.pending.includes(k)):[];
   r.change=['park','investigate'].includes(x.change)?x.change:'';r.reviewed=x.reviewed===true&&keys.filter(k=>r.stage[k]===4).length>=2&&Boolean(r.change);
   r.latest=r.nodes.includes(x.latest)?x.latest:'1.0';r.tune=keys.includes(x.tune)?x.tune:'cargo';r.pace=x.pace==='calm'?'calm':'live';r.sound=x.sound===true;
@@ -3001,10 +3017,42 @@ function nextFilingStep(){
   if(own(part.id))return ['Ready to file',ref+' is verified and '+part.name+' is studied. File the record under that part for Friday’s estimate.','File '+t.short,'case',key];
   return ['Study the part to file the source',ref+' is verified. Study '+part.name+', then file '+t.speaker.split(' ')[0]+'’s record there for Friday.','View '+part.name,'node',part.id];
 }
+function nextRevisionLead(){
+  const d=s.estimate;
+  if(d.phase!=='signed'||!d.signed.length||d.signed.length===keys.length)return null;
+  const extra=filed().filter(k=>!d.signed.includes(k));
+  if(extra.length)return ['Ready for a revision','Add the filed work for '+extra.map(k=>THREADS[k].short.toLowerCase()).join(' and ')+' to the signed estimate.','Revise with new filings','est-revise',''];
+  const filing=nextFilingStep();
+  const known=roster().filter(k=>!d.signed.includes(k)).sort((a,b)=>s.stage[b]-s.stage[a]);
+  const key=filing?(filing[3]==='case'?filing[4]:keys.find(k=>THREADS[k].node===filing[4])):known[0];
+  if(!key){
+    const call=availableCalls().find(c=>c.meet&&roster().includes(c.key)&&!roster().includes(c.meet));
+    if(!call)return null;
+    const contact=THREADS[call.key].speaker.split(' ')[0],caller=THREADS[call.meet].speaker.split(' ')[0];
+    return ['Optional revision · '+THREADS[call.meet].short,'Ask '+contact+' “'+call.ask+'”','Ask '+contact+' about '+caller,'field-call',call.id];
+  }
+  const t=THREADS[key],who=t.speaker.split(' ')[0],stage=s.stage[key],title='Optional revision · '+t.short;
+  const skill=skillBy[GATES[stage]];
+  let step;
+  if(filing)step=filing.slice(1);
+  else if(stage<0)step=['Catch '+who+'’s first phrase to open the interview.','Call '+who,'radio',key];
+  else if(!has(skill.id))step=[skill.name+' opens the next question for '+who+'.','View '+skill.name,'skill',skill.id];
+  else step=[[t.rounds[0].prompt,'Work through the measurement with '+who+'.',t.rounds[2].prompt,'Check which source backs '+who+'’s finding.'][stage],'Interview '+who,'case',key];
+  const [description,label,action,value]=step;
+  const cost=action==='node'?studyCost(value):action==='skill'?skillBy[value].price:0;
+  if(cost>s.cash){
+    const gap=cost-s.cash,study=action==='skill'?skillBy[value].name:nodeBy[value].name;
+    return [title,'Earn '+fmt(gap)+' more Analysis Credit'+(gap===1?'':'s')+' for '+study+' to continue with '+who+'.','Earn credits on the radio','radio',''];
+  }
+  return [title,description,label,action,value];
+}
 function recommendation(){
+  if(estimateComplete()){
+    if(s.estimate.phase!=='signed')return ['Revision in progress','Your earlier signed issue is on file. Complete the quantities for the added work.','Resume revision','review',''];
+    return nextRevisionLead()||['Director signed','Your brief is ready for Friday. Reopen it to read the signed figures or print a copy.','Read brief','review',''];
+  }
   if(!has('follow')&&(s.cash<skillBy.follow.price||!keys.some(k=>s.stage[k]>=0)))return ['First assignment','Catch radio phrases until you have a lead and 8 credits for Follow-up Question.','Tune in','radio',''];
   if(!has('follow'))return ['Learn to ask a better question','Follow-up Question opens an interview about any signal you’ve caught.','View skill','skill','follow'];
-  if(estimateComplete())return s.estimate.phase==='signed'?['Director signed','Your brief is ready for Friday. Reopen it to print a copy or add newly filed evidence.','Read brief','review','']:['Revision in progress','Your earlier signed issue is on file. Complete the quantities for the added work.','Resume revision','review',''];
   if(canDispatch()&&!s.bridge)return ['Tuesday’s relief flight','Mara has two loan cases. Dispatch needs a decision before loading.','Call Mara','bridge-case',''];
   if(s.reviewed)return ['Pricing authorized','Assemble the vendor quotes for the director to take to Friday’s board meeting.','Open pricing desk','review',''];
   if(filed().length&&!s.change)return ['Incoming scope change','The neighboring clinic wants to send chilled samples.','Take call','change',''];
@@ -3021,7 +3069,12 @@ function recommendation(){
   if(active.length){const skill=skillBy[GATES[s.stage[active[0]]]];return ['Advance your interview',skill.name+' unlocks the next evidence decision.','View skill','skill',skill.id]}
   return ['The next lead','Tune in for a fresh signal from the island team.','Tune in','radio',''];
 }
-function nextAction(){const [title,description,act,a,val]=recommendation();$('nextAction').innerHTML='<span class="iconwrap">'+icon('target')+'</span><div><div class="smallcap">'+esc(title)+'</div><p>'+esc(description)+'</p></div>'+btn(act,a,'textbtn',val)}
+function nextAction(){
+  const [title,description,label,action,value]=recommendation();
+  const signedLink=estimateComplete()&&s.estimate.phase==='signed'&&action!=='review'?btn('Read signed brief','review','textbtn'):'';
+  const primary=btn(label,action,'textbtn',value);
+  $('nextAction').innerHTML='<span class="iconwrap">'+icon('target')+'</span><div><div class="smallcap">'+esc(title)+'</div><p>'+esc(description)+'</p></div>'+(signedLink?'<div class="buttons">'+primary+signedLink+'</div>':primary);
+}
 function quickCases(){$('quickCases').innerHTML=roster().map(k=>{const t=THREADS[k],n=s.stage[k];return '<button class="casebtn" data-action="case" data-value="'+k+'"><span class="caseTop">'+avatar(k)+'<small>'+esc(t.speaker)+'</small></span><span class="caseTitle">'+esc(t.name)+'</span><small>'+esc(n<0?'Awaiting signal':STAGES[n])+'</small>'+pips(n)+'</button>'}).join('')}
 function render(){
   if(!playing){titleRender();return}
@@ -3386,11 +3439,7 @@ function radioRender(){
     $('radioBody').innerHTML='<div class="kicker">'+aimCue+'</div><div id="liveSignalMap" class="targetmap">'+$('chart').innerHTML+'<span id="listening" class="listening">Listening for the next signal…</span></div><div class="liveTips"><span id="catchCount"></span><span id="roundReward" class="reward"></span></div>';
   }
   const map=$('liveSignalMap'),focused=document.activeElement;
-  const size=String(radioDial().size);
-  if(map.dataset.catchSize!==size){
-    map.dataset.catchSize=size;
-    map.style.setProperty('--catch-size',size+'px');
-  }
+  fitRadioDial(map);
   liveRadioControls();
   const focusedChannel=map.contains(focused)?focused.dataset.value:undefined;
   for(const card of map.querySelectorAll('.signal')){
@@ -3402,7 +3451,7 @@ function radioRender(){
   round.lanes.forEach((signal,index)=>{
     if(!signal||$('channel-'+index))return;
     const number=index+1,phrase=esc(signal.text);
-    map.insertAdjacentHTML('beforeend','<button id="channel-'+index+'" class="lane signal" data-action="catch" data-signal-id="'+signal.id+'" data-value="'+index+'" aria-label="Catch channel '+number+' · '+phrase+'" aria-describedby="clip-meta-'+index+'" aria-keyshortcuts="'+number+'"><span class="dialNumber" aria-hidden="true">'+number+'</span><strong>'+phrase+'</strong></button>');
+    map.insertAdjacentHTML('beforeend','<button id="channel-'+index+'" class="lane signal" data-action="catch" data-signal-id="'+signal.id+'" data-value="'+index+'" aria-label="Catch channel '+number+' · '+phrase+'" aria-describedby="clip-meta-'+index+'" aria-keyshortcuts="'+number+'">'+dialFace(number)+'<strong>'+phrase+'</strong></button>');
     $('channel-'+index).signal=signal;
     const clips=$('liveClips');
     const row=document.createElement('div');
@@ -3573,12 +3622,14 @@ function showCase(k,wrong=-1){
   const q=t.rounds[n];modal('Interview · '+STAGES[n+1]+' · '+PAYOUT[n]+' C',t.name,header+'<p class="interviewPrompt"><strong>'+esc(q.prompt)+'</strong></p>'+q.choices.map((c,i)=>'<button class="choice '+(i===wrong?'wrong':'')+'" data-action="answer" data-value="'+i+'">'+esc(c.text)+'</button>').join('')+(wrong>=0?'<div class="feedback retry" role="status">'+esc(q.choices[wrong].why)+' Choose another response.</div>':'')+recap(k)); 
 }
 function answer(i){const {key:k,stage:n,type}=dialogState;if(type!=='case'||!keys.includes(k)||n<0||n===1||n>3||s.stage[k]!==n||!has(GATES[n]))return;const t=THREADS[k],c=t.rounds[n].choices[i];if(!c)return;if(!c.correct){showCase(k,i);return}
-  if(n===3){if(!s.pending.includes(k))s.pending.push(k);save();sourceFiling(k);return}
+  if(n===3){if(!s.pending.includes(k))s.pending.push(k);apply();sourceFiling(k);return}
   rewardStage(k,n,c.why);
 }
 function rewardStage(k,n,why){const t=THREADS[k];if(s.stage[k]!==n)return;
   const previousDial=radioDial();
-  liveAccount();s.stage[k]++;if(n===1)delete s.labDrafts[k];if(n===3)s.traced=k;income(PAYOUT[n]+(n===3&&has('trace')?4:0));chime(n===3?'file':'catch');
+  liveAccount();s.stage[k]++;
+  if(n===1){s.calibratedDial=true;delete s.labDrafts[k]}
+  if(n===3)s.traced=k;income(PAYOUT[n]+(n===3&&has('trace')?4:0));chime(n===3?'file':'catch');
   if(s.lesson==='interview'&&n===0){
     changeLesson('wbs');dialogState={type:'feedback'};
     const part=esc(nodeBy[t.node].name);
@@ -3668,7 +3719,7 @@ function guide(){
     '<li>In the interview, verify the source and file the finding under the studied part. File two cases for Friday’s pricing review. The quotes at the pricing desk give the amounts in FY 2027 dollars.</li></ol>'+
     '<h3>What else do studies unlock?</h3><p>Choose the branches that interest you. Each paid study adds a radio note to catch and counts toward longer briefings. The hangar shows study progress. Select an illustrated part to visit its WBS entry. The numbers give each part an address. Fuselage is 1.2.2.2, under Aircraft System → Air Vehicle → Air Frame.</p>'+
     '<p>Your first briefing lasts 8 seconds. After 3, 6, 10, 15, and 22 paid studies, new briefings last 12, 18, 24, 30, and 45 seconds. Follow-up questions can also open optional studies such as training or engineering. The coverage meter counts the lowest-level elements you have studied.</p>'+
-    '<h3>How do I earn credits?</h3><p>Tap a numbered signal or press its number. Every fifth consecutive catch earns a bonus. After orientation, catching a new crew clue pays 4 extra credits. Vague repeats start at 2. Later interview findings make signals worth more. Your catch button grows when you identify a need, file a sourced case and get your first signature. The radio clock pauses while you read an interview or visit the office.</p>'+
+    '<h3>How do I earn credits?</h3><p>Move toward a faint dial and watch it brighten as the orange needle finds its peak. Tap the dial or press its number to catch the caller. Every fifth consecutive catch earns a bonus. After orientation, a new crew clue pays 4 extra credits. Vague repeats start at 2. Later interview findings make signals worth more. Complete your first measurement worksheet to earn a larger, brighter dial. File a sourced case and get your first signature to earn the next two sizes. The radio clock pauses while you read an interview or visit the office.</p>'+
     '<p>Find follow-up calls in your casebook. Ask Mara who knows the parking bay or gravel route. Mara or Jo can introduce Tess. The Leverage skills eventually pay recurring credits for filed cases.</p>'+
     '<h3>What makes a requirement useful?</h3><p>Identify the need, a measure and unit, the conditions under which it applies, and who approved it. Compare it with the current configuration. A documented operating assumption can also drive costs. Keep that distinction in the record.</p><h3>What does the director need?</h3><p>Price your filed work for two matching aircraft over one year. For the door, check whether the vendor already included installation. For the chargers, record the cost of checking capacity and who will resolve the wiring question. For gravel, test a second schedule before you brief the director. Only the cases you filed create these decisions.</p><h3>About the campaign</h3><p>This campaign uses a selection from MIL-STD-881F, Appendix A. Appendix K defines common elements such as training. A case points to the product its evidence affects. In-service maintenance is sustainment work, which the standard addresses separately in Appendix L. All program records, people, values, and prices are fictional. The cover, opening comic, and crew portraits were AI-illustrated, and the game was developed with AI assistance. Credits represent game progress. A real estimate also needs a method and cost data.</p><p><a href="https://quicksearch.dla.mil/qsDocDetails.aspx?ident_number=36026" target="_blank" rel="noopener">MIL-STD-881 revision history and standard</a></p><div class="buttons">'+btn('Return to game','close','primary')+'</div>');
 }
@@ -4106,24 +4157,38 @@ function radioDial(campaign=s){
   if(campaign.estimate.signed.length)return RADIO_DIALS[3];
   const stages=Object.values(campaign.stage);
   if(stages.includes(4))return RADIO_DIALS[2];
-  if(stages.some(stage=>stage>=1))return RADIO_DIALS[1];
+  if(campaign.calibratedDial||stages.some(stage=>stage>=2))return RADIO_DIALS[1];
   return RADIO_DIALS[0];
+}
+function fitRadioDial(chart){
+  const dial=radioDial();
+  chart.classList.toggle('holdSignals',s.pace==='calm');
+  if(chart.dataset.catchSize===String(dial.size))return;
+  chart.dataset.catchSize=String(dial.size);
+  chart.style.setProperty('--catch-size',dial.size+'px');
+  chart.style.setProperty('--face-size',dial.face+'px');
+  chart.style.setProperty('--idle-opacity',dial.idleOpacity);
+}
+function dialFace(number){
+  return '<span class="dialFace" aria-hidden="true"><span class="dialNumber">'+number+'</span></span>';
 }
 function radioDialStatus(){
   const dial=radioDial(),next=RADIO_DIALS[RADIO_DIALS.indexOf(dial)+1];
   return '<p class="radioDialStatus" data-radio-dial data-catch-size="'+dial.size+'"><b>'+dial.name+'</b> '+
-    (next?next.requirement+' to earn a larger catch button.':'Largest catch button issued.')+'</p>';
+    (next?next.requirement+' to earn a larger, brighter dial.':'Dispatch’s largest dial is fitted.')+'</p>';
 }
 function showDialUpgrade(previous){
   const dial=radioDial();
   if(dial.size<=previous.size)return;
-  $('dialogTitle').insertAdjacentHTML('afterend','<p class="dialEarned" data-dial-earned data-catch-size="'+dial.size+'"><b>'+dial.name+'</b> Dispatch issued you a larger catch button.</p>');
+  $('dialogTitle').insertAdjacentHTML('afterend','<p class="dialEarned" data-dial-earned data-catch-size="'+dial.size+'"><b>'+dial.name+'</b> Your next signal starts brighter. Dispatch fitted a bigger dial so it’s easier to catch.</p>');
 }
 function showPractice(){
-  $('radioBody').innerHTML='<div class="kicker">Try a catch · clock stopped</div><div class="practiceScope">'+$('chart').innerHTML+'<button class="practiceSignal" data-action="practice" aria-label="Catch channel 1 · Roomy cabin" aria-describedby="clip-meta-0" aria-keyshortcuts="1"><span class="dialNumber" aria-hidden="true">1</span></button></div><div class="liveClip">'+radioClipContents(0,{key:'cargo',depth:0,text:'Roomy cabin',who:'Mara Bell',pay:2})+'</div>';
+  $('radioBody').innerHTML='<div class="kicker">Try a catch · clock stopped</div><div class="practiceScope">'+$('chart').innerHTML+'<button class="practiceSignal" data-action="practice" aria-label="Catch channel 1 · Roomy cabin" aria-describedby="clip-meta-0" aria-keyshortcuts="1">'+dialFace(1)+'</button></div><div class="liveClip">'+radioClipContents(0,{key:'cargo',depth:0,text:'Roomy cabin',who:'Mara Bell',pay:2})+'</div>';
+  fitRadioDial($('radioBody').querySelector('.practiceScope'));
+  const findDial=s.pace==='calm'?'Mara is on channel 1. ':'Mara’s faint dial brightens as the needle finds her signal. ';
   const practiceCue=matchMedia('(pointer: coarse)').matches
-    ? 'Slide toward Mara’s orange dial to tune in. Lift on it, tap it, or press <kbd>1</kbd>'
-    : 'Move toward Mara’s orange dial to tune in. Click it or press <kbd>1</kbd>';
+    ? findDial+'Slide toward Mara’s dial. Lift on it, tap it, or press <kbd>1</kbd>'
+    : findDial+'Move toward Mara’s dial. Click it or press <kbd>1</kbd>';
   $('radioActions').innerHTML='<p>'+practiceCue+' to earn 2 Analysis Credits.</p>';
 }
 function practiceCatch(){
@@ -4305,7 +4370,7 @@ function parkingQuery(feedback=''){
 function parkingAnswer(which){
   if(dialogState.type!=='parking-query'||s.parkingRuling||!s.pending.includes('parking'))return;
   if(which!=='confirm'){parkingQuery('Averaging two labels produces a number neither source supports. Who owns the clearance rule for this bay?');return}
-  s.parkingRuling=true;save();parkingQuery();
+  s.parkingRuling=true;apply();parkingQuery();
 }
 function airNote(k){
   for(let depth=4;depth>=0;depth--)if(s.airLog.includes(k+':'+depth))return AIR_NOTES[k][depth];
@@ -4581,9 +4646,7 @@ function drawReceiverSpectrum(frequencies) {
 }
 
 const receiverCharts = '#liveSignalMap, .practiceScope', receiverButtons = '.signal, .practiceSignal';
-function receiverAim() {
-  const map = round ? $('liveSignalMap') : radioBody.querySelector('.practiceScope');
-  if (!map) return null;
+function receiverAim(map, buttons) {
   const point = tuner.point;
   if (!point) {
     const button = document.activeElement;
@@ -4596,7 +4659,7 @@ function receiverAim() {
   if (point.x < bounds.left || point.x > bounds.right || point.y < bounds.top || point.y > bounds.bottom) return null;
   const reach = Math.min(145, bounds.width * .34);
   let nearest = null, best = reach;
-  for (const button of map.querySelectorAll(receiverButtons)) {
+  for (const button of buttons) {
     const channel = Number(button.dataset.value || 0);
     if (round && button.signal !== round.lanes[channel]) continue;
     const box = button.getBoundingClientRect();
@@ -4629,7 +4692,9 @@ function updateRadioTuner(elapsed = 0, caughtButton = null) {
     tuner.copyLeft = Math.max(0, tuner.copyLeft - elapsed);
   }
 
-  const aim = round || practice ? receiverAim() : null;
+  const map = round ? $('liveSignalMap') : practice ? radioBody.querySelector('.practiceScope') : null;
+  const buttons = map ? map.querySelectorAll(receiverButtons) : [];
+  const aim = map ? receiverAim(map, buttons) : null;
   let mode = 'scan', status = 'Auto scan';
   if (tuner.copyLeft > 0) {
     tuner.frequency = tuner.copy.frequency;
@@ -4654,6 +4719,13 @@ function updateRadioTuner(elapsed = 0, caughtButton = null) {
       if (tuner.frequency >= bandEnd || tuner.frequency <= bandStart) tuner.direction *= -1;
       tuner.frequency = Math.max(bandStart, Math.min(bandEnd, tuner.frequency));
     }
+  }
+  // A new call stays faint until this receiver actually follows its peak.
+  // The paper strip and the touch target stay in place through the whole sweep.
+  for (const button of buttons) {
+    const channel = Number(button.dataset.value || 0);
+    const clarity = aim?.channel === channel && tuner.copyLeft === 0 ? aim.strength.toFixed(3) : '0';
+    if (button.style.getPropertyValue('--signal-clarity') !== clarity) button.style.setProperty('--signal-clarity',clarity);
   }
   const meter = $('radioMeter'), digits = $('tunerFrequency'), label = $('tunerStatus');
   const display = tuner.frequency.toFixed(2);
