@@ -844,6 +844,12 @@ dialog .filingFooter{margin:12px 0 0}
 }
 
 /* A navy enamel case, an inset tuning scale, and a chart under glass. */
+.radio :is(#liveSignalMap,.practiceScope) {touch-action: pinch-zoom;user-select: none;-webkit-touch-callout: none}
+#tunerPeaks {position: absolute;inset: 0;pointer-events: none}
+#tunerPeaks span {
+  position: absolute;top: 0;left: min(calc(var(--peak-position) + 3px),calc(100% - 1ch));
+  color: #c5f3df;font: 700 9px/1 var(--mono);text-shadow: 0 1px 2px #10292d;
+}
 .radio.panel {
   --radio-cream: #fff1cb;
   --radio-orange: #ff9a57;
@@ -896,7 +902,7 @@ dialog .filingFooter{margin:12px 0 0}
 }
 .radio .radiometer:not(.onair) {grid-template-columns: auto minmax(0,1fr)}
 .radio .radiometer.onair::after {background: var(--radio-orange)}
-.receiverReadout {min-width: 101px}
+.receiverReadout {width: 111px}
 .receiverDigits {
   display: flex;align-items: baseline;gap: 4px;
   color: #ffd39a;font: 700 1.38rem/1 var(--mono);
@@ -944,7 +950,7 @@ dialog .filingFooter{margin:12px 0 0}
   background: linear-gradient(90deg,transparent,#ffaa6429,transparent);
 }
 @media (prefers-reduced-motion: no-preference) {
-  .radiometer:is([data-tuning="scan"],[data-tuning="acquiring"]) #meterNeedle {transition: left .17s linear}
+  .radiometer.liveTuner[data-tuning="scan"] #meterNeedle {transition: left .17s linear}
   .radiometer.liveTuner[data-tuning="receiving"] .receiverPlot svg {
     transform-origin: bottom;animation: receivedSignal 1.6s linear infinite;
   }
@@ -966,13 +972,14 @@ dialog .filingFooter{margin:12px 0 0}
 .receiverRuler span:nth-child(4) {left: 75%}
 .receiverRuler span:last-child {right: 0;transform: none}
 .receiverTime {
-  display: grid;justify-items: end;gap: 4px;
+  display: grid;justify-items: end;gap: 4px;width: 56px;
   border-left: 1px solid #415961;padding-left: 8px;
 }
 .receiverTime small {color: #a8c4c4;text-transform: uppercase}
 .radiometer:not(.onair) .receiverTime {display: none}
 @container (max-width: 340px) {
-  .receiverReadout {min-width: 86px}
+  .receiverReadout {width: 97px}
+  .receiverTime {width: 51px}
   .receiverDigits {font-size: 1.16rem}
   #tunerStatus {font-size: .56rem}
   .receiverRuler span:nth-child(even) {display: none}
@@ -1089,8 +1096,20 @@ dialog .filingFooter{margin:12px 0 0}
   .radio .targetmap .signal:hover,.radio .practiceSignal:hover {--dial-face: #ffb879}
 }
 .radio .targetmap .signal:active,.radio .practiceSignal:active {--dial-face: #f17d36}
-.radio #liveClips {display: grid;gap: 3px}
-.radio #liveClips:not(:empty) {margin-bottom: 8px}
+.radio #liveClips {display: grid;grid-auto-rows: 3.9rem;gap: 3px;margin-bottom: 8px}
+.radio .clipSlot {display: grid;min-height: 0}
+.radio .clipSlot:empty::before {
+  content: attr(data-waiting);display: flex;align-items: center;
+  padding-inline: 9px;border-left: 2px solid #58717b;font: .68rem var(--mono);
+  background: #203645;color: #a9bfc2;
+}
+.radio .clipSlot .liveClip {min-height: 0;align-content: center;align-content: safe center;overflow: auto}
+.radio #liveButtons {display: grid;grid-template-columns: repeat(2,minmax(0,1fr));max-width: 17rem;gap: 4px}
+.radio #liveButtons.hasRecorder {grid-template-columns: repeat(3,minmax(0,1fr));max-width: 22rem}
+.radio #liveButtons.hasRecorder [data-action="case"] {grid-column: 3}
+.radio #liveButtons button {height: 44px;padding: 3px 5px;line-height: 1.1}
+.radio #catchReceipt {height: 4.8rem;overflow: auto;overflow-anchor: none}
+.radio #catchReceipt p {margin-bottom: 0}
 .radio .liveClip {
   display: grid;
   grid-template: "channel phrase" auto "channel meta" auto / 24px minmax(0,1fr);
@@ -1134,20 +1153,18 @@ dialog .filingFooter{margin:12px 0 0}
 }
 @media (orientation: portrait) and (max-height: 650px) {
   .radio #radioActions:has(#liveButtons) {display: flex;flex-direction: column}
-  .radio #catchReceipt {order: -1;min-height: 62px;margin-bottom: 4px}
+  .radio #catchReceipt {order: -1;height: 3.6rem;margin-bottom: 2px}
   /* With three channels, keep the controls and all live callers on the short screen.
      The previous catch stays on its strip directly after the controls. */
-  .radio #radioActions[data-channel-count="3"] #catchReceipt {order: 0;min-height: 0}
+  .radio #radioActions[data-channel-count="3"] #catchReceipt {order: 0}
   .radio #catchReceipt #radioFlash {margin: 0;line-height: 1.2}
   .radio #caughtPhrase {margin-top: 3px;padding-block: 3px}
-  .radio.panel .radio-content {gap: 6px;padding: 7px 10px}
+  .radio.panel .radio-content {gap: 4px;padding: 7px 10px}
   .radio.panel .panelbar {padding-block: 4px;min-height: 32px}
   .radio #radioBody .targetmap {height: 152px;margin-top: 4px}
-  /* Reserve the incoming channels so a new caller cannot push Pause off screen. */
-  .radio #liveClips {min-height: calc(42px * var(--channels));align-content: start}
-  .radio #radioActions[data-channel-count="2"] #liveClips {min-height: 102px}
-  .radio #radioActions[data-channel-count="2"] #catchReceipt {min-height: 48px}
-  .radio .liveClip {padding-block: 4px}
+  .radio #liveClips {grid-auto-rows: 3.2rem;margin-bottom: 4px}
+  .radio .liveClip {padding-block: 2px}
+  .radio .clipPhrase {font-size: .88rem;line-height: 1.1}
 }
 .radio .listening {background: #163143;color: #e1e8e5}
 .radio .radio-actions .textbtn,.radio .tierNote {color: #f9c190}
@@ -1157,27 +1174,29 @@ dialog .filingFooter{margin:12px 0 0}
 /* Make the chart and its controls share a row on a turned phone. */
 @media (orientation: landscape) and (max-height: 520px) {
   .deck:has(.radiometer.onair) > .radio {grid-column: 1 / -1;grid-row: 1;align-self: start}
-  .radio:has(.onair) .panelbar {min-height: 32px;padding-block: 4px}
+  /* Size the receiver shell before a slot starts so the chart is framed at its final height. */
+  .radio.panel .panelbar {min-height: 32px;padding-block: 4px}
+  .radio.panel .radio-content {gap: 6px 12px;padding: 7px 12px 9px}
   .radio:has(.onair) .radio-content {
     display: grid;
     grid-template-columns: repeat(2,minmax(0,1fr));
-    gap: 6px 12px;
-    padding: 7px 12px 9px;
+    align-content: start;
+    align-items: start;
   }
-  .radio .radiometer.onair {grid-column: 1 / -1;min-height: 32px;padding-block: 3px}
-  .radio .onair .receiverPlot {height: 16px}
-  .radio .onair .receiverRuler {height: 8px;line-height: 8px;margin-top: 1px}
-  .radio .onair .receiverDigits {font-size: 1rem}
-  .radio .onair :is(#tunerStatus,.receiverTime) {gap: 3px}
-  .radio .onair #tunerStatus {margin-top: 2px}
+  .radio .radiometer.onair {grid-column: 1 / -1}
+  .radio .radiometer {min-height: 32px;padding-block: 3px}
+  .radio .receiverPlot {height: 16px}
+  .radio .receiverRuler {height: 8px;line-height: 8px;margin-top: 1px}
+  .radio .receiverDigits {font-size: 1rem}
+  .radio :is(#tunerStatus,.receiverTime) {gap: 3px}
+  .radio #tunerStatus {margin-top: 2px}
   /* Framing measures the chart and Pause. The optional filter can extend below them. */
   .radio #radioBody:has(.targetmap) {min-width: 0;align-self: start}
   .radio #radioBody .targetmap {
     height: 148px;
     margin-top: 4px;
   }
-  .radio #liveClips {gap: 2px}
-  .radio #liveClips:not(:empty) {margin-bottom: 4px}
+  .radio #liveClips {grid-auto-rows: 3rem;gap: 2px;margin-bottom: 4px}
   .radio .liveClip {padding: 3px 5px;gap: 0 6px}
   .radio .clipPhrase {font-size: .85rem}
   .radio #liveButtons {gap: 4px}
@@ -1186,7 +1205,7 @@ dialog .filingFooter{margin:12px 0 0}
 }
 
 @media (orientation: landscape) and (max-height: 360px) {
-  .radio:has(.onair) .radio-content {padding-block: 4px;row-gap: 4px}
+  .radio.panel .radio-content {padding-block: 4px;row-gap: 4px}
   .radio #radioBody .targetmap {margin-top: 2px}
   .radio #radioBody .liveTips {margin-top: 3px}
 }
@@ -1343,7 +1362,7 @@ dialog .filingFooter{margin:12px 0 0}
           <defs><linearGradient id="spectrumWash" x2="0" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#80d9c2" stop-opacity=".55"/><stop offset="1" stop-color="#67bdaf" stop-opacity=".07"/></linearGradient></defs>
           <path id="tunerFill" fill="url(#spectrumWash)"/><path id="tunerTrace" fill="none" stroke="#9bd9c7" stroke-width="1.3" vector-effect="non-scaling-stroke"/>
         </svg>
-        <span id="meterNeedle"></span>
+        <span id="tunerPeaks"></span><span id="meterNeedle"></span>
       </div>
       <div class="receiverRuler"><span>118</span><span>120</span><span>122</span><span>124</span><span>126</span></div>
     </div>
@@ -2970,7 +2989,7 @@ function stats(){
   $('scopeFill').style.width=(scopeCount()/leaves.length*100)+'%';
 }
 function hangar(){const art=new Set(s.nodes.map(id=>nodeBy[id].art||extraArt[id]));$('scene').querySelectorAll('[data-part]').forEach(el=>{el.classList.toggle('owned',art.has(el.dataset.part));el.classList.remove('lookHere')});const n=nodeBy[s.latest];$('hangarNote').innerHTML=n.id==='1.0'?'Dashed outlines show scope to uncover. Start with <b>Air Vehicle</b>.':'<b>'+esc(n.id)+' · '+esc(n.name)+'</b> &nbsp;'+esc(n.quote);hangarTrace()}
-function setView(v,scroll=true){if(!['desk','trees','cases'].includes(v))return;closeDialog();lastFrame=performance.now();view=v;$('partPop').classList.remove('show');for(const x of ['desk','trees','cases'])$(x).hidden=x!==v;document.querySelectorAll('header nav button').forEach(b=>{b.classList.toggle('active',b.dataset.nav===v);if(b.dataset.nav===v)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});render();if(scroll)window.scrollTo(0,0)}
+function setView(v,scroll=true){if(!['desk','trees','cases'].includes(v))return;clearRadioAim();closeDialog();lastFrame=performance.now();view=v;$('partPop').classList.remove('show');for(const x of ['desk','trees','cases'])$(x).hidden=x!==v;document.querySelectorAll('header nav button').forEach(b=>{b.classList.toggle('active',b.dataset.nav===v);if(b.dataset.nav===v)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});render();if(scroll)window.scrollTo(0,0)}
 function openShop(t,id){tree=t;selection=id||(t==='skills'?'follow':'1.0');if(t==='wbs'&&id)openPath(id);onlyAvailable=false;$('availableOnly').checked=false;setView('trees')}
 function nextFilingStep(){
   const pending=s.pending.filter(k=>s.stage[k]===3);
@@ -3233,7 +3252,7 @@ function rememberRadioPhrase(phrase){
 function showCatchFeedback(dial){
   const map=$('liveSignalMap');
   if(!dial||!map)return;
-  updateRadioTuner(0,Number(dial.dataset.value));
+  updateRadioTuner(0,dial);
   map.querySelector('.caughtDial')?.remove();
   const receipt=document.createElement('span');
   receipt.className='caughtDial';receipt.setAttribute('aria-hidden','true');
@@ -3290,9 +3309,16 @@ function liveRadioControls(){
   host.dataset.channelCount=round.lanes.length;
   if(!$('liveButtons')){
     host.innerHTML='<div id="liveClips" role="list" aria-label="Live transmissions"></div><div id="liveButtons" class="radio-actions"></div><div id="catchReceipt" role="status"><p id="radioFlash"></p><q id="caughtPhrase" hidden></q></div><div id="liveFilter"></div>';
-    $('liveClips').style.setProperty('--channels',round.lanes.length);
+    const clips=$('liveClips');
+    for(let i=0;i<round.lanes.length;i++){
+      const slot=document.createElement('div');
+      slot.className='clipSlot';
+      slot.dataset.waiting='CH '+(i+1)+' · Listening';
+      clips.append(slot);
+    }
   }
   const buttons=btn('Pause briefing','pause','quiet small-btn')+(round.missed&&has('recorder')?btn('Replay signal','replay','secondary small-btn'):'')+(round.lastKey&&s.lesson==='done'?btn('Interview','case','textbtn',round.lastKey):'');
+  $('liveButtons').classList.toggle('hasRecorder',has('recorder'));
   refreshControls($('liveButtons'),buttons);
   const flash=$('radioFlash'),message=round.flash||'New clues enter your casebook. Every fifth consecutive catch earns a chain bonus.';
   if(flash.textContent!==message)flash.textContent=message;
@@ -3356,7 +3382,8 @@ function radioRender(){
     $('radioActions').innerHTML='<div class="radio-actions">'+start+extra+'</div><p>'+briefingSeconds()+' seconds · tap a signal or press its channel number</p>'+radioDialStatus()+(s.lesson==='done'?'<p class="tierNote">'+esc(airtimeLine())+'</p>':'');return;
   }
   if(!$('liveSignalMap')){
-    $('radioBody').innerHTML='<div class="kicker">Catch a dial or press its number</div><div id="liveSignalMap" class="targetmap">'+$('chart').innerHTML+'<span id="listening" class="listening">Listening for the next signal…</span></div><div class="liveTips"><span id="catchCount"></span><span id="roundReward" class="reward"></span></div>';
+    const aimCue=matchMedia('(pointer: coarse)').matches?'Slide to tune · Lift on a dial':'Aim to tune · Click or press 1–'+round.lanes.length;
+    $('radioBody').innerHTML='<div class="kicker">'+aimCue+'</div><div id="liveSignalMap" class="targetmap">'+$('chart').innerHTML+'<span id="listening" class="listening">Listening for the next signal…</span></div><div class="liveTips"><span id="catchCount"></span><span id="roundReward" class="reward"></span></div>';
   }
   const map=$('liveSignalMap'),focused=document.activeElement;
   const size=String(radioDial().size);
@@ -3386,7 +3413,7 @@ function radioRender(){
     row.innerHTML=radioClipContents(index,signal);
     row.pay=row.querySelector('.signalPay');
     row.detail=row.querySelector('.clipType');
-    clips.insertBefore(row,[...clips.children].find(other=>Number(other.dataset.channel)>index)||null);
+    clips.children[index].append(row);
   });
   observeSignalMap(map);
   layoutSignalPositions(map);
@@ -3524,6 +3551,7 @@ function casesRender(){
   $('changeCard').innerHTML=filed().length?'<article class="missionbox"><div class="kicker">'+(s.change?'Change log':'Incoming change request')+'</div><h3>'+esc(CHANGE_EVENT.headline)+'</h3><p>'+esc(s.change?CHANGE_EVENT[s.change]:CHANGE_EVENT.quote)+'</p>'+btn(s.change?'Review decision':'Answer the clinic','change','quiet')+(s.change==='investigate'?btn(s.coldDone?'Read carrier basis':'Interview Tess','cold-case','secondary'):'')+'</article>':'';
 }
 function modal(kicker,title,body){
+  clearRadioAim();
   const d=$('modal');d.classList.remove('collectible','labDialog','evidenceDialog','boardDialog');requestAnimationFrame(syncCoach);if(!d.open)ddlFocus=document.activeElement;
   $('modalBody').innerHTML='<div class="modalhead"><span class="kicker">'+esc(kicker)+'</span><button class="iconbtn" data-action="close" aria-label="Close dialog">'+icon('close')+'</button></div><h2 id="dialogTitle">'+esc(title)+'</h2>'+body;
   d.setAttribute('aria-labelledby','dialogTitle');if(!d.open)d.showModal();d.scrollTop=0;
@@ -3858,6 +3886,7 @@ function titleRender() {
   slot.textContent=where+' · '+fmt(s.cash)+' credits';
 }
 function openTitle() {
+  clearRadioAim();
   if(playing){settleRadioClock();liveAccount();save()}
   playing=false;comicMark=0;closeDialog();syncCoach();document.body.classList.add('at-title');document.body.dataset.lesson='';$('titleScreen').hidden=false;
   titleRender();window.scrollTo(0,0);
@@ -4092,7 +4121,10 @@ function showDialUpgrade(previous){
 }
 function showPractice(){
   $('radioBody').innerHTML='<div class="kicker">Try a catch · clock stopped</div><div class="practiceScope">'+$('chart').innerHTML+'<button class="practiceSignal" data-action="practice" aria-label="Catch channel 1 · Roomy cabin" aria-describedby="clip-meta-0" aria-keyshortcuts="1"><span class="dialNumber" aria-hidden="true">1</span></button></div><div class="liveClip">'+radioClipContents(0,{key:'cargo',depth:0,text:'Roomy cabin',who:'Mara Bell',pay:2})+'</div>';
-  $('radioActions').innerHTML='<p>Tap Mara’s orange dial, or press <kbd>1</kbd>, to earn 2 Analysis Credits.</p>';
+  const practiceCue=matchMedia('(pointer: coarse)').matches
+    ? 'Slide toward Mara’s orange dial to tune in. Lift on it, tap it, or press <kbd>1</kbd>'
+    : 'Move toward Mara’s orange dial to tune in. Click it or press <kbd>1</kbd>';
+  $('radioActions').innerHTML='<p>'+practiceCue+' to earn 2 Analysis Credits.</p>';
 }
 function practiceCatch(){
   if(!playing||s.lesson!=='radio'||round||s.practiced||$('modal').open)return;
@@ -4499,96 +4531,238 @@ function printBoardBrief(){
   document.body.appendChild(brief);window.addEventListener('afterprint',()=>brief.remove(),{once:true});window.print();
 }
 
-// The scale follows the catchable lanes. Tuning is display-only and never gates a catch.
-const bandStart = 118, bandEnd = 126;
-const channelMHz = [119.80, 122.40, 124.60];
+// The receiver reads the same transmissions as the numbered catch buttons.
+const bandStart = 118, bandEnd = 126, practiceMHz = 119.80;
 const tuner = {
-  scene: null, channel: -1, frequency: 122, from: 122, travel: 0, direction: 1,
-  copied: -1, copyLeft: 0, drawnMask: -1
+  scene: null, frequency: 122, direction: 1, tracking: null, approachFrom: 122,
+  copy: null, copyLeft: 0, spectrum: null, point: null, gesture: null
 };
 
-function drawReceiverSpectrum(mask) {
-  if (mask === tuner.drawnMask) return;
-  tuner.drawnMask = mask;
+function signalMHz(signal, channel) {
+  // Separate simultaneous callers, then pick a frequency within each slice from
+  // the saved transmission ID. A resumed call lands on the very same peak.
+  const count = round.lanes.length, width = (bandEnd - bandStart) / count;
+  const slice = (channel + s.briefs - 1 + count) % count;
+  const step = ((signal.id * 7 + 6) % 17) / 16;
+  return Math.round((bandStart + width * slice + .55 + (width - 1.1) * step) * 20) / 20;
+}
+
+function drawReceiverSpectrum(frequencies) {
+  const signature = frequencies.join('|');
+  if (signature === tuner.spectrum) return;
+  tuner.spectrum = signature;
   const points = [];
   for (let x = 0; x <= 400; x += 2) {
     const mhz = bandStart + (bandEnd - bandStart) * x / 400;
-    const floor = 2.2 + Math.sin(x * .47) * .85 + Math.cos(x * .81) * .65;
-    let height = floor;
-    channelMHz.forEach((channel, i) => {
-      const offset = mhz - channel;
-      const strength = mask & (1 << i) ? 24 : 3.2;
+    let height = 2.2 + Math.sin(x * .47) * .85 + Math.cos(x * .81) * .65;
+    for (const peak of frequencies) {
+      if (peak === null) continue;
+      const offset = mhz - peak;
       const carrier = Math.exp(-((offset / .15) ** 2));
       const shoulders = Math.exp(-(((Math.abs(offset) - .23) / .10) ** 2));
       const skirt = Math.exp(-((offset / .45) ** 2));
-      height += strength * (.70 * carrier + .20 * shoulders + .30 * skirt);
-    });
+      height += 24 * (.70 * carrier + .20 * shoulders + .30 * skirt);
+    }
     points.push(x + ' ' + (30 - height).toFixed(1));
   }
   const trace = 'M' + points.join(' L');
   $('tunerTrace').setAttribute('d', trace);
   $('tunerFill').setAttribute('d', trace + ' V32 H0 Z');
+  const markers = [];
+  frequencies.forEach((frequency, channel) => {
+    if (frequency === null) return;
+    const mark = document.createElement('span');
+    mark.textContent = channel + 1;
+    mark.dataset.frequency = frequency.toFixed(2);
+    mark.style.setProperty('--peak-position', ((frequency - bandStart) / (bandEnd - bandStart) * 100) + '%');
+    markers.push(mark);
+  });
+  $('tunerPeaks').replaceChildren(...markers);
 }
 
-function updateRadioTuner(elapsed = 0, caughtChannel = -1) {
+const receiverCharts = '#liveSignalMap, .practiceScope', receiverButtons = '.signal, .practiceSignal';
+function receiverAim() {
+  const map = round ? $('liveSignalMap') : radioBody.querySelector('.practiceScope');
+  if (!map) return null;
+  const point = tuner.point;
+  if (!point) {
+    const button = document.activeElement;
+    if (map.contains(button) && button.matches(':is(.signal,.practiceSignal):focus-visible')) {
+      return {channel: Number(button.dataset.value || 0), strength: 1};
+    }
+    return null;
+  }
+  const bounds = map.getBoundingClientRect();
+  if (point.x < bounds.left || point.x > bounds.right || point.y < bounds.top || point.y > bounds.bottom) return null;
+  const reach = Math.min(145, bounds.width * .34);
+  let nearest = null, best = reach;
+  for (const button of map.querySelectorAll(receiverButtons)) {
+    const channel = Number(button.dataset.value || 0);
+    if (round && button.signal !== round.lanes[channel]) continue;
+    const box = button.getBoundingClientRect();
+    const dx = point.x - (box.left + box.width / 2), dy = point.y - (box.top + box.height / 2);
+    const distance = Math.max(0, Math.hypot(dx, dy) - box.width / 2);
+    if (distance < best) {
+      best = distance;
+      nearest = {channel, strength: 1 - distance / reach};
+    }
+  }
+  return nearest;
+}
+
+function updateRadioTuner(elapsed = 0, caughtButton = null) {
   const practice = !round && s.lesson === 'radio' && !s.practiced;
   const scene = round || (practice ? 'practice' : 'standby');
   if (scene !== tuner.scene) {
+    clearRadioAim();
     tuner.scene = scene;
-    tuner.channel = -1;
     tuner.copyLeft = 0;
   }
-  let mask = practice ? 1 : 0;
-  round?.lanes.forEach((signal, i) => { if (signal) mask |= 1 << i; });
-  if (caughtChannel >= 0) {
-    tuner.copied = caughtChannel;
+  const frequencies = round ? round.lanes.map((signal, i) => signal && signalMHz(signal, i))
+                            : practice ? [practiceMHz] : [];
+  drawReceiverSpectrum(frequencies);
+  if (caughtButton) {
+    const channel = Number(caughtButton.dataset.value);
+    tuner.copy = {channel, frequency: signalMHz(caughtButton.signal, channel)};
     tuner.copyLeft = .72;
   } else {
     tuner.copyLeft = Math.max(0, tuner.copyLeft - elapsed);
   }
-  const copied = tuner.copyLeft > 0;
-  let channel = tuner.channel;
-  if (copied) channel = tuner.copied;
-  else if (channel < 0 || !(mask & (1 << channel))) {
-    channel = channelMHz.findIndex((_, i) => mask & (1 << i));
-  }
-  drawReceiverSpectrum(copied ? mask | (1 << channel) : mask);
 
-  if (channel !== tuner.channel) {
-    tuner.from = tuner.frequency;
-    tuner.travel = 0;
-    tuner.channel = channel;
-  }
+  const aim = round || practice ? receiverAim() : null;
   let mode = 'scan', status = 'Auto scan';
-  const still = reducedSignalMotion.matches || s.pace === 'calm';
-  if (channel < 0) {
-    if (!still && elapsed > 0) {
+  if (tuner.copyLeft > 0) {
+    tuner.frequency = tuner.copy.frequency;
+    tuner.tracking = null;
+    mode = 'copied';
+    status = 'CH ' + (tuner.copy.channel + 1) + ' · Copied';
+  } else if (aim && frequencies[aim.channel] != null) {
+    const target = frequencies[aim.channel];
+    if (tuner.tracking !== target) {
+      tuner.approachFrom = tuner.frequency;
+      tuner.tracking = target;
+    }
+    // Distance controls the whole approach in both directions; waiting beside
+    // a dial cannot finish tuning it. A direct hit or keyboard focus is exact.
+    tuner.frequency = tuner.approachFrom + (target - tuner.approachFrom) * aim.strength;
+    mode = aim.strength === 1 ? 'receiving' : 'acquiring';
+    status = 'CH ' + (aim.channel + 1) + (mode === 'receiving' ? ' · Receiving' : ' · Tuning');
+  } else {
+    tuner.tracking = null;
+    if (!reducedSignalMotion.matches && s.pace !== 'calm' && elapsed > 0) {
       tuner.frequency += elapsed * tuner.direction * 1.35;
       if (tuner.frequency >= bandEnd || tuner.frequency <= bandStart) tuner.direction *= -1;
+      tuner.frequency = Math.max(bandStart, Math.min(bandEnd, tuner.frequency));
     }
-  } else {
-    const target = channelMHz[channel];
-    tuner.travel = Math.min(1, tuner.travel + elapsed / .64);
-    if (still || copied || Math.abs(target - tuner.from) < .01) tuner.travel = 1;
-    // Pass the carrier slightly, then ease back onto its peak.
-    const t = tuner.travel - 1;
-    const fraction = 1 + t * t * (2.3 * t + 1.3);
-    tuner.frequency = tuner.from + (target - tuner.from) * fraction;
-    mode = copied ? 'copied' : tuner.travel < 1 ? 'acquiring' : 'receiving';
-    const label = {copied: 'Copied', acquiring: 'Tuning', receiving: 'Receiving'}[mode];
-    status = 'CH ' + (channel + 1) + ' · ' + label;
   }
-  tuner.frequency = Math.max(bandStart, Math.min(bandEnd, tuner.frequency));
   const meter = $('radioMeter'), digits = $('tunerFrequency'), label = $('tunerStatus');
   const display = tuner.frequency.toFixed(2);
   if (meter.dataset.tuning !== mode) meter.dataset.tuning = mode;
   if (label.textContent !== status) label.textContent = status;
   if (digits.textContent !== display) {
     digits.textContent = display;
-    const position = (tuner.frequency - bandStart) / (bandEnd - bandStart);
-    $('meterNeedle').style.left = (position * 100).toFixed(2) + '%';
+    $('meterNeedle').style.left = ((tuner.frequency - bandStart) / (bandEnd - bandStart) * 100).toFixed(2) + '%';
   }
 }
+
+function clearRadioAim() {
+  const gesture = tuner.gesture;
+  tuner.gesture = null;
+  tuner.point = null;
+  tuner.tracking = null;
+  if (gesture) {
+    heldSignals.delete(gesture.id);
+    if (gesture.map.hasPointerCapture(gesture.id)) gesture.map.releasePointerCapture(gesture.id);
+  }
+}
+
+const radioBody = $('radioBody');
+// The chart handles one-finger aiming itself. Otherwise a quick slide can
+// start a browser fling that consumes the player's next tap on the Buy dialog.
+radioBody.addEventListener('touchstart', event => {
+  if (event.touches.length === 1 && event.target.closest(receiverCharts) && event.cancelable) event.preventDefault();
+}, {passive: false});
+// Touch catches run on lift, including drags that browsers never turn into a
+// click. A tap can also emit a compatibility click after the catch replaces the
+// chart with a dialog. Consume that same touch's click before it reaches the new UI.
+let chartTouch = null;
+document.addEventListener('pointerdown', event => {
+  if (event.isPrimary) chartTouch = null;
+}, true);
+document.addEventListener('pointerup', event => {
+  if (chartTouch?.id === event.pointerId) {
+    chartTouch.released = event.timeStamp;
+    chartTouch.x = event.clientX;
+    chartTouch.y = event.clientY;
+  }
+}, true);
+document.addEventListener('click', event => {
+  if (chartTouch?.released == null || !event.detail) return;
+  const samePointer = event.pointerId === chartTouch.id;
+  // Older browsers deliver the compatibility click as a MouseEvent.
+  const sameTap = !event.pointerType && event.timeStamp - chartTouch.released < 900 &&
+    Math.hypot(event.clientX - chartTouch.x, event.clientY - chartTouch.y) < 5;
+  if (!samePointer && !sameTap) return;
+  chartTouch = null;
+  event.preventDefault();
+  event.stopImmediatePropagation();
+}, true);
+
+function touchDialAt(event) {
+  return document.elementFromPoint(event.clientX, event.clientY)?.closest(receiverButtons) || null;
+}
+function pointReceiver(event) {
+  tuner.point = {x: event.clientX, y: event.clientY};
+  if (tuner.gesture) {
+    tuner.gesture.button = touchDialAt(event);
+    if (tuner.gesture.button) heldSignals.set(event.pointerId, tuner.gesture.button);
+    else heldSignals.delete(event.pointerId);
+  }
+  updateRadioTuner();
+}
+radioBody.addEventListener('pointerdown', event => {
+  const map = event.target.closest(receiverCharts);
+  if (!map || !event.isPrimary || event.button !== 0) return;
+  if (event.pointerType !== 'mouse') {
+    map.setPointerCapture(event.pointerId);
+    chartTouch = {id: event.pointerId, released: null};
+    tuner.gesture = {id: event.pointerId, map, button: null};
+  }
+  pointReceiver(event);
+});
+radioBody.addEventListener('pointermove', event => {
+  if (!event.isPrimary || !event.target.closest(receiverCharts)) return;
+  if (event.pointerType === 'touch' && tuner.gesture?.id !== event.pointerId) return;
+  pointReceiver(event);
+});
+radioBody.addEventListener('pointerout', event => {
+  if (tuner.gesture || !event.target.closest(receiverCharts) || event.relatedTarget?.closest?.(receiverCharts)) return;
+  tuner.point = null;
+  updateRadioTuner();
+});
+radioBody.addEventListener('pointerup', event => {
+  const gesture = tuner.gesture;
+  if (!gesture || gesture.id !== event.pointerId) return;
+  // Only a lift on the actual, still-live button under the finger can bank it.
+  tuner.gesture = null;
+  tuner.point = null;
+  const button = touchDialAt(event);
+  if (button && button === gesture.button && gesture.map.contains(button)) {
+    if (button.matches('.practiceSignal')) practiceCatch();
+    else catchSignal(Number(button.dataset.value));
+  } else updateRadioTuner();
+});
+radioBody.addEventListener('lostpointercapture', event => {
+  if (tuner.gesture?.id === event.pointerId && event.target === tuner.gesture.map) clearRadioAim();
+});
+radioBody.addEventListener('pointercancel', () => clearRadioAim());
+radioBody.addEventListener('focusin', event => {
+  if (!event.target.matches(':is(.signal,.practiceSignal):focus-visible')) return;
+  tuner.point = null;
+  updateRadioTuner();
+});
+window.addEventListener('blur', clearRadioAim);
+document.addEventListener('visibilitychange', () => { if (document.hidden) clearRadioAim(); });
 
 document.querySelectorAll('[data-icon]').forEach(e=>e.innerHTML=icon(e.dataset.icon));
 openTitle();setInterval(tick,170);
