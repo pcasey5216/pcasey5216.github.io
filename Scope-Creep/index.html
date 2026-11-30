@@ -4,7 +4,7 @@
 <style>:root{color-scheme:dark;--bg:#101a1d;--panel:#172629;--panel2:#203336;--paper:#f1efdf;--dim:#afc4bf;--low:#94aaa7;--line:#35474a;--mint:#a6e7ca;--orange:#ffa76d;--yellow:#efcf87;--mono:Consolas,"Courier New",monospace;--sans:"Segoe UI",Inter,Arial,sans-serif;font:16px/1.5 var(--sans);background:var(--bg);color:var(--paper)}*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 75% 0%,#1d3132 0,transparent 48%),var(--bg);min-height:100vh}button,select{font:inherit}button,a{touch-action:manipulation}button{cursor:pointer;color:inherit}button:disabled{cursor:default;opacity:.56}button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid var(--orange);outline-offset:4px}button{border:0}button,select{border-radius:6px}a{color:var(--mint)}.skip{position:fixed;top:-80px;z-index:20;background:var(--paper);color:var(--bg);padding:12px}.skip:focus{top:0}[hidden]{display:none!important}
 header{background:#111d1f;border-bottom:1px solid var(--line)}.header-inner,main,footer{max-width:1440px;width:calc(100% - clamp(32px,8vw,132px));margin:auto}.header-inner{height:76px;display:flex;align-items:center;gap:42px}#brand{display:flex;align-items:center;gap:10px;color:var(--paper);text-decoration:none;white-space:nowrap;font-weight:800;font-size:1.54rem;letter-spacing:-.07em}nav{display:flex;align-self:stretch;gap:23px}nav button{background:none;color:var(--dim);border-radius:0;border-bottom:3px solid transparent;font-size:.91rem;font-weight:650;padding:5px 2px 0}nav button.active{color:var(--paper);border-color:var(--orange)}.headstock{display:flex;align-items:center;margin-left:auto;gap:7px}.wallet{display:flex;align-items:center;gap:6px;background:#283631;border:1px solid #4e6254;border-radius:6px;padding:7px 13px;color:var(--mint);font:700 .95rem var(--mono);white-space:nowrap}.coin{display:inline-grid;place-items:center;width:17px;height:17px;border:1.5px solid currentColor;border-radius:50%;font:bold 11px var(--mono)}.currencyName{font:500 .8rem var(--sans)}.iconbtn{background:transparent;padding:7px;display:grid;place-items:center;color:var(--dim)}.iconbtn:hover,.textbtn:hover{color:var(--orange)}svg.icon{width:20px;height:20px;display:block}
 main{padding-bottom:42px;min-height:75vh}.pagehead{display:flex;align-items:end;justify-content:space-between;gap:20px;margin:clamp(22px,3.4vw,47px) 0 24px}.overline,.smallcap,.tag,.radiometer,.kicker,.nodecode{font-family:var(--mono);line-height:1.3}.overline,.smallcap,.kicker{text-transform:uppercase;letter-spacing:.12em;font-size:.75rem;font-weight:700}.overline{color:var(--mint);display:flex;gap:11px;align-items:center}.overline i{display:block;width:17px;height:3px;background:var(--mint)}.overline span{color:var(--low)}h1,h2,h3,p{margin:0}h1{font-size:clamp(2.5rem,5vw,4.65rem);line-height:1.05;letter-spacing:-.072em;font-weight:730;margin:7px 0 10px}h1 span{color:var(--orange)}.pagehead p{color:var(--dim);max-width:78ch}.quiet,.textbtn,.primary,.secondary,.seg button,.pick,.rowbutton{transition:background .15s,color .15s,border-color .15s}.quiet,.secondary{border:1px solid #4e6668;background:#223638;color:var(--paper);padding:9px 15px;font-size:.9rem;font-weight:650}.quiet:hover,.secondary:hover{background:#30484a;border-color:#86a7a2}.withicon,.primary,.secondary,.buyrow,.textbtn{display:inline-flex;align-items:center;justify-content:center;gap:8px}.primary{background:var(--orange);color:#2b2018;font-weight:750;padding:11px 20px;border:1px solid #ffc398;box-shadow:inset 0 1px 0 #ffd1a6}.primary:hover{background:#ffbc87}.primary.mint{background:var(--mint);border-color:#c2f5d9;color:#15342b}.primary.compact{padding:8px 13px;font-size:.9rem}.textbtn{background:transparent;color:var(--mint);font-weight:650;padding:5px 2px}.tag{font-size:.76rem;color:var(--dim)}.smallcap,.kicker{color:var(--low)}.deck{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(320px,1fr);gap:18px;align-items:stretch}.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:hidden}.panelbar{display:flex;align-items:center;justify-content:space-between;padding:13px 19px;border-bottom:1px solid var(--line);gap:8px;min-height:51px}.panelbar h2{display:flex;align-items:center;gap:9px;font-size:1.04rem;letter-spacing:-.02em}.panelbar h2 svg{color:var(--orange)}.hangar{display:flex;flex-direction:column}#scene{position:relative;background:#142629;flex:1;min-height:160px;overflow:hidden;display:grid;align-items:center}#scene>svg{display:block;width:100%;height:auto}#partPop{position:absolute;inset:auto 18px 14px auto;background:var(--mint);color:#16372d;font:700 .82rem var(--mono);padding:6px 10px;border-radius:4px;opacity:0;pointer-events:none}#partPop.show{animation:pop 2.8s ease both}@keyframes pop{0%{opacity:0;transform:translateY(8px)}10%,80%{opacity:1;transform:none}100%{opacity:0}}.hangarfoot{display:flex;align-items:center;gap:18px;padding:13px 18px;border-top:1px solid var(--line)}.hangarfoot strong{font-size:.92rem;color:var(--paper)}.hangarfoot .smallcap{font-size:.67rem;margin-bottom:3px}.meter{height:6px;flex:1;min-width:18px;background:#324346;border-radius:5px;overflow:hidden}.meter span{display:block;height:100%;background:var(--mint)}.hangarnote{border-top:1px solid var(--line);color:var(--dim);padding:9px 18px;font-size:.82rem}.hangarnote b{color:var(--orange)}
-.radio{display:flex;flex-direction:column}.radio-content{padding:15px 18px;display:flex;flex-direction:column;flex:1;gap:13px}.radiometer{background:#102724;display:flex;align-items:center;gap:12px;border:1px solid #314a40;padding:9px 11px;border-radius:5px;color:var(--mint);font-weight:bold;font-size:.78rem}.radiometer>span{white-space:nowrap}#wave{display:flex;align-items:center;justify-content:space-between;flex:1;gap:2px;height:20px;overflow:hidden}#wave i{width:2px;flex:0 1 3px;background:#80bca4;border-radius:2px}.onair #wave i{animation:pulseWave .65s ease-in-out infinite alternate}@keyframes pulseWave{to{transform:scaleY(.37)}}#airStatus{display:flex;align-items:center;gap:6px}#airStatus:before{content:"";width:7px;height:7px;border-radius:50%;background:var(--low)}#airStatus.live{color:var(--mint)}#airStatus.live:before{background:var(--mint);box-shadow:0 0 8px #7bd9a6}.radio h3{font-size:clamp(1.2rem,1.8vw,1.6rem);line-height:1.15;letter-spacing:-.04em;margin:7px 0}.radio p{color:var(--dim);font-size:.92rem}.radio .radioquote{font:italic 1.12rem/1.35 Georgia,serif;color:var(--paper);margin:10px 0 5px}.radio-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.radio #radioActions{margin-top:auto}.radio #radioActions p{margin-top:7px;font-size:.79rem;color:var(--low)}.small-btn{padding:6px 10px;font-size:.81rem}.lane{display:block;width:100%;text-align:left;min-height:49px;margin:6px 0 0;padding:7px 12px;position:relative;border-radius:6px;overflow:hidden}.lane.signal{background:#263f3c;border:1px solid #5d8a79;color:var(--mint);animation:signalIn .18s ease}.lane.signal:hover{background:#33544c}.lane.empty{color:var(--low);background:#1a2c2e;border:1px dashed #40585a;display:flex;align-items:center;gap:10px}.lane .laneNum{font:.76rem var(--mono);opacity:.9;margin-right:8px}.lane strong{font-size:1rem}.lane small{float:right;font:700 .76rem var(--mono);padding-top:3px}.lane .speaker{display:block;color:var(--dim);font:.72rem var(--mono);margin:1px 0 0 21px}.liveTips{display:flex;justify-content:space-between;color:var(--dim);font:.79rem var(--mono);margin-top:7px}.warm{color:var(--orange)}@keyframes signalIn{from{transform:translateY(2px)}}.reward{font:bold .76rem var(--mono);color:var(--orange)}.filter{font-size:.78rem;color:var(--dim)}select{background:#1a3031;color:var(--paper);border:1px solid #4c6c68;padding:6px;max-width:100%}
+.radio{display:flex;flex-direction:column}.radio-content{padding:15px 18px;display:flex;flex-direction:column;flex:1;gap:13px}.radiometer{background:#102724;display:flex;align-items:center;gap:12px;border:1px solid #314a40;padding:9px 11px;border-radius:5px;color:var(--mint);font-weight:bold;font-size:.78rem}.radiometer>span{white-space:nowrap}#airStatus{display:flex;align-items:center;gap:6px}#airStatus:before{content:"";width:7px;height:7px;border-radius:50%;background:var(--low)}#airStatus.live{color:var(--mint)}#airStatus.live:before{background:var(--mint);box-shadow:0 0 8px #7bd9a6}.radio h3{font-size:clamp(1.2rem,1.8vw,1.6rem);line-height:1.15;letter-spacing:-.04em;margin:7px 0}.radio p{color:var(--dim);font-size:.92rem}.radio .radioquote{font:italic 1.12rem/1.35 Georgia,serif;color:var(--paper);margin:10px 0 5px}.radio-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.radio #radioActions{margin-top:auto}.radio #radioActions p{margin-top:7px;font-size:.79rem;color:var(--low)}.small-btn{padding:6px 10px;font-size:.81rem}.lane{display:block;width:100%;text-align:left;min-height:49px;margin:6px 0 0;padding:7px 12px;position:relative;border-radius:6px;overflow:hidden}.lane.signal{background:#263f3c;border:1px solid #5d8a79;color:var(--mint);animation:signalIn .18s ease}.lane.signal:hover{background:#33544c}.lane.empty{color:var(--low);background:#1a2c2e;border:1px dashed #40585a;display:flex;align-items:center;gap:10px}.lane .laneNum{font:.76rem var(--mono);opacity:.9;margin-right:8px}.lane strong{font-size:1rem}.lane small{float:right;font:700 .76rem var(--mono);padding-top:3px}.lane .speaker{display:block;color:var(--dim);font:.72rem var(--mono);margin:1px 0 0 21px}.liveTips{display:flex;justify-content:space-between;color:var(--dim);font:.79rem var(--mono);margin-top:7px}.warm{color:var(--orange)}@keyframes signalIn{from{transform:translateY(2px)}}.reward{font:bold .76rem var(--mono);color:var(--orange)}.filter{font-size:.78rem;color:var(--dim)}select{background:#1a3031;color:var(--paper);border:1px solid #4c6c68;padding:6px;max-width:100%}
 .nextaction{display:flex;align-items:center;gap:15px;background:#23342e;border:1px solid #46594c;border-radius:9px;margin-top:15px;padding:14px 18px}.nextaction>.iconwrap{color:var(--mint);background:#354b3f}.iconwrap,.avatar{width:39px;height:39px;flex:none;display:grid;place-items:center;border-radius:6px}.nextaction p{font-size:.88rem;color:var(--dim)}.nextaction .textbtn{margin-left:auto;white-space:nowrap}.nextaction .smallcap{font-size:.67rem;color:var(--mint)}.sectionhead{display:flex;align-items:end;justify-content:space-between;gap:12px;margin:24px 0 12px}.sectionhead h2{font-size:1.42rem;letter-spacing:-.04em}.sectionhead .smallcap{font-size:.67rem}.casegrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}.casegrid.full{grid-template-columns:repeat(2,minmax(0,1fr))}.casebtn,.casecard{border:1px solid var(--line);background:#192a2c;padding:15px;border-radius:8px;text-align:left}.casebtn{width:100%}.casebtn:hover,.pick:hover{border-color:#749486;background:#233937}.casebtn .caseTitle{display:block;font-weight:650;margin:8px 0 2px}.casebtn small,.casecard small{color:var(--dim)}.caseTop{display:flex;gap:10px;align-items:center}.avatar{background:#294841;color:var(--mint);font:700 .87rem var(--mono);border:1px solid #49665b}.av1{background:#4a3c2f;color:#f8c38b;border-color:#6e5842}.av2{background:#283c48;color:#a4d4e2;border-color:#466271}.av3{background:#413746;color:#d7b7df;border-color:#604b65}.pips{display:flex;gap:3px;margin-top:8px}.pips i{width:18px;height:3px;background:#435456}.pips i.done{background:var(--mint)}
 .shoptoolbar,.case-summary{display:flex;gap:16px;align-items:center;flex-wrap:wrap;margin-bottom:16px}.seg{display:inline-flex;background:#0e1b1d;border:1px solid var(--line);padding:4px;border-radius:7px}.seg button{background:none;padding:8px 15px;color:var(--dim);font-weight:650;font-size:.92rem}.seg button[aria-pressed=true]{background:#345048;color:var(--mint)}.switch{color:var(--dim);font-size:.91rem}.switch input{accent-color:var(--mint)}.shop{display:grid;grid-template-columns:minmax(250px,1.15fr) minmax(260px,1fr);gap:18px;align-items:start}.shoplist,.detail,.casecard,.missionbox{border:1px solid var(--line);border-radius:10px;background:var(--panel);padding:17px}.shoplist{padding:6px 15px 16px}.shoplist .group{color:var(--mint);font:700 .78rem var(--mono);letter-spacing:.05em;margin:15px 0 7px}.pick{width:100%;display:flex;align-items:center;gap:9px;text-align:left;padding:8px 10px;background:#1c2e30;border:1px solid transparent;margin-top:3px}.pick.selected{background:#2b423b;border-color:#6a907c}.pick .nodecode{font-size:.75rem;color:var(--dim)}.pick .nodename{font-size:.93rem;font-weight:600}.pick .cost{margin-left:auto;white-space:nowrap;font:.79rem var(--mono);color:var(--yellow)}.cost.owned{color:var(--mint)}.pick .locked{color:var(--low)}.indent{display:inline-block;width:var(--indent,0);border-left:1px solid #566d66;height:14px;flex:none}.detail{position:sticky;top:14px;padding:25px}.detail h2,.casecard h2{letter-spacing:-.045em;line-height:1.15;margin:9px 0 12px}.detail p,.casecard p,.missionbox p{color:var(--dim);margin:10px 0}.detail .quote,.pullquote{font:italic 1.17rem/1.4 Georgia,serif;color:var(--paper);border-left:2px solid var(--orange);padding:4px 0 4px 12px}.buyrow{justify-content:flex-start;flex-wrap:wrap;margin-top:20px}.hint{font-size:.85rem;color:var(--dim)}.breadcrumbs{font: .79rem/1.5 var(--mono);color:var(--mint)}.case-summary{border:1px solid var(--line);border-radius:8px;padding:12px 16px;color:var(--dim)}.case-summary strong{color:var(--mint)}.casecard .caseTop{justify-content:space-between}.casecard .person{display:flex;align-items:center;gap:11px}.casecard summary,details summary{cursor:pointer;color:var(--mint)}.casecard .pips{margin-bottom:10px}.missionbox{margin-top:16px}.missionbox h3{margin:5px 0}
 dialog{border:1px solid #61746d;background:#1c2c2e;color:var(--paper);border-radius:13px;padding:0;width:min(520px,calc(100% - 22px));max-height:90dvh;box-shadow:0 20px 90px #060e11a6}dialog::backdrop{background:#081315bb;backdrop-filter:blur(3px)}#modalBody{padding:25px}.modalhead{display:flex;align-items:center;justify-content:space-between;gap:10px}.modalhead .kicker{color:var(--orange)}dialog h2{font-size:1.8rem;letter-spacing:-.05em;line-height:1.15;margin:12px 0}dialog h3{margin:16px 0 5px;font-size:1.03rem}dialog p{color:var(--dim);margin:8px 0}dialog li{margin:6px 0;color:var(--dim)}dialog .buttons{display:flex;gap:8px;flex-wrap:wrap;margin-top:19px}.choice{display:block;width:100%;text-align:left;border:1px solid #496563;border-radius:6px;background:#253b3c;padding:11px 13px;font-weight:600;margin-top:8px}.choice:hover{background:#2f4744;border-color:var(--mint)}.choice.wrong{border-color:var(--orange)}.feedback{padding:11px 13px;border-left:3px solid var(--mint);background:#253c34;color:var(--paper);margin:13px 0}.feedback.retry{border-color:var(--orange);background:#3b342a}.factblock{padding:12px 0;border-top:1px solid var(--line)}.factblock b{color:var(--mint)}.checklist{list-style:none;padding:0}.checklist li{display:flex;align-items:center;gap:9px}.good{color:var(--mint)}.danger{color:#ffb09b}.settingrow{margin:14px 0;display:flex;align-items:center;justify-content:space-between;gap:12px}.settingrow p{font-size:.83rem;margin:1px 0}.settingrow .seg button{font-size:.81rem;padding:6px 8px}#toast{position:fixed;bottom:18px;left:50%;transform:translate(-50%,12px);background:#d9eddd;color:#18332b;border:1px solid #f0fff5;border-radius:7px;padding:10px 16px;max-width:min(90%,550px);opacity:0;transition:opacity .15s,transform .15s;pointer-events:none;z-index:6;font-weight:600;box-shadow:0 4px 16px #0004}#toast.visible{opacity:1;transform:translate(-50%,0)}footer{border-top:1px solid var(--line);padding:16px 0 22px;display:flex;align-items:center;gap:17px;color:var(--low);font-size:.83rem}footer b{color:var(--orange)}footer .textbtn{margin-left:auto;font-size:.83rem}
@@ -881,25 +881,102 @@ dialog .filingFooter{margin:12px 0 0}
 .radio #airStatus.live::before {background: var(--radio-orange);box-shadow: 0 0 5px #ffae75}
 .radio .radio-content {min-width: 0;gap: 12px}
 .radio .radiometer {
-  min-height: 44px;
-  color: #d3e0df;
-  border: 1px solid #73828a;
-  border-radius: 3px;
-  background: #132734;
-  box-shadow: inset 0 2px 3px #0b1b23;
+  display: grid;
+  grid-template-columns: auto minmax(0,1fr) auto;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 10px;
+  min-height: 58px;
+  color: #a8c8c3;
+  border: 1px solid #75888a;
+  border-radius: 4px;
+  background: linear-gradient(180deg,#0e2129,#152f37);
+  box-shadow: inset 0 2px 5px #07171f,0 1px #23333d;
+  container-type: inline-size;
 }
+.radio .radiometer:not(.onair) {grid-template-columns: auto minmax(0,1fr)}
 .radio .radiometer.onair::after {background: var(--radio-orange)}
-.radio #wave {
-  height: 22px;
-  padding-inline: 2px;
-  background: repeating-linear-gradient(90deg, #778998 0 1px,transparent 1px 11px) left bottom / 100% 3px no-repeat;
+.receiverReadout {min-width: 101px}
+.receiverDigits {
+  display: flex;align-items: baseline;gap: 4px;
+  color: #ffd39a;font: 700 1.38rem/1 var(--mono);
+  font-variant-numeric: tabular-nums;letter-spacing: -.06em;
+  text-shadow: 0 0 7px #ffad653a;
 }
-.radio #wave i {background: #a0b8bb;animation: none}
-.radio #wave {position: relative;overflow: hidden}
+.receiverDigits small,.receiverTime small,#tunerStatus,.receiverRuler {
+  font: 700 .63rem/1 var(--mono);letter-spacing: .035em;
+}
+.receiverDigits small {color: #d6b792;letter-spacing: 0}
+#tunerStatus {
+  display: flex;align-items: center;gap: 4px;
+  margin-top: 5px;text-transform: uppercase;white-space: nowrap;
+}
+#tunerStatus::before {
+  content: "";width: 5px;height: 5px;border: 1px solid currentColor;border-radius: 50%;
+}
+.radiometer:is([data-tuning="receiving"],[data-tuning="copied"]) #tunerStatus {color: #b9edcc}
+.radiometer:is([data-tuning="receiving"],[data-tuning="copied"]) #tunerStatus::before {background: currentColor}
+.radiometer[data-tuning="acquiring"] #tunerStatus {color: #ffc683}
+.receiverBand {
+  min-width: 0;padding: 0 6px;border-inline-start: 1px solid #415961;
+}
+.receiverPlot {
+  position: relative;height: 26px;overflow: hidden;
+  border-bottom: 1px solid #759b98;
+  background: repeating-linear-gradient(90deg,#728f902e 0 1px,transparent 1px 12.5%),
+              repeating-linear-gradient(0deg,transparent 0 7px,#678c8b24 7px 8px);
+}
+.receiverPlot svg {display: block;width: 100%;height: 100%}
+.receiverPlot::after {
+  content: "";position: absolute;inset: auto 0 0;height: 3px;
+  background: repeating-linear-gradient(90deg,#8cb6ac70 0 1px,transparent 1px 3.125%);
+}
 .radio #meterNeedle {
-  position: absolute;bottom: 1px;left: 53%;width: 2px;height: 19px;
-  background: #ffac70;box-shadow: 0 0 0 1px #152b37;
-  transform-origin: 50% 100%;transform: rotate(-26deg);pointer-events: none;
+  position: absolute;z-index: 1;top: 0;bottom: 0;left: 50%;width: 1px;
+  background: #ffb673;box-shadow: 0 0 5px #ffad6566;pointer-events: none;
+}
+.radio #meterNeedle::before {
+  content: "";position: absolute;left: -3px;top: 0;
+  border: solid transparent;border-width: 5px 3.5px 0;border-top-color: #ffbb7c;
+}
+.radio #meterNeedle::after {
+  content: "";position: absolute;inset: 0 -5px;
+  background: linear-gradient(90deg,transparent,#ffaa6429,transparent);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .radiometer:is([data-tuning="scan"],[data-tuning="acquiring"]) #meterNeedle {transition: left .17s linear}
+  .radiometer.liveTuner[data-tuning="receiving"] .receiverPlot svg {
+    transform-origin: bottom;animation: receivedSignal 1.6s linear infinite;
+  }
+  body:has(#modal[open]) .radiometer.liveTuner .receiverPlot svg {animation-play-state: paused}
+  @keyframes receivedSignal {
+    0%,38%,73%,100% {transform: scaleY(1)}
+    16%,57% {transform: scaleY(.78)}
+    84% {transform: scaleY(.88)}
+  }
+}
+.receiverRuler {
+  position: relative;height: 10px;margin-top: 2px;line-height: 10px;
+  color: #a0b9b6;font-size: .59rem;font-weight: 500;
+}
+.receiverRuler span {position: absolute;transform: translateX(-50%)}
+.receiverRuler span:first-child {left: 0;transform: none}
+.receiverRuler span:nth-child(2) {left: 25%}
+.receiverRuler span:nth-child(3) {left: 50%}
+.receiverRuler span:nth-child(4) {left: 75%}
+.receiverRuler span:last-child {right: 0;transform: none}
+.receiverTime {
+  display: grid;justify-items: end;gap: 4px;
+  border-left: 1px solid #415961;padding-left: 8px;
+}
+.receiverTime small {color: #a8c4c4;text-transform: uppercase}
+.radiometer:not(.onair) .receiverTime {display: none}
+@container (max-width: 340px) {
+  .receiverReadout {min-width: 86px}
+  .receiverDigits {font-size: 1.16rem}
+  #tunerStatus {font-size: .56rem}
+  .receiverRuler span:nth-child(even) {display: none}
+  .receiverBand {padding-inline: 4px}
 }
 .radio .caughtDial {
   position: absolute;z-index: 1;pointer-events: none;
@@ -918,8 +995,6 @@ dialog .filingFooter{margin:12px 0 0}
 .radio #caughtPhrase[hidden] {display: none}
 .radio .onair #clock {
   color: #ffbd85;
-  padding-left: 9px;
-  border-left: 1px solid #677d88;
   font: bold 1.18rem/1 var(--mono);
 }
 .radio .onair #clock.lastSeconds {color: #ff9867}
@@ -980,6 +1055,9 @@ dialog .filingFooter{margin:12px 0 0}
 .radio .practiceSignal {left: 32%;top: 35%}
 @media (max-width: 420px) {
   .radio .practiceScope {height: 116px}
+}
+@media (max-width: 350px) {
+  .radio .panelbar h2::after {display: none}
 }
 .radio .dialNumber {font: 800 calc(var(--catch-size,48px) * .45)/1 var(--mono)}
 .radio .targetmap .signal strong {
@@ -1050,6 +1128,10 @@ dialog .filingFooter{margin:12px 0 0}
 .radio .clipCredit {margin-left: auto;white-space: nowrap;color: #7e350e;font: 750 .74rem var(--mono)}
 .radio .freshClue .clipType,.radio .lockedOn .clipType {font-weight: 750;color: #6f3915}
 .radio .liveClip.lockedOn {border-color: #d98519;background: #ffedc5}
+@media (orientation: portrait) and (max-height: 700px) {
+  .radio .radiometer {min-height: 44px;padding: 4px 7px;column-gap: 6px}
+  .radio .receiverPlot {height: 21px}
+}
 @media (orientation: portrait) and (max-height: 650px) {
   .radio #radioActions:has(#liveButtons) {display: flex;flex-direction: column}
   .radio #catchReceipt {order: -1;min-height: 62px;margin-bottom: 4px}
@@ -1058,11 +1140,13 @@ dialog .filingFooter{margin:12px 0 0}
   .radio #radioActions[data-channel-count="3"] #catchReceipt {order: 0;min-height: 0}
   .radio #catchReceipt #radioFlash {margin: 0;line-height: 1.2}
   .radio #caughtPhrase {margin-top: 3px;padding-block: 3px}
-  .radio:has(.onair) .radio-content {gap: 6px;padding: 7px 10px}
-  .radio:has(.onair) .panelbar {padding-block: 4px;min-height: 32px}
+  .radio.panel .radio-content {gap: 6px;padding: 7px 10px}
+  .radio.panel .panelbar {padding-block: 4px;min-height: 32px}
   .radio #radioBody .targetmap {height: 152px;margin-top: 4px}
   /* Reserve the incoming channels so a new caller cannot push Pause off screen. */
   .radio #liveClips {min-height: calc(42px * var(--channels));align-content: start}
+  .radio #radioActions[data-channel-count="2"] #liveClips {min-height: 102px}
+  .radio #radioActions[data-channel-count="2"] #catchReceipt {min-height: 48px}
   .radio .liveClip {padding-block: 4px}
 }
 .radio .listening {background: #163143;color: #e1e8e5}
@@ -1081,6 +1165,11 @@ dialog .filingFooter{margin:12px 0 0}
     padding: 7px 12px 9px;
   }
   .radio .radiometer.onair {grid-column: 1 / -1;min-height: 32px;padding-block: 3px}
+  .radio .onair .receiverPlot {height: 16px}
+  .radio .onair .receiverRuler {height: 8px;line-height: 8px;margin-top: 1px}
+  .radio .onair .receiverDigits {font-size: 1rem}
+  .radio .onair :is(#tunerStatus,.receiverTime) {gap: 3px}
+  .radio .onair #tunerStatus {margin-top: 2px}
   /* Framing measures the chart and Pause. The optional filter can extend below them. */
   .radio #radioBody:has(.targetmap) {min-width: 0;align-self: start}
   .radio #radioBody .targetmap {
@@ -1242,7 +1331,26 @@ dialog .filingFooter{margin:12px 0 0}
 </svg>
 <div id="partPop" aria-hidden="true"></div></div><aside id="hangarEvidence" class="hangarEvidence" hidden></aside><div class="hangarfoot"><div><div class="smallcap" id="studyTally"></div><strong id="scopeStat"></strong></div><div class="meter"><span id="scopeFill"></span></div><button class="quiet" id="hangarTree">Aircraft WBS</button></div><div id="hangarNote" class="hangarnote"></div></article>
 <article class="panel radio"><div class="panelbar"><h2><span data-icon="radio"></span>Briefing radio</h2><span id="airStatus" class="tag"></span></div>
-<div class="radio-content"><div id="radioMeter" class="radiometer"><span id="radioDial">BW • 01</span><div id="wave" aria-hidden="true"></div><span id="clock">STBY</span></div><div id="radioBody"></div><div id="radioActions"></div></div></article>
+<div class="radio-content">
+  <div id="radioMeter" class="radiometer" data-tuning="scan">
+    <div class="receiverReadout">
+      <div class="receiverDigits"><span id="tunerFrequency">122.00</span><small>MHz</small></div>
+      <span id="tunerStatus">Auto scan</span>
+    </div>
+    <div class="receiverBand" aria-hidden="true">
+      <div class="receiverPlot">
+        <svg viewBox="0 0 400 32" preserveAspectRatio="none">
+          <defs><linearGradient id="spectrumWash" x2="0" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#80d9c2" stop-opacity=".55"/><stop offset="1" stop-color="#67bdaf" stop-opacity=".07"/></linearGradient></defs>
+          <path id="tunerFill" fill="url(#spectrumWash)"/><path id="tunerTrace" fill="none" stroke="#9bd9c7" stroke-width="1.3" vector-effect="non-scaling-stroke"/>
+        </svg>
+        <span id="meterNeedle"></span>
+      </div>
+      <div class="receiverRuler"><span>118</span><span>120</span><span>122</span><span>124</span><span>126</span></div>
+    </div>
+    <div class="receiverTime"><small>Airtime</small><span id="clock">STBY</span></div>
+  </div>
+  <div id="radioBody"></div><div id="radioActions"></div>
+</div></article>
 </div>
 <div class="sectionhead"><div><div class="smallcap">Analyst’s notebook</div><h2>Open interviews</h2></div><button data-nav="cases" class="quiet">Open casebook</button></div><div id="quickCases" class="casegrid"></div></section>
 <section id="trees" class="screen" hidden><div class="pagehead"><div><div class="overline"><i></i>Program office <span>/</span> Investment</div><h1>Upgrade trees<span>.</span></h1><p>Analyst skills improve your tools. Use Aircraft WBS to study the part a crew member’s clue points to.</p></div></div>
@@ -3123,14 +3231,9 @@ function rememberRadioPhrase(phrase){
   return true;
 }
 function showCatchFeedback(dial){
-  if(!reducedSignalMotion.matches){
-    const needle=$('meterNeedle');
-    needle.getAnimations().forEach(animation=>animation.cancel());
-    needle.animate([{transform:'rotate(-26deg)'},{transform:'rotate(28deg)',offset:.22},{transform:'rotate(-26deg)'}],
-      {duration:360,easing:'ease-out'});
-  }
   const map=$('liveSignalMap');
   if(!dial||!map)return;
+  updateRadioTuner(0,Number(dial.dataset.value));
   map.querySelector('.caughtDial')?.remove();
   const receipt=document.createElement('span');
   receipt.className='caughtDial';receipt.setAttribute('aria-hidden','true');
@@ -3217,7 +3320,11 @@ function radioRender(){
     if(pinnedStudyNote.parentNode!==slot)slot.append(pinnedStudyNote);
     updatePinnedStudy();
   }
-  const live=Boolean(round);$('mobileTune').hidden=!live;$('mobileTune').textContent=live?'Go to live radio':'Start briefing';$('airStatus').textContent=live?'On air':'Standby';$('airStatus').className='tag'+(live?' live':'');$('radioMeter').classList.toggle('onair',live);$('radioDial').textContent='BW • '+String(Math.max(1,s.briefs)).padStart(2,'0');paintClock();
+  const live=Boolean(round),practice=!live&&s.lesson==='radio'&&!s.practiced;
+  $('mobileTune').hidden=!live;$('mobileTune').textContent=live?'Go to live radio':'Start briefing';
+  $('airStatus').textContent=live?'On air':practice?'Practice':'Standby';$('airStatus').className='tag'+(live?' live':'');
+  $('radioMeter').classList.toggle('onair',live);$('radioMeter').classList.toggle('liveTuner',s.pace!=='calm');
+  paintClock();updateRadioTuner();
   if(!live){observeSignalMap(null);const r=lastRound;
     if(s.lesson==='radio'&&!r&&!s.practiced){showPractice();return}
     if(r&&s.lesson==='done'){
@@ -3301,7 +3408,9 @@ function tick(){
     if(view==='trees'&&!$('modal').open)shopBalance();
     if(view==='desk'&&!round&&s.pinnedStudy)updatePinnedStudy();
   }
+  const tunerElapsed=Math.min(.25,Math.max(0,(performance.now()-lastFrame)/1000));
   settleRadioClock();
+  if(view==='desk'&&(s.lesson==='radio'||s.lesson==='done')&&!$('modal').open)updateRadioTuner(tunerElapsed);
 }
 function shopRender(){
   const analyst=tree==='skills',items=analyst?SKILLS:AIRCRAFT,map=analyst?skillBy:nodeBy,bought=analyst?has:own;
@@ -4390,7 +4499,97 @@ function printBoardBrief(){
   document.body.appendChild(brief);window.addEventListener('afterprint',()=>brief.remove(),{once:true});window.print();
 }
 
+// The scale follows the catchable lanes. Tuning is display-only and never gates a catch.
+const bandStart = 118, bandEnd = 126;
+const channelMHz = [119.80, 122.40, 124.60];
+const tuner = {
+  scene: null, channel: -1, frequency: 122, from: 122, travel: 0, direction: 1,
+  copied: -1, copyLeft: 0, drawnMask: -1
+};
+
+function drawReceiverSpectrum(mask) {
+  if (mask === tuner.drawnMask) return;
+  tuner.drawnMask = mask;
+  const points = [];
+  for (let x = 0; x <= 400; x += 2) {
+    const mhz = bandStart + (bandEnd - bandStart) * x / 400;
+    const floor = 2.2 + Math.sin(x * .47) * .85 + Math.cos(x * .81) * .65;
+    let height = floor;
+    channelMHz.forEach((channel, i) => {
+      const offset = mhz - channel;
+      const strength = mask & (1 << i) ? 24 : 3.2;
+      const carrier = Math.exp(-((offset / .15) ** 2));
+      const shoulders = Math.exp(-(((Math.abs(offset) - .23) / .10) ** 2));
+      const skirt = Math.exp(-((offset / .45) ** 2));
+      height += strength * (.70 * carrier + .20 * shoulders + .30 * skirt);
+    });
+    points.push(x + ' ' + (30 - height).toFixed(1));
+  }
+  const trace = 'M' + points.join(' L');
+  $('tunerTrace').setAttribute('d', trace);
+  $('tunerFill').setAttribute('d', trace + ' V32 H0 Z');
+}
+
+function updateRadioTuner(elapsed = 0, caughtChannel = -1) {
+  const practice = !round && s.lesson === 'radio' && !s.practiced;
+  const scene = round || (practice ? 'practice' : 'standby');
+  if (scene !== tuner.scene) {
+    tuner.scene = scene;
+    tuner.channel = -1;
+    tuner.copyLeft = 0;
+  }
+  let mask = practice ? 1 : 0;
+  round?.lanes.forEach((signal, i) => { if (signal) mask |= 1 << i; });
+  if (caughtChannel >= 0) {
+    tuner.copied = caughtChannel;
+    tuner.copyLeft = .72;
+  } else {
+    tuner.copyLeft = Math.max(0, tuner.copyLeft - elapsed);
+  }
+  const copied = tuner.copyLeft > 0;
+  let channel = tuner.channel;
+  if (copied) channel = tuner.copied;
+  else if (channel < 0 || !(mask & (1 << channel))) {
+    channel = channelMHz.findIndex((_, i) => mask & (1 << i));
+  }
+  drawReceiverSpectrum(copied ? mask | (1 << channel) : mask);
+
+  if (channel !== tuner.channel) {
+    tuner.from = tuner.frequency;
+    tuner.travel = 0;
+    tuner.channel = channel;
+  }
+  let mode = 'scan', status = 'Auto scan';
+  const still = reducedSignalMotion.matches || s.pace === 'calm';
+  if (channel < 0) {
+    if (!still && elapsed > 0) {
+      tuner.frequency += elapsed * tuner.direction * 1.35;
+      if (tuner.frequency >= bandEnd || tuner.frequency <= bandStart) tuner.direction *= -1;
+    }
+  } else {
+    const target = channelMHz[channel];
+    tuner.travel = Math.min(1, tuner.travel + elapsed / .64);
+    if (still || copied || Math.abs(target - tuner.from) < .01) tuner.travel = 1;
+    // Pass the carrier slightly, then ease back onto its peak.
+    const t = tuner.travel - 1;
+    const fraction = 1 + t * t * (2.3 * t + 1.3);
+    tuner.frequency = tuner.from + (target - tuner.from) * fraction;
+    mode = copied ? 'copied' : tuner.travel < 1 ? 'acquiring' : 'receiving';
+    const label = {copied: 'Copied', acquiring: 'Tuning', receiving: 'Receiving'}[mode];
+    status = 'CH ' + (channel + 1) + ' · ' + label;
+  }
+  tuner.frequency = Math.max(bandStart, Math.min(bandEnd, tuner.frequency));
+  const meter = $('radioMeter'), digits = $('tunerFrequency'), label = $('tunerStatus');
+  const display = tuner.frequency.toFixed(2);
+  if (meter.dataset.tuning !== mode) meter.dataset.tuning = mode;
+  if (label.textContent !== status) label.textContent = status;
+  if (digits.textContent !== display) {
+    digits.textContent = display;
+    const position = (tuner.frequency - bandStart) / (bandEnd - bandStart);
+    $('meterNeedle').style.left = (position * 100).toFixed(2) + '%';
+  }
+}
+
 document.querySelectorAll('[data-icon]').forEach(e=>e.innerHTML=icon(e.dataset.icon));
-$('wave').innerHTML=Array.from({length:48},(_,i)=>'<i style="height:'+(3+Math.round(15*Math.abs(Math.sin(i*2.2)*Math.cos(i*.43))))+'px;animation-delay:-'+(i%7)*.11+'s"></i>').join('')+'<span id="meterNeedle"></span>';
 openTitle();setInterval(tick,170);
 </script></body></html>
