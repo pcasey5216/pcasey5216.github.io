@@ -1375,6 +1375,22 @@ body[data-campaign="space-radar"] { display: block; }
   gap: clamp(24px, 5vw, 72px); padding: clamp(28px, 5vh, 65px) 0 30px;
 }
 .sr-mission, .sr-sidebar { min-width: 0; }
+.rs-spare, .rs-disposition {
+  display: grid; gap: .7rem; padding: clamp(14px, 2.5vw, 25px);
+  border-left: 3px solid var(--sr-orange); background: #132738;
+}
+.rs-spare h3, .rs-disposition h3 { margin: 0; color: #fff5e9; }
+.rs-spare p, .rs-disposition p, .rs-spare dl, .rs-spare dd { margin: 0; }
+.rs-spare dl { display: grid; gap: .5rem; }
+.rs-spare dl > div { padding: .6rem .8rem; border: 1px solid var(--sr-line); background: var(--sr-ink); }
+.rs-spare dt, .rs-authority b { display: block; color: var(--sr-cyan); font-weight: 700; }
+.rs-spare dd { margin-top: .25rem; }
+.rs-question { font-weight: 700; }
+.rs-actions { display: flex; flex-wrap: wrap; gap: .5rem; }
+.rs-actions button { text-align: left; }
+@media (max-width: 540px) {
+  .rs-actions { display: grid; }
+}
 .sr-kicker, .sr-art figcaption, .sr-sourceLabel, .sr-receiverTop, .sr-total small {
   font: 700 .72rem/1.45 var(--sr-mono); letter-spacing: .085em; text-transform: uppercase;
 }
@@ -1569,6 +1585,9 @@ body[data-campaign="space-radar"] { display: block; }
 .rm-art-scheduler { --rm-image: var(--radar-harbor-art); }
 .rm-cardArt, .rm-plate > div { background: #182e40 var(--rm-image) center / cover no-repeat; }
 .rm-cardArt { width: 100%; height: clamp(90px, 12vw, 140px); border-bottom: 1px solid #466373; }
+.rm-online { background: #132e37; border-color: #629a93; }
+.rm-online .rm-cardArt { position: relative; box-shadow: inset 0 -3px #8ce1ca; }
+.rm-cardArt > span { position: absolute; bottom: 6px; left: 0; padding: 4px 8px; color: #c2ffed; background: #10342eec; font: 700 .71rem/1.35 var(--sr-mono); }
 .rm-cardBody { display: flex; flex-direction: column; align-items: flex-start; flex: 1; gap: 6px; padding: 14px; }
 .rm-cardBody > p:not(.rm-label) { color: var(--sr-mute); font-size: .9rem; }
 .rm-cardBody h2 { margin-top: 2px; }
@@ -1600,6 +1619,11 @@ body[data-campaign="space-radar"] { display: block; }
 .rm-band-tags .sr-signal { left: 36%; }
 .rm-band-cache .sr-signal { left: 63%; }
 .rm-band-seam .sr-signal { left: 48%; }
+.rm-band .rm-aux { left: 50%; border-color: var(--sr-orange); }
+.rm-band .rm-aux span { color: var(--sr-orange); border-color: var(--sr-orange); }
+.rm-band.rm-pair { height: 132px; }
+.rm-pair .sr-signal { left: 24%; top: 39%; }
+.rm-pair .rm-aux { left: 74%; top: 65%; }
 .rm-band .rm-latched { padding: 8px 18px; border-width: 2px; box-shadow: 0 0 18px #4dd3cb48; }
 .rm-band .rm-latched span { width: 42px; height: 42px; }
 .rm-supported { padding: 16px; border: 1px solid #4c716f; background: #132e38; }
@@ -1613,6 +1637,24 @@ body[data-campaign="space-radar"] { display: block; }
 .rm-skillCards section { padding: 17px; display: grid; align-content: start; justify-items: start; gap: 11px; border: 1px solid var(--sr-line); background: #142838; }
 .rm-exhibit { grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr); }
 .rm-exhibit .rm-plate > div { aspect-ratio: 1.4; }
+.rm-radioUpgrade, .rm-benchLink { display: grid; gap: 7px; justify-items: start; padding: 12px 15px; background: #192e3d; border-left: 3px solid #658999; width: 100%; }
+.rm-radioUpgrade p, .rm-linked, .rm-selection { font-size: .88rem; }
+.rm-linked { color: #b5e8d9; border-left: 2px solid var(--sr-cyan); padding-left: 9px; }
+.rm-benchLink { border-left-color: var(--sr-cyan); }
+.rm-signHandoff { display: grid; justify-items: start; gap: 5px; }
+.rm-replayForm fieldset { margin: 0; padding: 10px; min-width: 0; width: 100%; border: 1px solid #547187; background: #172a37; }
+.rm-replayForm legend { padding-inline: 6px; font: 700 .82rem var(--sr-mono); color: var(--sr-cyan); }
+.rm-replayForm fieldset > p { margin-bottom: 10px; }
+.rm-strip { display: grid; grid-template-columns: repeat(5,minmax(0,1fr)); gap: 6px; }
+.rm-frame { min-width: 0; padding: 5px; text-align: left; border: 1px solid #598095; background: #102230; color: #d6e6eb; }
+.rm-frame[aria-pressed="true"] { outline: 2px solid var(--sr-orange); outline-offset: -2px; background: #3b332e; }
+.rm-frame > * { display: block; }
+.rm-frame span { font: 600 .7rem var(--sr-mono); }
+.rm-frame svg { width: 100%; height: 27px; background: #365465; margin-block: 4px; }
+.rm-frame svg path { fill: none; stroke: #d1e3df; stroke-width: 1.3; }
+.rm-frame b, .rm-frame small { font-size: .73rem; line-height: 1.3; }
+.rm-frame small { margin-top: 4px; color: #b5cbcf; }
+.rm-frame[aria-pressed="true"] small { color: var(--sr-orange); }
 @media (max-width: 740px) {
   .rm-nav { gap: 2px; margin-bottom: 15px; }
   .rm-nav button { flex: 1 0 42%; padding-inline: 3px; font-size: .8rem; }
@@ -1628,12 +1670,86 @@ body[data-campaign="space-radar"] { display: block; }
   .rm-skillCards { grid-template-columns: 1fr; }
   .rm-tree, .rm-tree ul { padding-inline: 8px 0; }
   .rm-sectionTitle { flex-wrap: wrap; gap: 4px; }
+  .rm-cardArt > span { padding: 4px; font-size: .63rem; }
+  .rm-strip { grid-template-columns: repeat(3,minmax(0,1fr)); }
+  .rm-pair .sr-signal { padding: 5px; gap: 4px; font-size: .82rem; }
+  .rm-pair .sr-signal span { width: 28px; height: 28px; }
+  .rm-pair .rm-latched span { width: 37px; height: 37px; }
 }
 @media (max-width: 350px) {
   .rm-nav { margin-bottom: 8px; padding-bottom: 3px; }
   .rm-content { gap: 10px; }
   .rm-boardLine { padding-block: 8px; }
   .rm-cardBody { padding-block: 9px; }
+}
+
+.rb-slot, .rb-bench, .rb-result {
+  width: 100%; min-width: 0; border: 1px solid #537381; border-radius: 4px;
+  background: #122734; color: #e5eff1;
+}
+.rb-slot, .rb-heading, .rb-controls { padding: 12px 15px; }
+.rb-slot { display: grid; justify-items: start; gap: 10px; border-left: 3px solid var(--sr-orange); }
+.rb-incoming { display: flex; align-items: center; gap: 10px; width: 100%; border-block: 1px solid #43606b; }
+.rb-incoming .rb-map { flex: 0 0 clamp(92px, 25%, 130px); }
+.rb-incoming .rb-map svg { aspect-ratio: 104 / 72; }
+.rb-incoming span { display: block; margin-bottom: 3px; color: #ecc787; font: 650 .7rem/1.4 var(--sr-mono); }
+.rb-incoming strong { display: block; font-size: .89rem; line-height: 1.28; }
+.rb-slot h2, .rb-heading h2 { margin: 2px 0 4px; font: 750 1.28rem/1.16 var(--sans); letter-spacing: -.025em; }
+.rb-heading { background: #1b333f; border-bottom: 1px solid #547484; }
+.rb-heading p:last-child { font: .8rem/1.4 var(--sr-mono); color: #c4d9dc; }
+.rb-bench { overflow: hidden; }
+.rb-map { position: relative; background: #102736; padding: 0; }
+.rb-map svg { display: block; width: 100%; height: auto; }
+.rb-map [data-bench-chart] { touch-action: pan-y; user-select: none; cursor: ew-resize; }
+.rb-fixed {
+  --rb-land: #605336; --rb-mark: #ffe09b; --rb-outline: #493b24;
+  color: #e3be74;
+}
+.rb-moving {
+  --rb-land: #40827d51; --rb-mark: #98ffe9; --rb-outline: #133f40;
+  color: #84e4dc;
+}
+.rb-register { visibility: hidden; }
+.rb-map[data-aligned="true"] .rb-register { visibility: visible; }
+.rb-map figcaption {
+  display: flex; flex-wrap: wrap; justify-content: space-between; gap: 5px 12px;
+  padding: 7px 12px; background: #0d202c; color: #cbdcde; font: 650 .74rem/1.35 var(--sr-mono);
+}
+.rb-map figcaption span { display: inline-flex; align-items: center; gap: 6px; }
+.rb-map figcaption span::before { content: ""; width: 14px; border-top: 3px solid; }
+.rb-keyFixed { color: #f2cb85; }
+.rb-keyMoving { color: #97eedf; }
+.rb-controls { display: grid; align-items: start; justify-items: start; gap: 5px; }
+.rb-controls label { color: #f3f6ec; }
+.rb-slider {
+  width: 100%; display: grid; align-items: center;
+  grid-template-columns: 44px minmax(0, 1fr) 44px; gap: 8px; margin: 4px 0 0;
+}
+.rb-slider button { width: 44px; padding: 0; font-weight: 700; font-size: 1.18rem; border: 1px solid #567483; background: #243d49; color: #d4f5eb; }
+.rb-slider button:hover { background: #31515d; }
+#radarCampaign .rb-slider input {
+  display: block; width: 100%; height: 44px; margin: 0; padding: 0;
+  accent-color: #91eedc; cursor: ew-resize; background: transparent; border: 0;
+}
+.rb-readout { margin: 0 0 4px; color: #b6d9d1; font: 600 .79rem/1.4 var(--sr-mono); }
+.rb-controls .sr-primary { max-width: 100%; }
+.rb-result { display: flex; align-items: stretch; overflow: hidden; }
+.rb-mapSmall { flex: 0 0 clamp(84px, 19%, 142px); min-width: 0; }
+.rb-mapSmall svg { height: 100%; width: 100%; min-height: 65px; }
+.rb-result > div { align-self: center; min-width: 0; padding: 8px 12px; }
+.rb-result strong { display: block; margin: 2px 0; font-size: .92rem; line-height: 1.32; }
+.rb-result div p:last-child { font-size: .82rem; color: var(--sr-mute); }
+@media (max-width: 420px) {
+  .rb-slot, .rb-heading, .rb-controls { padding: 9px 10px; }
+  .rb-map figcaption { padding: 6px 8px; font-size: .68rem; }
+  .rb-heading h2 { font-size: 1.12rem; }
+  .rb-heading p:last-child { font-size: .72rem; }
+  .rb-result > div { padding: 7px 9px; }
+  .rb-result .rm-label { font-size: .66rem; }
+  .rb-result strong { font-size: .83rem; }
+}
+@media (forced-colors: active) {
+  .rb-map { forced-color-adjust: none; }
 }
 
 .srb { max-width: 870px; margin: clamp(18px, 4vw, 48px) auto 22px; }
@@ -1665,12 +1781,22 @@ body[data-campaign="space-radar"] { display: block; }
 .srb-id code { font: 700 .88em/1.2 var(--mono); }
 .srb-basis { font: 650 .9rem/1.35 var(--mono); }
 .srb-draft-line .srb-basis { color: #a4eee0; }
-.srb-check { margin: 12px 0 0; padding: 8px 12px 12px; min-width: 0; border: 1px solid #506572; }
-.srb-check legend { padding: 0 6px; max-width: 100%; font-weight: 700; color: #f3eada; }
-.srb-check > div { display: flex; flex-wrap: wrap; gap: 6px; }
-.srb .srb-check button { min-height: 44px; font-size: .85rem; text-align: left; }
-.srb .srb-resolved { border-left: 2px solid #7ed1bb; margin-top: 9px; padding-left: 9px; color: #cce5da; }
-.srb-sign-prompt { margin: 14px 0 7px; color: #c4d6da; }
+.srb .srb-carried { color: #c1d2d8; }
+.srb-record { margin-top: 8px; font-size: .9rem; }
+.srb-record summary { width: fit-content; min-height: 40px; padding: 8px 0; color: #a9e4df; cursor: pointer; }
+.srb-record > p { margin: 4px 0; }
+.srb-draft > [data-board-action="sign"] { margin-top: 14px; }
+.srb-revision { margin: 8px 0; color: #c6d9dc; }
+.srb-dispatch { margin: 0 0 15px; }
+.srb-air { padding: 10px 14px; background: #1c3441; border-left: 3px solid #f7b67f; }
+.srb-air p { margin: 6px 0; }
+.srb-air b { color: #ffc68d; }
+.srb-next, .srb-end { margin: 10px 0; }
+.srb-next p { margin-bottom: 8px; }
+.srb-disposition, .srb-replay, .srb-bench { padding-left: 9px; border-left: 2px solid #6ea99a; }
+.srb-disposition b, .srb-replay b, .srb-bench b { font-weight: 700; }
+.srb-disposition[data-spare="option"] { border-color: #b79850; }
+.srb-disposition[data-spare="source"] { border-color: #8599b3; }
 .srb-issue {
   margin-block: 0 12px; padding: clamp(15px, 3vw, 36px);
   border-top: 5px solid #63c5c1; background: #edf2ed; color: #1b3440;
@@ -1694,9 +1820,6 @@ body[data-campaign="space-radar"] { display: block; }
 @media (max-width: 580px) {
   .srb-archive { margin-block: 9px 14px; }
   .srb-archive button { font-size: .77rem; padding-inline: 9px; }
-  .srb-check { padding-inline: 7px; }
-  .srb-check > div { display: grid; }
-  .srb .srb-check button { justify-content: flex-start; }
 }
 @media print {
   :root:has(#radarCampaign:not([hidden]) .srb-issue) { color-scheme: light; background: white !important; }
@@ -1715,10 +1838,11 @@ body[data-campaign="space-radar"] { display: block; }
   .srb-signed-total { padding: 5pt 7pt; }
   .srb-signed-total strong { font-size: 18pt; }
   .srb-signed-total small, .srb .srb-line :is(.srb-source, .srb-id) { font-size: 9.5pt; }
-  .srb-line { padding: 8pt 0; }
+  .srb-line { padding: 6pt 0; }
   .srb .srb-line h3, .srb-line-head > b { font-size: 12pt; }
   .srb-line > p { margin: 3pt 0 0; line-height: 1.25; }
   .srb-line .srb-note, .srb-line .srb-basis { font-size: 10pt; }
+  .srb-line :is(.srb-disposition, .srb-replay, .srb-bench) { font-size: 9.5pt; }
   .srb-signature { padding-top: 7pt; font-size: 9.5pt; }
 }
 </style></head>
@@ -1885,7 +2009,7 @@ body[data-campaign="space-radar"] { display: block; }
   <g class="scpart" data-part="navigation"><g class="solid" transform="translate(566 323)"><rect x="65" y="4" width="41" height="24" rx="1" fill="#416a69"/><path d="M65 6l8 2l0 8l8 1l3 11h-19Zm41 1l-8 0l-4 5l2 5l10 -1Z" fill="#739281"/><path d="M70 23l12 -7l5 2l12 -9" fill="none" stroke="#f8de9e" stroke-width="1.6"/><circle cx="70" cy="23" r="1.7" fill="#ffe5ba"/><circle cx="99" cy="9" r="1.7" fill="#ffe5ba"/></g></g>
   <g opacity=".53" stroke="#8ba099" stroke-width="1.2" fill="none"><path d="M67 295l8 -3m-5 4l8 -3m576 -38l8 -2m-5 4l8 -2M320 364l16 -3m-9 5l14 -3"/></g>
 </svg>
-<div id="partPop" aria-hidden="true"></div></div><aside id="hangarEvidence" class="hangarEvidence" hidden></aside><div class="hangarfoot"><div><div class="smallcap" id="studyTally"></div><strong id="scopeStat"></strong></div><div class="meter"><span id="scopeFill"></span></div><button class="quiet" id="hangarTree">Aircraft WBS</button></div><div id="hangarNote" class="hangarnote"></div></article>
+<div id="partPop" aria-hidden="true"></div></div><aside id="hangarEvidence" class="hangarEvidence" hidden></aside><div class="hangarfoot"><div><div class="smallcap" id="studyTally"></div><strong id="scopeStat"></strong></div><div class="meter"><span id="scopeFill"></span></div><button class="quiet" id="hangarTree">Parts and Work (WBS)</button></div><div id="hangarNote" class="hangarnote"></div></article>
 <article class="panel radio"><div class="panelbar"><h2><span data-icon="radio"></span>Briefing radio</h2><span id="airStatus" class="tag"></span></div>
 <div class="radio-content">
   <div id="radioMeter" class="radiometer" data-tuning="scan">
@@ -1909,8 +2033,8 @@ body[data-campaign="space-radar"] { display: block; }
 </div></article>
 </div>
 <div class="sectionhead"><div><div class="smallcap">Analyst’s notebook</div><h2>Open interviews</h2></div><button data-nav="cases" class="quiet">Open casebook</button></div><div id="quickCases" class="casegrid"></div></section>
-<section id="trees" class="screen" hidden><div class="pagehead"><div><div class="overline"><i></i>Program office <span>/</span> Investment</div><h1>Upgrade trees<span>.</span></h1><p>Analyst skills improve your tools. Use Aircraft WBS to study the part a crew member’s clue points to.</p></div></div>
-<div class="shoptoolbar"><div class="seg" aria-label="Upgrade tree"><button id="analystTab">Analyst skills</button><button id="aircraftTab">Aircraft WBS</button></div><label class="switch"><input type="checkbox" id="availableOnly"> Show available only</label></div><p id="treeTip" class="treeTip"></p><div id="airtimeTrack" hidden></div><div id="studyLeads" class="scopeLeadShelf" hidden></div><div id="treeArea" class="shop"></div></section>
+<section id="trees" class="screen" hidden><div class="pagehead"><div><div class="overline"><i></i>Program office <span>/</span> Investment</div><h1>Upgrade trees<span>.</span></h1><p>Analyst skills improve your tools. Use Parts and Work (WBS) to study the part a crew member’s clue points to.</p></div></div>
+<div class="shoptoolbar"><div class="seg" aria-label="Upgrade tree"><button id="analystTab">Analyst skills</button><button id="aircraftTab">Parts and Work (WBS)</button></div><label class="switch"><input type="checkbox" id="availableOnly"> Show available only</label></div><p id="treeTip" class="treeTip"></p><div id="airtimeTrack" hidden></div><div id="studyLeads" class="scopeLeadShelf" hidden></div><div id="treeArea" class="shop"></div></section>
 <section id="cases" class="screen" hidden><div class="pagehead"><div><div class="overline"><i></i>Program office <span>/</span> Evidence</div><h1>Casebook<span>.</span></h1><p>Follow a stakeholder’s remark from the first clue to a source you can defend at review.</p></div><button class="quiet" id="reviewFromCase">Director’s desk</button></div><div id="interviewDesk" class="scopeLeadShelf" hidden></div><div id="caseDispatch"></div><div id="caseSummary" class="case-summary"></div><div id="caseCards" class="casegrid full"></div><div id="changeCard"></div><details id="fieldNotes" hidden></details></section>
 </main>
 <footer><span>Scope Creep <b>/</b> Aircraft campaign</span><span id="saveStatus">Local save</span><button class="textbtn" id="footerGuide">Analyst field guide</button></footer>
@@ -2941,9 +3065,9 @@ function estimateCard(k){
   const bid=ESTIMATE_BIDS[k],n=s.estimate;
   return '<section class="ed-bid"><div class="ed-bidhead"><div><small>Affected product · WBS '+THREADS[k].node+' · '+bid.quote+'</small><h3>'+bid.title+'</h3></div><span class="ed-value" id="ed-line-'+k+'"></span></div>'+
     '<details><summary>Evidence and quote basis · '+bid.ref+'</summary><p>'+bid.basis+'</p></details>'+
-    '<div class="ed-quoteline"><span>'+bid.onceLabel+' <small>Single program lot</small></span><b>'+estimateDollars(bid.once)+'</b></div>'+
+    '<div class="ed-quoteline"><span>'+bid.onceLabel+' <small>One-time work for both planes</small></span><b>'+estimateDollars(bid.once)+'</b></div>'+
     '<div class="ed-quoteline"><span>'+(k==='cargo'&&n.log.vendor==='open'?'Door kit and fit check':bid.unitLabel)+' <small>Per '+bid.unitName+'</small></span><b>'+estimateDollars(bid.unit)+'</b></div>'+
-    (k==='cargo'&&n.log.vendor!=='cleared'?'<div class="ed-quoteline"><span>Planner’s provisional installation allowance<small>Per aircraft · included in working draft</small></span><b>'+estimateDollars(INSTALL_ALLOWANCE)+'</b></div>':'')+pricingDecision(k)+
+    (k==='cargo'&&n.log.vendor!=='cleared'?'<div class="ed-quoteline"><span>Temporary installation estimate<small>Per aircraft · included in working draft</small></span><b>'+estimateDollars(INSTALL_ALLOWANCE)+'</b></div>':'')+pricingDecision(k)+
     estimateSelect(k,k==='gravel'?'Scheduled gravel arrivals for both aircraft':'Aircraft covered',n.units[k]||'',[['1','1'],['2','2'],['40','40'],['80','80']])+'</section>';
 }
 function estimateTerms(){
@@ -3153,7 +3277,7 @@ function pricingDecision(k){
   const log=s.estimate.log;
   if(k==='cargo'){
     if(log.vendor==='cleared')return deskAction(k,'Quote checked','The supplier confirmed the kit price includes installation. The duplicate allowance has been removed.','Read vendor note','decision-review');
-    return deskAction(k,'A second labor line?','The planner added a provisional installation allowance of '+estimateDollars(INSTALL_ALLOWANCE)+' per aircraft. Check what the kit quote covers before the director signs.','Check installation with the vendor','decision-review');
+    return deskAction(k,'A second labor line?','The planner added a temporary installation estimate of '+estimateDollars(INSTALL_ALLOWANCE)+' per aircraft. Check what the kit quote covers before the director signs.','Check installation with the vendor','decision-review');
   }
   if(k==='power'){
     if(log.powerStep===3)return deskAction(k,'Open issue recorded','Aircraft electrical lead owns the capacity check. The estimate covers verification. A wiring change still needs a finding and a quote.','Read open issue','decision-review');
@@ -3426,37 +3550,28 @@ function handleRedPenAction(action,value){
     condition: 'Both harbor desks need the chart by 06:00 UTC for the 06:10 sailing.',
     quoteId: 'NIS-04', common: 6400, rate: 800, quantity: 2, unitName: 'desk',
     commonWork: 'Change and test the shared scheduler', unitWork: 'Verify delivery at each harbor desk',
-    decision: 'Two desks receive the same chart. Which part of Noor’s quote happens twice?',
-    decisionOptions: ['The desk delivery check', 'The shared scheduler change', 'The entire quoted package'],
-    correctDecision: 0, decisionHint: 'One scheduler serves the whole route. Check what the vendor priced per desk.',
     signedNote: 'One shared scheduler change serves both desks. Each desk gets its own delivery check.'
   };
   const cases = {
     tags: {
-      id: 'tags', shortName: 'Scene labels', name: 'Stored-scene pass labels',
+      id: 'tags', shortName: 'Image labels', name: 'Labels for stored radar images',
       speaker: 'Inez Park', role: 'Payload software lead',
       lead: 'My recorder takes a beautiful picture. Ask it when it took the picture and sometimes it goes all shy.',
       question: 'Which stored scenes lose their pass labels?',
-      reply: 'The label has to travel with the scene, even when we store it onboard and play it back later. I put five replays on the bench. Two still tell you which pass they came from.',
+      reply: 'That tag tells us which trip over the ice captured the image. It has to stay with the image when we store it aboard and play it back. I put five replays on the bench. Two still tell you which pass they came from.',
       condition: 'After onboard storage and replay, every reference scene must keep its original pass label.',
       source: 'Inez’s replay sheet RP-5',
       record: 'Five stored scenes replayed. Two kept their pass labels. Inez marked each remaining scene for a repeat acceptance run after the software change.',
-      measureQuestion: 'How many stored scenes need a repeat acceptance run?', measureAnswer: 3, unit: 'scenes',
-      measureHint: 'Start with the five replayed scenes and set aside the two with correct labels.',
+      measureAnswer: 3, unit: 'scenes',
       target: '1.2.4.10', quoteId: 'NIS-11', common: 5200, rate: 450, quantity: 3, unitName: 'scene',
       commonWork: 'Change the onboard label writer', unitWork: 'Replay and check one affected scene',
-      quoteQuestion: 'How many repeat scene checks should the vendor price?',
-      quoteHint: 'RP-5 marks only the scenes that lost their labels for a repeat check.',
-      decision: 'The vendor offers to rerun all five scenes. How many repeat checks does RP-5 authorize?',
-      decisionOptions: ['Two checks for the intact scenes', 'Three checks for the missing labels', 'Five checks for the entire sheet'],
-      correctDecision: 1, decisionHint: 'RP-5 already accepted the two scenes that kept their labels.',
       signedNote: 'RP-5 accepts two original labels. Only the three failed replays receive paid repeat checks.',
-      exhibit: 'Onboard replay recorder', exhibitCaption: 'The payload writes a pass label alongside each stored radar scene. The replay sheet checks whether the label survives the trip.',
+      exhibit: 'Onboard replay recorder', exhibitCaption: 'The onboard radar software tags each stored image with the satellite pass that captured it. The replay sheet checks whether each tag survives when the image is played back.',
       answerLine: 'Three replays on the bench. Next time someone asks when, I can put the pencil down.',
       referral: 'Asha Reed has my labeled reference charts. Ask her why the lighthouse has a twin.'
     },
     cache: {
-      id: 'cache', shortName: 'Offline charts', name: 'Harbor replay caches',
+      id: 'cache', shortName: 'Offline charts', name: 'Harbor chart backup kits',
       speaker: 'Cal Moss', role: 'Harbor systems technician',
       lead: 'Yesterday the shore link went quiet. I pressed “last chart” and got a very tidy empty rectangle.',
       question: 'Which desks can already open a chart with the shore link down?',
@@ -3464,38 +3579,26 @@ function handleRedPenAction(action,value){
       condition: 'Each harbor desk must reopen the last delivered chart during a shore-link outage.',
       source: 'Cal’s unplug test IT-3',
       record: 'Three desks tested. Replay lab opened its stored chart. East Pier and West Pier had no local cache. The lab unit passed and stays installed.',
-      measureQuestion: 'How many desks need a new local cache?', measureAnswer: 2, unit: 'desks',
+      measureQuestion: 'How many desks need a box that keeps a local copy of the last chart?', measureAnswer: 2, unit: 'desks',
       measureHint: 'Of the three tested desks, the replay lab already passed with its own unit.',
       target: '1.3.2.2.6', quoteId: 'NIS-12', common: 1200, rate: 1800, quantity: 2, unitName: 'kit',
-      commonWork: 'Qualify the commercial cache model', unitWork: 'Supply and fit one cache kit',
-      quoteQuestion: 'How many commercial kits go on the order?',
-      quoteHint: 'One kit goes to each pier desk that failed the unplug test.',
-      decision: 'A spare for the replay lab appears on the order. What does the inventory support?',
-      decisionOptions: ['Three new kits, one per test', 'A spare at each pier', 'Two kits for the two pier desks'],
-      correctDecision: 2, decisionHint: 'IT-3 records a working unit at the replay lab.',
+      commonWork: 'Test and approve the off-the-shelf backup box model', unitWork: 'Supply and fit one backup kit',
       signedNote: 'IT-3 confirms the replay lab has a working cache. The order supplies the two pier desks.',
       exhibit: 'Harbor replay cache', exhibitCaption: 'A commercial storage unit keeps the last delivered chart at the desk. Cal pulled the link cable to test the local copy.',
       answerLine: 'Both piers get a box. The lab keeps its old one. It has my coffee ring on it anyway.',
       referral: 'Asha Reed borrowed our last two charts. She saw the same lighthouse twice.'
     },
     seam: {
-      id: 'seam', shortName: 'Chart seams', name: 'Sensor alignment reference',
+      id: 'seam', shortName: 'Chart seams', name: 'Radar alignment for joining chart strips',
       speaker: 'Asha Reed', role: 'Sensor calibration lead',
       lead: 'There’s one lighthouse on Breaker Point. On this chart I can count two. The keeper would like his understudy to take the night shift.',
-      question: 'Which joins do you use to accept the sensor adjustment?',
-      reply: 'We traced the split to the sensor alignment reference. Each of my two acceptance charts is made of three strips. The lighthouse and the pier have to line up across every join.',
+      question: 'Show me where the lighthouse splits.',
       condition: 'After adjusting the sensor reference, landmarks must agree across both joins on each of two reference charts.',
       source: 'Asha’s reference set AL-2',
       record: 'Two three-strip charts are listed in AL-2. Each chart has two marked joins. Asha requires a separate acceptance check at every marked join.',
-      measureQuestion: 'How many chart joins does Asha need checked?', measureAnswer: 4, unit: 'joins',
-      measureHint: 'Each of the two charts has two marked joins.',
+      measureAnswer: 4, unit: 'joins',
       target: '1.2.4.9.8', quoteId: 'NIS-13', common: 3600, rate: 500, quantity: 4, unitName: 'join',
       commonWork: 'Adjust the existing sensor alignment reference', unitWork: 'Verify one marked chart join',
-      quoteQuestion: 'How many join checks belong in the quote?',
-      quoteHint: 'AL-2 calls for every marked join across both reference charts.',
-      decision: 'A purchase request lists a new sensor. Which change did Asha trace to the split?',
-      decisionOptions: ['Adjust the existing alignment reference', 'Replace the entire radar sensor', 'Buy another harbor storage unit'],
-      correctDecision: 0, decisionHint: 'AL-2 identifies the existing sensor alignment reference as the item to adjust.',
       signedNote: 'The quote adjusts the existing alignment reference once. AL-2 specifies four acceptance checks.',
       exhibit: 'The chart join', exhibitCaption: 'Asha lines up landmarks where adjacent strips meet. The checks verify the adjustment to the radar sensor’s alignment reference.',
       answerLine: 'Four pencil ticks in my book. If that second lighthouse sticks around, it can start paying rent.',
@@ -3509,15 +3612,279 @@ function handleRedPenAction(action,value){
 (() => {
   'use strict';
 
+  const price = 1350;
+  const dollars = '$' + price.toLocaleString('en-US');
+  const dispositions = ['approved', 'option', 'source'];
+
+  function control(action, label, primary = false) {
+    return `<button type="button" class="sr-${primary ? 'primary' : 'secondary'}" data-spare="${action}">${label}</button>`;
+  }
+
+  function receipt(data) {
+    if (!data.spare) return '';
+    const details = {
+      approved: ['Approved standby', `Mae’s signed CW-7 assigns one boxed spare to the winter roster. NIS-12B adds ${dollars} to the two-pier filing, bringing Cal’s approved line to $6,150.`],
+      option: ['Priced option', `The two-pier filing is $4,800. Keep one boxed spare from NIS-12B at ${dollars} as a separate option for the winter roster.`],
+      source: ['Open source request', data.continuity
+        ? 'The two piers are filed at $4,800. Mae’s signed roster has arrived. The spare stays open until you apply CW-7.'
+        : 'The two piers are filed at $4,800. Mae Orin owns the winter roster. Ask for her signed authority before including a lab-held spare.']
+    };
+    const [label, body] = details[data.spare];
+    return `<aside class="rs-disposition" aria-label="Spare disposition"><h3>${label}</h3><p>${body}</p></aside>`;
+  }
+
+  function panel(data) {
+    const filed = data.progress.cache === 4;
+    if (filed && data.spare === 'approved') return '';
+    const record = data.continuity
+      ? '<p class="rs-authority"><b>Mae Orin · signed winter roster CW-7</b>One sealed fleet spare may be held at the replay lab for either pier during storm service.</p>'
+      : '<p>Mae Orin keeps the signed winter roster on channel 6.</p>';
+    if (filed && data.spare) {
+      return `<section class="rs-spare"><h3>${data.continuity ? 'The winter roster is in' : 'Whose name is on the spare?'}</h3>${record}
+        ${data.continuity ? control('approved', 'Apply CW-7 to the estimate', true) : control('authority', 'Call Mae for the winter roster', true)}</section>`;
+    }
+    return `<section class="rs-spare" aria-label="Cal’s spare decision">
+      <p class="rm-label">IT-3 · verified at East Pier and West Pier</p><h3>Two pier kits and a penciled-in spare</h3>
+      <p>Cal taps the last line. “The lab’s cache works. This box stays on the shelf until a pier needs it. Someone wrote ‘winter roster’ where the signature goes.”</p>
+      <p class="rm-label">Supplier quotes · FY 2027 dollars</p>
+      <dl><div><dt>NIS-12 · two fitted pier kits</dt><dd>$1,200 qualification + 2 × $1,800 = <strong>$4,800</strong></dd></div>
+      <div><dt>NIS-12B · one sealed standby</dt><dd><strong>${dollars}</strong> boxed. No extra installation or qualification.</dd></div></dl>
+      ${record}
+      <p class="rs-question">Where should the spare go in your estimate?</p>
+      <div class="rs-actions">
+        ${control('approved', data.continuity ? 'Include the authorized spare' : 'Check authority to include the spare')}
+        ${control('option', 'Price the spare as a separate option')}
+        ${data.continuity ? '' : control('source', 'File the piers and leave the spare open')}
+      </div>
+    </section>`;
+  }
+
+  function click(action, data, commit) {
+    if (data.view !== 'case' || data.selected !== 'cache' || data.progress.cache < 3 ||
+        !data.owned.includes(RadarCases.cases.cache.target)) return;
+    if (action === 'authority' || (action === 'approved' && !data.continuity)) return 'authority';
+    if (!dispositions.includes(action) || (action === 'source' && data.continuity)) return;
+    if (data.spare === action || (data.spare && action !== 'approved')) return;
+    data.spare = action;
+    data.progress.cache = 4;
+    delete data.drafts.cache;
+    commit();
+  }
+
+  window.RadarSpare = { price, panel, receipt, click };
+})();
+
+(()=>{
+  'use strict';
+
+  const firstOffset = -3;
+  const tickWidth = 18;
+  const tolerance = 0.25;
+  let chartSerial = 0;
+
+  function onScale(value) {
+    return Number.isFinite(value) ? Math.max(-3, Math.min(3, Math.round(value * 4) / 4)) : firstOffset;
+  }
+  function linedUp(offset) {
+    return Math.abs(offset) <= tolerance;
+  }
+  function normalize(raw, progress, replayTrace) {
+    const level = typeof progress === 'number' ? progress : progress?.seam;
+    let source = '';
+    if (level >= 2 && (raw?.source === 'asha' || (raw?.source === 'buffer' && replayTrace === true))) source = raw.source;
+    const offset = source && level >= 3 ? 0 : source ? onScale(raw.offset) : firstOffset;
+    return { source, offset };
+  }
+  function pairLabel(source) {
+    return source === 'buffer' ? 'RP-5A scene 02 + AL-2 · pass 17' : 'AL-2 numbered reference pair · pass 17';
+  }
+  function movement(offset) {
+    return `translate(${linedUp(offset) ? 0 : offset * tickWidth} 0)`;
+  }
+  function positionText(offset) {
+    if (linedUp(offset)) return 'Lighthouse and pier aligned';
+    return offset < 0 ? 'Moving copy sits left of the reference' : 'Moving copy sits right of the reference';
+  }
+
+  function chart(source, offset, mode = 'bench') {
+    const id = 'rb-chart-' + (++chartSerial);
+    const compact = mode !== 'bench';
+    const frame = { bench: '0 0 440 190', detail: '133 54 104 72', result: '115 40 230 137' }[mode];
+    const svgRole = compact ? 'aria-hidden="true"' : `role="img" aria-label="Two overlapping chart strips at Breaker Point. The lighthouse and pier are marked in both copies." data-bench-chart`;
+    const title = source === 'buffer' ? 'Scene 02' : 'AL-2 strip B';
+    return `<figure class="rb-map${compact ? ' rb-mapSmall' : ''}" data-aligned="${linedUp(offset)}">
+      <svg viewBox="${frame}" ${svgRole} focusable="false">
+        <defs>
+          <pattern id="${id}-grid" width="22" height="22" patternUnits="userSpaceOnUse"><path d="M22 0H0v22" stroke="#436174" stroke-opacity=".45" fill="none"/></pattern>
+          <pattern id="${id}-hatch" width="7" height="7" patternUnits="userSpaceOnUse"><path d="M-2 2 2-2m-2 9L7 0m-2 9L9 5" stroke="currentColor" stroke-width=".8" opacity=".27"/></pattern>
+          <clipPath id="${id}-fixed"><path d="M0 0h298l-18 190H0z"/></clipPath>
+          <clipPath id="${id}-mobile"><path d="M148 0h292v190H130z"/></clipPath>
+          <path id="${id}-coast" d="M-80-8H525v137l-35 5-21-15-21 3-28-8-17 5-17-8-24 1-14-9-13 1-14-8-22 2-17-9-11 5-14-4-5 6-15-2-11 7-19-3-10 3-9-6-10 1-15-12-14-2-8-9-13 2-13-7-10 3-12-8-18 4-12-4-15 11-13 1-15 13-16 5-9 10-19 4-13 10-14 4-8 8H-80z"/>
+          <g id="${id}-terrain">
+            <use href="#${id}-coast" fill="var(--rb-land)" stroke="currentColor" stroke-width="2.8" stroke-linejoin="round"/>
+            <use href="#${id}-coast" fill="url(#${id}-hatch)"/>
+            <g fill="none" stroke="currentColor" stroke-linejoin="round" opacity=".55">
+              <path d="m-34 117 41-11 25-7 16-17 18-3 18-17 22-4 15-7 18 1 17-7 17 7 14-5 21 13 23-4 22 12 18-1 15 10 22 1 19-8 23 5 25-8 20 3 12-7 19 5 17-4 16 8 32-1" stroke-width="1.6"/>
+              <path d="m-34 100 40-9 28-13 14-12 21-6 16-14 18-5 18-9 21 2 13-5 19 2 13-3 24 12 18-2 25 10 22 1 19 9 20-3 20-5 20 3 25-7 23 2 17-5 18 4 24-2 18 6 28-2"/>
+              <path d="m65 163 26-11 13 1 16-6 16 1-13 8-14 1-18 8zm256-15 15-4 17 4-11 3-10-1zm28 16 18-7 15-1-9 6-15 4z"/>
+            </g>
+            <g transform="translate(212 102)" fill="var(--rb-mark)" stroke="var(--rb-outline)" stroke-width="1.7" stroke-linejoin="round">
+              <path d="M-15 9-7 4l13 1 12 6-5 2h-24z"/><path d="m-6 4 2-24h8l3 24z"/>
+              <path d="m-5-7 10-6 1 5-11 6z" fill="var(--rb-outline)" stroke="none"/>
+              <path d="M-6-20v-8h12v8z"/><path d="m-8-28 8-6 8 6z"/>
+              <path d="M-3-24h6M0-27v6" fill="none"/><path d="m-10-24-9 2m29-2 10 2" fill="none" stroke="currentColor" stroke-width="1.8"/>
+            </g>
+            <g transform="translate(260 103)" stroke="var(--rb-outline)" fill="var(--rb-mark)" stroke-width="1.7" stroke-linejoin="round">
+              <path d="m-1 4 5-1 5 21 12-3 2 7-29 7-2-7 11-3z"/><path d="m-4 31 24-6M5 10l3 12" fill="none" stroke-width="1.1"/>
+            </g>
+          </g>
+        </defs>
+        <rect width="440" height="190" fill="#102736"/><rect width="440" height="190" fill="url(#${id}-grid)"/>
+        <g class="rb-fixed" clip-path="url(#${id}-fixed)"><use href="#${id}-terrain"/></g>
+        <g clip-path="url(#${id}-mobile)"><g class="rb-moving" data-bench-moving transform="${movement(offset)}"><use href="#${id}-terrain"/></g></g>
+        <path d="m148 0-18 190m168-190-18 190" fill="none" stroke="#d6eff3" opacity=".32" stroke-dasharray="4 4"/>
+        <g class="rb-register" fill="none" stroke="#defef1" stroke-width="2"><path d="M188 80V63h16m17 0h16v17m7 58v13h14m16 0h15v-15"/></g>
+        ${compact ? '' : `<g class="rb-reticle" fill="none" stroke="#abc7d3" opacity=".75"><path d="M8 23V8h15m394 0h15v15M8 167v15h15m394 0h15v-15"/></g>`}
+      </svg>
+      ${compact ? '' : `<figcaption><span class="rb-keyFixed">${source === 'asha' ? 'AL-2 strip A' : 'AL-2 reference'}</span><span class="rb-keyMoving">${title} · moving</span></figcaption>`}
+    </figure>`;
+  }
+  function sourceChoice(data) {
+    const withBuffer = data.replayTrace;
+    return `<section class="rb-slot" aria-label="Load a reference pair"><p class="rm-label">Breaker Point · replay bench</p>
+      <div class="rb-incoming">${chart('', firstOffset, 'detail')}<div><span>Unverified harbor copy</span><strong>Breaker Point has one lighthouse. This print shows two.</strong></div></div>
+      <h2>Find a matching pass</h2><p>${withBuffer
+        ? 'Inez’s onboard buffer identifies scene 02 as pass 17. Asha’s AL-2 index puts Breaker Point on that same pass.'
+        : 'Asha has pinned the Breaker Point reference to the bench. The second strip needs a pass number so the two charts cover the same visit.'}</p>
+      <div class="sr-actions">${withBuffer ? '<button type="button" class="sr-primary" data-bench="attach-buffer">Attach scene 02 · pass 17</button>' : ''}
+        <button type="button" class="sr-${withBuffer ? 'secondary' : 'primary'}" data-bench="request-asha">Radio Asha for her numbered pair</button></div></section>`;
+  }
+  function render(data) {
+    const bench = data.bench;
+    if (!bench?.source) return sourceChoice(data);
+    const value = onScale(bench.offset);
+    return `<section class="rb-bench" data-bench-station aria-labelledby="rb-bench-title">
+      <div class="rb-heading"><p class="rm-label">Breaker Point · replay bench</p><h2 id="rb-bench-title">Line up the lighthouse</h2><p>${pairLabel(bench.source)}</p></div>
+      ${chart(bench.source, value)}
+      <div class="rb-controls"><label for="rb-shift">Slide the moving strip until the lighthouse and pier coincide.</label>
+        <div class="rb-slider"><button type="button" data-bench="left" aria-label="Nudge strip left">←</button>
+        <input id="rb-shift" data-bench-range type="range" min="-3" max="3" step=".25" value="${value}" aria-valuetext="${positionText(value)}">
+        <button type="button" data-bench="right" aria-label="Nudge strip right">→</button></div>
+        <p class="rb-readout" data-bench-status role="status">${positionText(value)}</p>
+        <button type="button" data-bench="stamp" class="sr-primary">Stamp the comparison</button>
+      </div></section>`;
+  }
+  function result(data) {
+    if (!data.bench?.source) return '';
+    return `<section class="rb-result" aria-label="Stamped chart comparison">
+      ${chart(data.bench.source, 0, 'result')}<div><p class="rm-label">Comparison stamped</p><strong>${pairLabel(data.bench.source)}</strong>
+      <p>The lighthouse and pier coincide across the overlap.</p></div></section>`;
+  }
+  function input(event, data, save) {
+    const control = event.target;
+    if (!control.matches('[data-bench-range]')) return false;
+    const station = control.closest('[data-bench-station]');
+    if (!station || !data.bench?.source || data.progress.seam !== 2) return true;
+    const value = onScale(control.valueAsNumber);
+    const map = station.querySelector('.rb-map');
+    map.dataset.aligned = String(linedUp(value));
+    map.querySelector('[data-bench-moving]').setAttribute('transform', movement(value));
+    const text = positionText(value);
+    control.setAttribute('aria-valuetext', text);
+    const readout = station.querySelector('[data-bench-status]');
+    if (readout.textContent !== text) readout.textContent = text;
+    if (value !== data.bench.offset) {
+      data.bench.offset = value;
+      save();
+    }
+    return true;
+  }
+  function setRange(range, value) {
+    const next = onScale(value);
+    if (range.valueAsNumber === next) return;
+    range.value = String(next);
+    range.dispatchEvent(new Event('input', { bubbles: true }));
+  }
+  function click(action, data, commit) {
+    if (data.progress.seam !== 2) return;
+    const bench = data.bench;
+    if (!bench?.source) {
+      if (action === 'request-asha') return 'reference';
+      if (action === 'attach-buffer' && data.replayTrace) {
+        data.bench = { source: 'buffer', offset: firstOffset };
+        commit();
+      }
+      return;
+    }
+    if (action === 'left' || action === 'right') {
+      const range = document.querySelector('[data-bench-range]');
+      if (range) setRange(range, bench.offset + (action === 'right' ? 1 : -1));
+      return;
+    }
+    if (action !== 'stamp') return;
+    if (!linedUp(bench.offset)) {
+      const status = document.querySelector('[data-bench-status]');
+      if (status) status.textContent = `Two copies are still visible. Move the strip ${bench.offset < 0 ? 'right' : 'left'} and compare again.`;
+      return;
+    }
+    bench.offset = 0;
+    data.progress.seam = 3;
+    if (data.drafts) delete data.drafts.seam;
+    commit();
+  }
+
+  // Dragging the chart operates the same native slider as the keyboard and nudge controls.
+  function startDrag(event) {
+    const svg = event.target.closest('[data-bench-chart]');
+    if (!svg || !event.isPrimary || event.button !== 0) return;
+    const range = svg.closest('[data-bench-station]').querySelector('[data-bench-range]');
+    const start = range.valueAsNumber;
+    const startX = event.clientX;
+    const scale = 440 / svg.getBoundingClientRect().width;
+    svg.setPointerCapture(event.pointerId);
+    function move(pointer) {
+      if (pointer.pointerId !== event.pointerId) return;
+      setRange(range, start + (pointer.clientX - startX) * scale / tickWidth);
+    }
+    function end(pointer) {
+      if (pointer.pointerId !== event.pointerId) return;
+      svg.removeEventListener('pointermove', move);
+      svg.removeEventListener('lostpointercapture', end);
+      svg.removeEventListener('pointercancel', end);
+      svg.removeEventListener('pointerup', end);
+    }
+    svg.addEventListener('pointermove', move);
+    svg.addEventListener('lostpointercapture', end);
+    svg.addEventListener('pointercancel', end);
+    svg.addEventListener('pointerup', end);
+  }
+  if (typeof document !== 'undefined') document.addEventListener('pointerdown', startDrag);
+  window.RadarBench = { render, result, click, input, normalize };
+})();
+
+(() => {
+  'use strict';
+
   const { cases, scheduler, nodes } = window.RadarCases;
   const catalog = { scheduler, ...cases };
   const director = 'Ada Wynn';
   const issueFields = ['name', 'wbs', 'product', 'source', 'quoteId', 'requirement', 'unitName', 'commonWork', 'unitWork', 'note'];
+  const replayNote = 'Onboard buffer record RP-5A matches scene 02 to pass 17, scene 04 to pass 18 and scene 05 to pass 19.';
+  const benchNotes = {
+    buffer: 'RP-5A matches scene 02 to pass 17 on AL-2. On the light table the two lighthouse marks lined up at the chart join.',
+    asha: 'Over the radio, Asha identified AL-2 strips A and B as a pair from pass 17. On the light table the two lighthouse marks lined up at the chart join.'
+  };
+  const spareNotes = {
+    approved: 'Mae Orin’s signed winter roster CW-7 authorizes one sealed spare at the replay lab for storm service. Addendum NIS-12B prices this uninstalled unit.',
+    option: 'Addendum NIS-12B prices one boxed, uninstalled spare for the replay lab. The option is outside this estimate total.',
+    source: 'Mae Orin, the continuity controller, still needs to confirm whether the storm roster requires a spare. The estimate covers the two fitted pier kits.'
+  };
   const money = value => '$' + value.toLocaleString('en-US');
   const esc = text => String(text).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
   const button = (action, value, label, style = 'secondary', disabled = false) =>
     `<button type="button" class="sr-${style}" data-board-action="${action}" data-board-value="${value}"${disabled ? ' disabled' : ''}>${esc(label)}</button>`;
-  const amount = line => line.common + line.quantity * line.rate;
+  const baseAmount = line => line.common + line.quantity * line.rate;
+  const amount = line => baseAmount(line) + (line.spare === 'approved' ? line.sparePrice : 0);
   const sum = lines => lines.reduce((running, line) => running + amount(line), 0);
   const plural = line => line.unitName + (line.quantity === 1 ? '' : 's');
   const latest = board => board.issues.at(-1);
@@ -3533,32 +3900,98 @@ function handleRedPenAction(action,value){
       commonWork: item.commonWork, unitWork: item.unitWork, note: item.signedNote
     };
   }
-  function readLine(input) {
+  function readLine(input, mission) {
     if (!input || !Object.hasOwn(catalog, input.id)) return null;
     const item = catalog[input.id];
     if (input.wbs !== item.target || input.quoteId !== item.quoteId ||
         input.common !== item.common || input.rate !== item.rate || input.quantity !== item.quantity) return null;
-    if (!issueFields.every(key => typeof input[key] === 'string' && input[key].trim() && input[key].length <= 500)) return null;
+    const validText = text => typeof text === 'string' && text.trim() && text.length <= 500;
+    if (!issueFields.every(key => validText(input[key]))) return null;
     const line = snapshot(input.id);
     for (const key of issueFields) line[key] = input[key];
+    if (input.spare !== undefined) {
+      if (input.id !== 'cache' || !['option', 'source', 'approved'].includes(input.spare)) return null;
+      if (input.spare === 'approved' && mission && !mission.continuity) return null;
+      line.spare = input.spare;
+      if (input.spare !== 'source') {
+        if (input.sparePrice !== window.RadarSpare.price) return null;
+        line.sparePrice = input.sparePrice;
+      }
+      if (input.spareNote !== undefined && !validText(input.spareNote)) return null;
+      line.spareNote = input.spareNote ?? spareNotes[input.spare];
+    }
+    if (input.replayTrace !== undefined) {
+      if (input.id !== 'tags' || input.replayTrace !== true || (mission && !mission.replayTrace)) return null;
+      if (input.replayNote !== undefined && !validText(input.replayNote)) return null;
+      line.replayTrace = true;
+      line.replayNote = input.replayNote ?? replayNote;
+    }
+    if (input.benchSource !== undefined || input.benchNote !== undefined) {
+      if (input.id !== 'seam' || !Object.hasOwn(benchNotes, input.benchSource) || !validText(input.benchNote)) return null;
+      if (input.benchSource === 'buffer' && mission && !mission.replayTrace) return null;
+      line.benchSource = input.benchSource;
+      line.benchNote = input.benchNote;
+    }
     return line;
   }
-  function normalize(raw, filedIds) {
+  function mayAdvanceSpare(previous, next) {
+    if (!next || next === previous) return false;
+    return !previous || (next === 'approved' && previous !== 'approved');
+  }
+  function draftLines(board, filedIds, mission = {}) {
+    const earlier = latest(board)?.lines || [];
+    return scope(filedIds).map(id => {
+      const existing = earlier.find(line => line.id === id);
+      const line = existing ? { ...existing } : snapshot(id);
+      if (id === 'tags' && mission.replayTrace && !line.replayTrace) {
+        line.replayTrace = true;
+        line.replayNote = replayNote;
+      }
+      if (id === 'seam' && !existing && Object.hasOwn(benchNotes, mission.bench?.source)) {
+        line.benchSource = mission.bench.source;
+        line.benchNote = benchNotes[line.benchSource];
+      }
+      const choice = mission.spare;
+      if (id === 'cache' && ['option', 'source', 'approved'].includes(choice) && mayAdvanceSpare(line.spare, choice)) {
+        if (choice !== 'approved' || mission.continuity) {
+          line.spare = choice;
+          if (choice !== 'source') line.sparePrice = window.RadarSpare.price;
+          line.spareNote = spareNotes[choice];
+        }
+      }
+      return line;
+    });
+  }
+  function changedLines(earlier, lines) {
+    return lines.filter(line => {
+      const old = earlier.find(item => item.id === line.id);
+      return !old || old.spare !== line.spare || old.replayTrace !== line.replayTrace;
+    });
+  }
+  function hasDraft(board, filedIds, mission) {
+    const previous = latest(board);
+    return !previous || changedLines(previous.lines, draftLines(board, filedIds, mission)).length > 0;
+  }
+  function normalize(raw, filedIds, mission) {
     const board = { issues: [], draftChecks: [] };
     const ids = scope(filedIds);
-    for (const entry of (Array.isArray(raw?.issues) ? raw.issues : []).slice(0, 3)) {
+    // A new filing, replay trace, or supported spare disposition can each create one revision.
+    for (const entry of (Array.isArray(raw?.issues) ? raw.issues : []).slice(0, 6)) {
       if (!entry || entry.number !== board.issues.length + 1 || entry.director !== director ||
           !Array.isArray(entry.lines) || entry.lines.length < 2 || entry.lines.length > 4) break;
-      const lines = entry.lines.map(readLine);
+      const lines = entry.lines.map(line => readLine(line, mission));
       if (lines.some(line => !line || !ids.includes(line.id))) break;
       const included = new Set(lines.map(line => line.id));
       if (!included.has('scheduler') || included.size !== lines.length || entry.total !== sum(lines)) break;
       const earlier = latest(board)?.lines || [];
-      if (lines.length <= earlier.length || !earlier.every(line => included.has(line.id))) break;
-      // Earlier approvals carry their original facts into every later issue.
+      if (!earlier.every(line => included.has(line.id)) || !changedLines(earlier, lines).length) break;
       const consistent = earlier.every(previous => {
         const carried = lines.find(line => line.id === previous.id);
-        return issueFields.every(key => previous[key] === carried[key]);
+        return issueFields.every(key => previous[key] === carried[key])
+          && previous.benchSource === carried.benchSource && previous.benchNote === carried.benchNote
+          && (!previous.replayTrace || (carried.replayTrace && previous.replayNote === carried.replayNote))
+          && ((previous.spare === carried.spare && previous.spareNote === carried.spareNote)
+            || mayAdvanceSpare(previous.spare, carried.spare));
       });
       if (!consistent) break;
       board.issues.push({ number: entry.number, director, lines, total: entry.total });
@@ -3572,109 +4005,148 @@ function handleRedPenAction(action,value){
   function basis(line) {
     return `${money(line.common)} once + ${line.quantity} ${esc(plural(line))} × ${money(line.rate)}`;
   }
+  function evidenceNote(line) {
+    if (line.replayTrace) return `<p class="srb-replay"><b>Replay trace attached.</b> ${esc(line.replayNote)}</p>`;
+    if (line.benchSource) return `<p class="srb-bench" data-bench-source="${line.benchSource}"><b>Light table.</b> ${esc(line.benchNote)}</p>`;
+    if (!line.spare) return '';
+    const heading = { approved: 'Storm spare included', option: 'Separate option', source: 'Open source' }[line.spare];
+    const price = line.sparePrice ? ' · ' + money(line.sparePrice) : '';
+    return `<p class="srb-disposition" data-spare="${line.spare}"><b>${heading}${price}</b> · ${esc(line.spareNote)}</p>`;
+  }
   function issueView(issue) {
     const rows = issue.lines.map(line => `<section class="srb-line" data-board-line="${line.id}">
       <div class="srb-line-head"><h3>${esc(line.name)}</h3><b>${money(amount(line))}</b></div>
       <p class="srb-id"><code>${esc(line.wbs)}</code> ${esc(line.product)}</p>
       <p>${esc(line.requirement)}</p><p class="srb-source">${esc(line.source)} · Quote ${esc(line.quoteId)}</p>
       <p>${esc(line.commonWork)} once. ${esc(line.unitWork)}.</p>
-      <p class="srb-basis">${basis(line)}</p><p class="srb-note">${esc(line.note)}</p>
+      <p class="srb-basis">${basis(line)}</p><p class="srb-note">${esc(line.note)}</p>${evidenceNote(line)}
     </section>`).join('');
     return `<article class="srb-issue" aria-label="Signed issue ${issue.number}">
       <div class="srb-letterhead"><span>Northline Ice Service</span><b>Signed issue ${issue.number}</b></div>
       <h2>Sea-ice radar upgrade estimate</h2>
-      <div class="srb-signed-total"><span>Approved upgrade scope<br><small>FY 2027 dollars</small></span><strong>${money(issue.total)}</strong></div>
+      <div class="srb-signed-total"><span>Upgrades in this signed estimate<br><small>FY 2027 dollars</small></span><strong>${money(issue.total)}</strong></div>
       ${rows}<div class="srb-signature"><strong>${esc(issue.director)}</strong><span>Program director · ${issue.lines.length} filed cases</span></div>
     </article>`;
   }
-  function draftLine(item, checked, carried) {
-    const line = snapshot(item.id);
-    let check;
-    if (carried || checked) {
-      check = `<p class="srb-resolved"><b>${carried ? 'Previously approved' : 'Quote checked'}</b> · ${esc(line.note)}</p>`;
-    } else {
-      check = `<fieldset class="srb-check"><legend>${esc(item.decision)}</legend><div>${
-        item.decisionOptions.map((answer, i) => button('check', item.id + ':' + i, answer)).join('')
-      }</div></fieldset>`;
-    }
+  function draftLine(line, carried) {
     return `<section class="srb-draft-line" data-board-line="${line.id}">
       <div class="srb-line-head"><h3>${esc(line.name)}</h3><b>${money(amount(line))}</b></div>
-      <p class="srb-id"><code>${esc(line.wbs)}</code> ${esc(line.product)}</p>
-      <p>${esc(line.requirement)}</p><p class="srb-source">${esc(line.source)} · Quote ${esc(line.quoteId)}</p>
-      <p>${esc(line.commonWork)} once. ${esc(line.unitWork)}.</p><p class="srb-basis">${basis(line)}</p>${check}
+      ${carried ? '<p class="srb-carried">Carried forward from the signed issue.</p>' : `<p>${esc(line.note)}</p>${evidenceNote(line)}`}
+      <details class="srb-record"><summary>Source and price · ${esc(line.quoteId)}</summary>
+        <p class="srb-id"><code>${esc(line.wbs)}</code> ${esc(line.product)}</p>
+        <p>${esc(line.requirement)}</p><p class="srb-source">${esc(line.source)}</p>
+        <p>${esc(line.commonWork)} once. ${esc(line.unitWork)}.</p><p class="srb-basis">${basis(line)}</p>
+        ${carried ? evidenceNote(line) : ''}
+      </details>
     </section>`;
   }
-  function render(board, filedIds, selectedIssue = 0) {
+  function lead(id, copy, label) {
+    return `<div class="srb-next"><p>${copy}</p><button type="button" class="sr-secondary" data-radar="follow-lead" data-id="${id}">${label}</button></div>`;
+  }
+  function crewLead(id, mission, invitation, callLabel) {
+    const item = catalog[id], level = mission.progress?.[id] || 0;
+    if (!level) return lead(id, invitation, callLabel);
+    const first = item.speaker.split(' ')[0];
+    if (level === 1) return lead(id, `${first} has already answered. You can pick up the interview with the question in your notebook.`, `Continue ${first}’s interview`);
+    if (id === 'seam' && level === 2) return lead(id, 'Asha has left the Breaker Point chart on the glass so you can pick up where you left off.', 'Return to Asha’s light table');
+    if (level === 2) return lead(id, `${item.source} is open on your desk. The worksheet is waiting for your reading of the record.`, `Open ${first}’s worksheet`);
+    const reference = id === 'tags' && mission.replayTrace ? 'RP-5 and the original pass numbers from RP-5A' : item.source;
+    if (mission.owned?.includes(item.target)) return lead(id, `You’ve studied ${nodes[item.target].name}. Use ${reference} to finish ${first}’s filing.`, `Open ${first}’s filing`);
+    return lead(id, `Your verified worksheet opened the path to ${nodes[item.target].name}. ${first}’s study is ready.`, `Open ${first}’s study`);
+  }
+  function afterSignature(issue, mission, preceding) {
+    const ids = issue.lines.map(line => line.id);
+    const cache = issue.lines.find(line => line.id === 'cache');
+    const seam = issue.lines.find(line => line.id === 'seam');
+    let next;
+    if (cache && ['option', 'source'].includes(cache.spare)) {
+      next = mission.continuity
+        ? lead('cache', 'Mae’s signed storm roster is in your notebook. Cal can compare it with the boxed-spare quote.', 'Reopen Cal’s filing')
+        : lead('authority', 'Cal has the kit price. Mae Orin keeps the storm roster. Her copy can answer whether the lab needs a sealed spare.', 'Call Mae about the spare');
+    } else if (cache && !cache.spare) {
+      next = lead('cache', 'Cal has a separate supplier quote for a boxed spare. The pier order is already signed.', 'Ask Cal about the spare');
+    } else if (!ids.includes('seam')) {
+      const traced = issue.lines.some(line => line.id === 'tags' && line.replayTrace);
+      const invitation = traced ? 'Take scene 02 to Asha Reed. Her chart shows two lighthouses at Breaker Point, and your onboard record puts that scene on pass 17.'
+        : 'Asha Reed has found a second lighthouse on the chart of Breaker Point. Kit can see only one from the wheelhouse.';
+      next = crewLead('seam', mission, invitation, 'Call Asha about the lighthouse');
+    } else if (!ids.includes('tags')) {
+      next = crewLead('tags', mission, 'Inez has a stored ice scene that came back without a pass label. She has kept the replay sheet.', 'Call Inez about the missing label');
+    } else if (!ids.includes('cache')) {
+      next = crewLead('cache', mission, 'The replay lab could still open its chart when Cal pulled the shore link. He recorded what happened at both piers.', 'Call Cal about the pier desks');
+    } else {
+      next = '<p class="srb-end">All four upgrade filings are signed. The harbor crew can use this issue to plan its acceptance run.</p>';
+    }
+    let words = '';
+    if (seam?.benchSource && !preceding?.lines.some(line => line.id === 'seam')) {
+      const reference = seam.benchSource === 'buffer' ? 'Scene 02 belongs to pass 17. That gave Asha the right pair.' : 'Asha called in the strip numbers herself.';
+      words = `<p><b>Ada Wynn</b> “${reference} The lighthouse marks lined up on the table. I’ve signed for checks at all four joins.”</p><p><b>Kit Vale</b> “I’ll ask both piers to count the lights at Breaker Point on the 06:00 trial chart. There’s only one out my window. Call me before the 06:10 sailing.”</p>`;
+    } else if (issue.number === 1) {
+      words = '<p><b>Ada Wynn</b> “Kit, the estimate’s signed. Have both desks watch for the 06:00 chart on the trial run.”</p><p><b>Kit Vale</b> “Copy. I’ll ask both piers to call before we cast off at 06:10. The kettle’s whistle counts for neither.”</p>';
+    }
+    const radio = words ? `<div class="srb-air"><p class="sr-kicker">Harbor channel · after signature</p>${words}</div>` : '';
+    return `<aside class="srb-dispatch" aria-label="Harbor follow-up">${radio}${next}</aside>`;
+  }
+  function render(board, filedIds, selectedIssue = 0, mission = {}) {
     const ids = scope(filedIds);
     const prior = latest(board);
-    const approved = prior?.lines.map(line => line.id) || [];
-    const hasDraft = !prior || ids.length > approved.length;
-    const viewing = board.issues.find(issue => issue.number === selectedIssue) || (hasDraft ? null : prior);
+    const lines = draftLines(board, ids, mission);
+    const changes = changedLines(prior?.lines || [], lines);
+    const drafting = !prior || changes.length > 0;
+    const viewing = board.issues.find(issue => issue.number === selectedIssue) || (drafting ? null : prior);
     const controls = board.issues.map(issue => issue.number === viewing?.number
       ? `<span aria-current="page">Issue ${issue.number} · ${money(issue.total)}</span>`
       : button('issue', issue.number, `Issue ${issue.number} · ${money(issue.total)}`));
-    if (prior && hasDraft) controls.unshift(viewing ? button('draft', '', 'Return to current draft') : '<span aria-current="page">Current draft</span>');
+    if (prior && drafting) controls.unshift(viewing ? button('draft', '', 'Return to current draft') : '<span aria-current="page">Current draft</span>');
     const archive = controls.length ? `<nav class="srb-archive" aria-label="Estimate issues">${controls.join('')}</nav>` : '';
     let main;
     if (viewing) {
-      main = issueView(viewing) + button('print', viewing.number, 'Print signed issue');
+      const followUp = viewing === prior && !drafting ? afterSignature(viewing, mission, board.issues.at(-2)) : '';
+      main = followUp + issueView(viewing) + button('print', viewing.number, 'Print signed issue');
     } else if (ids.length < 2) {
       main = '<p>File a second sourced case to bring the upgrade estimate to Ada Wynn for signature.</p>';
     } else {
-      const remaining = ids.filter(id => !approved.includes(id) && !board.draftChecks.includes(id)).length;
-      const rows = ids.map(id => draftLine(catalog[id], board.draftChecks.includes(id), approved.includes(id))).join('');
-      main = `<section class="srb-draft"><p class="srb-director"><b>Ada Wynn · Program director</b><br>“I can sign for the work you’ve traced. Show me how each quote fits what the crew asked for.”</p>
-        <div class="srb-draft-total"><span>Draft issue ${board.issues.length + 1} · ${ids.length} filings</span><strong>${money(sum(ids.map(snapshot)))}</strong><small>FY 2027 dollars</small></div>
-        ${rows}<p class="srb-sign-prompt">${remaining ? remaining + ' quote ' + (remaining === 1 ? 'check remains.' : 'checks remain.') : 'All filed quotes are ready for the director.'}</p>
-        ${button('sign', '', prior ? 'Sign revised estimate' : 'Sign upgrade estimate', 'primary', remaining > 0)}
+      const changedIds = changes.map(line => line.id);
+      const rows = [...changes, ...lines.filter(line => !changedIds.includes(line.id))]
+        .map(line => draftLine(line, !changedIds.includes(line.id))).join('');
+      const basisChange = prior
+        ? `<p class="srb-revision">Issue ${prior.number} approved ${money(prior.total)}. Updated filing${changes.length === 1 ? '' : 's'} · ${changes.map(line => esc(line.name)).join(', ')}.</p>`
+        : '';
+      main = `<section class="srb-draft"><p class="srb-director"><b>Ada Wynn · Program director</b><br>“${prior ? 'Put the changed filing on top. We can carry the other signed work forward.' : 'Tell me what we can book for the harbor trial. I’ll sign for the work your sources support.'}”</p>
+        <div class="srb-draft-total"><span>Draft issue ${board.issues.length + 1} · ${ids.length} filings</span><strong>${money(sum(lines))}</strong><small>FY 2027 dollars</small></div>
+        ${basisChange}${rows}
+        ${button('sign', '', prior ? 'Sign revised estimate' : 'Sign upgrade estimate', 'primary')}
       </section>`;
     }
     return `<section class="srb"><p class="sr-kicker">Northline Ice Service <span>/</span> Director’s desk</p>
       <h1 id="srBoardHeading" tabindex="-1">${viewing ? 'Signed estimate' : 'Estimate review'}</h1>${archive}${main}</section>`;
   }
-  function handle(action, value, board, filedIds, selectedIssue = 0) {
+  function handle(action, value, board, filedIds, selectedIssue = 0, mission = {}) {
     const result = { handled: true, selectedIssue, changed: false, feedback: '' };
     const ids = scope(filedIds);
     const previous = latest(board);
-    const approved = previous?.lines.map(line => line.id) || [];
-    const pending = ids.filter(id => !approved.includes(id));
     if (action === 'issue') {
       if (board.issues.some(issue => issue.number === Number(value))) result.selectedIssue = Number(value);
     } else if (action === 'draft') {
       result.selectedIssue = 0;
     } else if (action === 'print') {
-      const shown = selectedIssue || (pending.length ? 0 : previous?.number);
+      const shown = selectedIssue || (hasDraft(board, ids, mission) ? 0 : previous?.number);
       if (Number(value) === shown && board.issues.some(issue => issue.number === shown)) window.print();
-    } else if (action === 'check' || action === 'sign') {
-      if (ids.length < 2 || selectedIssue || !pending.length) return result;
-      if (action === 'check') {
-        const [id, choice] = String(value).split(':');
-        if (!pending.includes(id) || board.draftChecks.includes(id)) return result;
-        if (String(catalog[id].correctDecision) !== choice) {
-          result.feedback = catalog[id].decisionHint;
-          return result;
-        }
-        board.draftChecks = ids.filter(key => key === id || board.draftChecks.includes(key));
-        result.feedback = catalog[id].name + ' checked.';
-      } else {
-        if (pending.some(id => !board.draftChecks.includes(id))) return result;
-        const lines = ids.map(id => {
-          const earlier = previous?.lines.find(line => line.id === id);
-          return earlier ? { ...earlier } : snapshot(id);
-        });
-        const number = board.issues.length + 1;
-        board.issues.push({ number, director, lines, total: sum(lines) });
-        board.draftChecks = [];
-        result.selectedIssue = number;
-        result.feedback = number === 1 ? 'Ada signed the estimate. You earned 100 Analysis Credits.' : 'Ada signed the revised estimate.';
-      }
+    } else if (action === 'sign') {
+      if (ids.length < 2 || selectedIssue || !hasDraft(board, ids, mission)) return result;
+      const lines = draftLines(board, ids, mission);
+      const number = board.issues.length + 1;
+      board.issues.push({ number, director, lines, total: sum(lines) });
+      board.draftChecks = [];
+      result.selectedIssue = number;
+      result.feedback = number === 1 ? 'Ada signed the estimate. You earned 100 Analysis Credits.' : 'Ada signed the revised estimate.';
       result.changed = true;
     } else {
       result.handled = false;
     }
     return result;
   }
-  window.RadarBoard = { normalize, render, handle, reward: board => board.issues.length ? 100 : 0 };
+  window.RadarBoard = { normalize, render, handle, hasDraft, reward: board => board.issues.length ? 100 : 0 };
 })();
 
 (() => {
@@ -3682,15 +4154,29 @@ function handleRedPenAction(action,value){
 
   const openingNodes = ['1.0', '1.3', '1.3.2', '1.3.2.4'];
   const skills = {
-    latch: { name: 'Signal latch', cost: 3, benefit: 'A wider receiver dial holds each briefing open for four more seconds.' },
-    tabs: { name: 'Notebook tabs', cost: 4, benefit: 'Open a calculation hint beside any crew worksheet or vendor quote.' }
+    latch: { name: 'Signal latch', cost: 3, benefit: 'Keep Mae’s continuity channel open beside Cal’s next call. The larger dial also adds four seconds to each window.' },
+    tabs: { name: 'Notebook tabs', cost: 4, benefit: 'Receive the onboard buffer alongside Inez’s replay call and attach its original pass numbers to RP-5. The tabs also hold worksheet hints.' }
   };
-  const rooms = ['desk', 'case', 'studies', 'skills', 'exhibit'];
+  const rooms = ['desk', 'case', 'studies', 'skills', 'exhibit', 'authority', 'replay', 'reference', 'light-table'];
   const channels = { tags: 3, cache: 4, seam: 5 };
   const status = ['Call waiting', 'Lead caught', 'Record received', 'Worksheet verified', 'Estimate line filed'];
   const cash = amount => '$' + amount.toLocaleString('en-US');
   const records = () => window.RadarCases;
   const entry = id => id === 'scheduler' ? records().scheduler : records().cases[id];
+  const replayFrames = [
+    { id: '01', pass: 17, labeled: true }, { id: '02', pass: 17, labeled: false },
+    { id: '03', pass: 18, labeled: true }, { id: '04', pass: 18, labeled: false },
+    { id: '05', pass: 19, labeled: false }
+  ];
+  const signals = {
+    authority: { channel: 6, name: 'Mae', title: 'Mae Orin', field: 'continuity', caller: 'cache', skill: 'latch',
+      document: 'Winter continuity roster CW-7',
+      note: 'One sealed fleet spare may stay at the replay lab for either pier during storm service. The two installed pier kits keep their own order lines.' },
+    replay: { channel: 7, name: 'Buffer', title: 'Onboard replay buffer', field: 'replayTrace', caller: 'tags', skill: 'tabs',
+      document: 'Onboard buffer record RP-5A',
+      note: 'Inez matched each blank header to its onboard original. Scene 02 belongs to pass 17, scene 04 to pass 18, and scene 05 to pass 19.' },
+    reference: { channel: 5, name: 'Asha', caller: 'seam', document: 'Asha’s numbered AL-2 pair' }
+  };
 
   function pathTo(target) {
     const result = [];
@@ -3698,7 +4184,11 @@ function handleRedPenAction(action,value){
     return result;
   }
   function available(data, id) {
-    return id !== 'seam' || data.progress.tags === 4 || data.progress.cache === 4;
+    return id !== 'seam' || data.owned.includes(entry('tags').target) || data.progress.cache === 4;
+  }
+  function sourceAvailable(data, key) {
+    if (key === 'reference') return data.progress.seam === 2 && !data.bench.source;
+    return key === 'replay' ? data.skills.includes('tabs') : key === 'authority' && data.owned.includes(entry('cache').target);
   }
   function filings(data) {
     return ['scheduler', ...records().ids.filter(id => data.progress[id] === 4)];
@@ -3725,7 +4215,8 @@ function handleRedPenAction(action,value){
   }
   function normalize(raw) {
     const input = raw || {};
-    const data = { progress: {}, owned: [...openingNodes], skills: [], drafts: {}, view: 'desk', selected: '', exhibit: '' };
+    const data = { progress: {}, owned: [...openingNodes], skills: [], drafts: {}, view: 'desk', selected: '', exhibit: '',
+      continuity: input.continuity === true, replayTrace: input.replayTrace === true, spare: '' };
     const catalog = records();
     for (const id of catalog.ids) {
       const level = input.progress?.[id] ?? 0;
@@ -3733,6 +4224,10 @@ function handleRedPenAction(action,value){
       data.progress[id] = level;
       const draft = input.drafts?.[id];
       if (level === 2 && numericDraft(draft?.measure)) data.drafts[id] = { measure: numericDraft(draft.measure) };
+      if (id === 'tags' && level === 2 && Array.isArray(draft?.scenes)) {
+        const scenes = replayFrames.filter(frame => draft.scenes.includes(frame.id)).map(frame => frame.id);
+        data.drafts[id] = { ...data.drafts[id], scenes };
+      }
       if (level === 3 && numericDraft(draft?.quantity)) data.drafts[id] = { quantity: numericDraft(draft.quantity) };
       const target = catalog.cases[id].target;
       if (level === 4 || (level === 3 && Array.isArray(input.owned) && input.owned.includes(target))) {
@@ -3745,12 +4240,19 @@ function handleRedPenAction(action,value){
       data.owned = [...new Set([...purchased, ...data.owned])];
     }
     if (Array.isArray(input.skills)) data.skills = [...new Set(input.skills.filter(id => Object.hasOwn(skills, id)))];
+    if (data.continuity && !data.skills.includes('latch') && !sourceAvailable(data, 'authority')) throw Error('Missing continuity contact.');
+    if (data.replayTrace && !sourceAvailable(data, 'replay')) throw Error('Missing replay buffer contact.');
+    data.bench = RadarBench.normalize(input.bench, data.progress, data.replayTrace);
+    if (['option', 'source', 'approved'].includes(input.spare) && data.progress.cache === 4) data.spare = input.spare;
+    if (data.spare === 'approved' && !data.continuity) throw Error('Missing signed winter continuity roster.');
     if (credits(data) < 0) throw Error('Invalid radar credit balance.');
     data.selected = catalog.ids.includes(input.selected) && available(data, input.selected) ? input.selected : '';
     const exhibit = ['scheduler', ...catalog.ids].includes(input.exhibit) ? input.exhibit : '';
     if (exhibit && data.owned.includes(entry(exhibit).target)) data.exhibit = exhibit;
     if (rooms.includes(input.view)) data.view = input.view;
     if ((data.view === 'case' && !data.selected) || (data.view === 'exhibit' && !data.exhibit)) data.view = 'desk';
+    if (Object.hasOwn(signals, data.view) && !sourceAvailable(data, data.view)) data.view = 'desk';
+    if (data.view === 'light-table' && data.progress.seam < 3) data.view = 'desk';
     return data;
   }
   function button(action, label, id = '', primary = false, disabled = false) {
@@ -3774,20 +4276,26 @@ function handleRedPenAction(action,value){
   function hint(data, words) {
     return data.skills.includes('tabs') ? `<details class="rm-hint"><summary>Notebook hint</summary><p>${words}</p></details>` : '';
   }
-  function receipt(item) {
-    return `<div class="sr-total"><span>${item.name}</span><strong>${cash(item.common + item.quantity * item.rate)}</strong><small>Filed upgrade · FY 2027 dollars</small></div>
+  function receipt(item, data, nextAction) {
+    const total = (item.id === 'cache' && RadarSpare.receipt(data))
+      || `<div class="sr-total"><span>${item.name}</span><strong>${cash(item.common + item.quantity * item.rate)}</strong><small>Filed upgrade · FY 2027 dollars</small></div>`;
+    return `${total}${nextAction}
       <dl class="sr-trace"><div><dt>Required capability</dt><dd>${item.condition}</dd></div>
       <div><dt>Source</dt><dd>${item.source} · ${item.record}</dd></div>
+      ${item.id === 'tags' && data.replayTrace ? `<div><dt>${signals.replay.document}</dt><dd>${signals.replay.note}</dd></div>` : ''}
+      ${item.id === 'seam' && data.bench.source ? `<div><dt>Light table · Breaker Point</dt><dd>${data.bench.source === 'buffer' ? 'RP-5A identified scene 02 as pass 17 for the AL-2 comparison.' : 'Asha sent the AL-2 prints numbered for pass 17 on channel 5.'} The two lighthouse marks coincided when the strips lined up.</dd></div>` : ''}
       <div><dt>Product</dt><dd>${item.target} ${records().nodes[item.target].name}</dd></div>
       <div><dt>Vendor quote ${item.quoteId}</dt><dd>${item.commonWork} · ${cash(item.common)} once. ${item.unitWork} · ${item.quantity} × ${cash(item.rate)}.</dd></div></dl>`;
   }
 
-  function create({ read, save, redraw, balance, review, signedCount = () => 0 }) {
+  function create({ read, save, redraw, balance, review, signedCount = () => 0, hasDraft = () => false }) {
     let receiver = 'idle';
     let clock = null;
     let deadline = 0;
+    let practice = null;
     const host = () => document.getElementById('radarCampaign');
     function close() {
+      practice = null;
       clearInterval(clock);
       clock = null;
       deadline = 0;
@@ -3802,11 +4310,19 @@ function handleRedPenAction(action,value){
       if (view === 'exhibit') data.exhibit = id;
       commit();
     }
+    function goLead(id) {
+      const data = read();
+      if (sourceAvailable(data, id)) { go(id); return true; }
+      if (records().ids.includes(id) && available(data, id)) { go('case', id); return true; }
+      return false;
+    }
     function title() {
       const data = read();
       if (data.view === 'case') return entry(data.selected).speaker;
       if (data.view === 'exhibit') return entry(data.exhibit).shortName || entry(data.exhibit).name;
-      return { desk: 'Mission control', studies: 'Space Systems WBS', skills: 'Analyst skills' }[data.view];
+      return { desk: 'Mission control', studies: 'Space Systems WBS', skills: 'Analyst skills',
+        authority: 'Mae Orin', replay: 'Replay buffer', reference: 'Asha’s chart drawer',
+        'light-table': 'Breaker Point light table' }[data.view];
     }
     function nav(data) {
       const deskName = data.view === 'desk' ? 'Mission control' : 'Mission desk';
@@ -3822,8 +4338,9 @@ function handleRedPenAction(action,value){
       let boardText = 'Noor filed the scheduler. One more sourced upgrade can go to the director for signature.';
       let reviewLabel = 'Review estimate';
       if (count >= 2 && !signed) boardText = `${count} upgrade lines are on file. Take their quotes to the director for the first signature.`;
-      if (signed && count > signed) {
-        boardText = `The last signed estimate covers ${signed} upgrades. Your ${count} filed lines are ready for a revision.`;
+      if (signed && (count > signed || hasDraft())) {
+        boardText = count > signed ? `The last signed estimate covers ${signed} upgrades. Your ${count} filed lines are ready for a revision.`
+          : 'New evidence changes an existing filing. Take the updated scope to the director for a revision.';
         reviewLabel = 'Review revision';
       } else if (signed) {
         boardText = lead
@@ -3833,77 +4350,182 @@ function handleRedPenAction(action,value){
       }
       const cards = records().ids.filter(id => available(data, id)).map(id => {
         const item = entry(id), level = data.progress[id];
-        const action = level === 4 ? 'Open filing' : level ? 'Continue interview' : `Call ${item.speaker.split(' ')[0]}`;
-        return `<article class="rm-card"><div class="rm-cardArt rm-art-${id}" aria-hidden="true"></div>
+        const staffed = data.owned.includes(item.target);
+        const station = { tags: 'Replay bench linked', cache: 'Harbor rack linked', seam: 'Calibration bench linked' }[id];
+        const teaser = { tags: 'The pictures came back from orbit. Some pass labels didn’t.',
+          cache: 'Cal unplugged the pier desks. Who penciled a spare onto his order?',
+          seam: data.replayTrace ? 'Inez has the pass number for Asha’s double lighthouse.' : 'One lighthouse has turned up twice on the same chart.' }[id];
+        const action = level === 4 ? 'Open filing' : staffed ? 'Open work order' : level ? 'Continue interview' : `Call ${item.speaker.split(' ')[0]}`;
+        return `<article class="rm-card${staffed ? ' rm-online' : ''}" data-station="${id}"><div class="rm-cardArt rm-art-${id}">${staffed ? `<span>${station}</span>` : ''}</div>
           <div class="rm-cardBody"><p class="rm-label">Channel ${channels[id]} · ${status[level]}</p><h2>${item.speaker}</h2>
-          <p>${item.role}</p><p class="rm-teaser">${item.shortName}</p>${button('open-case', action, id, level !== 4)}</div></article>`;
+          <p>${item.role}</p><p class="rm-teaser">${staffed ? records().nodes[item.target].name : teaser}</p>
+          ${button('open-case', action, id, level !== 4)}
+          ${id === 'seam' && level === 4 ? button('practice-bench', 'Replay the lighthouse comparison') : ''}
+          ${staffed && id === 'cache' ? button('open-source', data.continuity ? 'Open Mae’s CW-7' : 'Call Mae · CH 6', 'authority') : ''}
+          ${staffed && id === 'tags' && data.progress.seam < 4 ? button('open-case', 'Follow the chart to Asha', 'seam') : ''}</div></article>`;
       }).join('');
       return `<section class="rm-boardLine"><div><p class="rm-label">Estimate desk · ${count} of 4 filed</p><p>${boardText}</p></div>
         ${count >= 2 ? button('review', reviewLabel, '', true) : ''}</section>
         <div class="rm-sectionTitle"><h2>Caller board</h2><span>${airtime(data)} s per contact</span></div>
         <div class="rm-cards">${cards}</div>
-        ${!available(data, 'seam') ? '<p class="sr-hint">File a crew member’s upgrade and they’ll put you in touch with the calibration bench.</p>' : ''}
+        ${!available(data, 'seam') ? '<p class="sr-hint">Inez’s replay bench and Cal’s filed pier records both lead to the calibration team.</p>' : ''}
         <details class="rm-log"><summary>Noor Bell · filed release scheduler · $8,000</summary>
         <p>Kit needs the chart at both desks by 06:00 UTC. Pass 17 arrived at 05:32 and the release log reads 06:12. Quote NIS-04 covers one $6,400 software change and two $800 acceptance checks.</p>
         ${button('exhibit', 'View the ground software exhibit', 'scheduler')}</details>`;
     }
-    function dial(data, item) {
-      const id = item.id, channel = channels[id], time = airtime(data);
-      const active = receiver === 'live' || receiver === 'held';
-      const lead = `Open a ${time}-second window on channel ${channel}. Tap the signal or press ${channel} to catch ${item.speaker.split(' ')[0]}. The first catch earns 8 Analysis Credits.`;
-      if (!active) {
-        return `<p>${lead}</p>${receiver === 'missed' ? '<p class="sr-retry" role="status">The carrier faded. Your caller is ready for another pass.</p>' : ''}
-          <div class="sr-actions">${button('start-call', receiver === 'missed' ? 'Retry contact' : 'Start contact', '', true)}${button('hold-call', 'Use untimed Hold')}</div>`;
+    function activeWindow() { return receiver === 'live' || receiver === 'held'; }
+    function companion(data) {
+      const key = { cache: 'authority', tags: 'replay' }[data.selected];
+      return key && data.skills.includes(signals[key].skill) && !data[signals[key].field] ? key : '';
+    }
+    function dial(data, item, direct = '') {
+      const extra = direct || companion(data);
+      const primary = !direct && data.progress[item.id] === 0;
+      const time = airtime(data);
+      const skillId = !direct && { cache: 'latch', tags: 'tabs' }[item.id];
+      if (!activeWindow()) {
+        const tip = direct ? `Receive ${signals[extra].document} on channel ${signals[extra].channel}.`
+          : `Tap channel ${channels[item.id]} or press ${channels[item.id]} to catch ${item.speaker.split(' ')[0]}. The first catch earns 8 Analysis Credits.`;
+        const extraTip = !direct && extra ? `<p class="rm-linked">Also on this window · ${signals[extra].name} on channel ${signals[extra].channel}. Catch both in either order.</p>` : '';
+        const installLabel = skillId === 'latch' ? 'Add Mae’s signal · latch for 3 AC' : 'Add the buffer signal · tabs for 4 AC';
+        const upgrade = skillId && !data.skills.includes(skillId) ? `<aside class="rm-radioUpgrade">
+          ${button('buy-skill', installLabel, skillId, false, balance() < skills[skillId].cost)}<p><b>${skills[skillId].name}.</b> ${skills[skillId].benefit}</p></aside>` : '';
+        return `<p>${tip}</p>${extraTip}${receiver === 'missed' ? '<p class="sr-retry" role="status">The window closed. The receiver can call back.</p>' : ''}
+          <div class="sr-actions">${button('start-call', `Open ${time}-second contact`, '', true)}${button('hold-call', 'Use untimed Hold')}</div>${upgrade}`;
       }
       const elapsed = receiver === 'live' ? `${Math.max(0, Math.ceil((deadline - performance.now()) / 1000))} s` : 'Hold';
-      return `<p>Receive channel ${channel} for the interview lead.</p><div class="sr-receiver">
-        <div class="sr-receiverTop"><span>Northline receiver · channel ${channel}</span><b data-mission-clock>${elapsed}</b></div>
-        <div class="sr-scope rm-band rm-band-${id}">
+      const mainSignal = primary ? `<button type="button" class="sr-signal${data.skills.includes('latch') ? ' rm-latched' : ''}" data-mission="catch">
+        <span>${channels[item.id]}</span><b>Catch ${item.speaker.split(' ')[0]}</b></button>` : '';
+      const second = extra ? `<button type="button" class="sr-signal rm-aux" data-mission="catch-extra" data-id="${extra}">
+        <span>${signals[extra].channel}</span><b>Catch ${signals[extra].name}</b></button>` : '';
+      return `<div class="sr-receiver"><div class="sr-receiverTop"><span>${primary && extra ? 'Two signals · choose either first' : 'Northline receiver'}</span><b data-mission-clock>${elapsed}</b></div>
+        <div class="sr-scope rm-band rm-band-${item.id}${mainSignal && second ? ' rm-pair' : ''}">
           <svg viewBox="0 0 400 72" preserveAspectRatio="none" aria-hidden="true"><path d="M0 52h34l3-6 2 7 4-4 4 4h28l4-8 3 10 4-4h19l4-15 3 18 4-28 4 29 3-20 5 16h16l4-4 3 7 5-10 5 7h16l4-12 3 14 3-25 4 28 3-43 4 44 3-25 4 20 5-10 3 10h19l3-5 4 8 5-11 3 10 4-6 5 5h24l3-8 5 10 6-5 4 3h50l6-7 6 6h40"/></svg>
-          <button type="button" class="sr-signal${data.skills.includes('latch') ? ' rm-latched' : ''}" data-mission="catch">
-          <span>${channel}</span><b>Catch ${item.speaker.split(' ')[0]}</b></button></div></div>
-        ${receiver === 'live' ? button('hold-call', 'Hold this contact') : '<p class="sr-hint">This contact stays open until you answer.</p>'}`;
+          ${mainSignal}${second}</div></div>
+        ${receiver === 'live' ? button('hold-call', 'Hold this contact') : '<p class="sr-hint">Hold keeps the window open while you read.</p>'}`;
     }
-    function quoteForm(data, item) {
-      const qty = data.drafts[item.id]?.quantity || '';
+    function sourceRoom(data) {
+      const key = data.view, signal = signals[key];
+      if (key === 'reference') return `${speech('Asha Reed', 'Calibration lead', 'Found them. I pencil the pass number on the back of each print. Pick up on five and I’ll feed the pair straight to your light table.')}${dial(data, entry('seam'), key)}`;
+      if (data[signal.field]) return `<section class="rm-document"><p class="rm-label">Received · ${signal.document}</p><p>${signal.note}</p></section>
+        ${button('open-case', key === 'authority' ? 'Return to Cal’s pier order' : 'Return to Inez’s replay bench', signal.caller, true)}`;
+      const introduction = key === 'authority'
+        ? speech('Mae Orin', 'Continuity controller', 'East Pier and West Pier have a kit each. If one breaks in a storm, who owns the spare? Let me pull the signed winter roster.')
+        : speech('Inez Park', 'Payload software lead', 'The ground print lost some labels. The onboard buffer still knows the passes. Keep a tab open and I’ll send both pages together.');
+      return `${introduction}${dial(data, entry(signal.caller), key)}`;
+    }
+    function replayStrip(data) {
+      const selected = data.drafts.tags?.scenes || [];
+      const oldCount = data.drafts.tags?.measure;
+      const frames = replayFrames.map((frame,i) => {
+        const marked = selected.includes(frame.id);
+        return `<button type="button" class="rm-frame" data-mission="mark-scene" data-id="${frame.id}" aria-pressed="${marked}">
+          <span>Scene ${frame.id}</span><svg viewBox="${i * 11} 0 65 28" aria-hidden="true"><path d="M0 6l23 5 8-6 17 8 11-2 10-8 17 4 7 7 14-3 8 1 20-3M0 22l18-3 13 4 9-5 14 3 9-3 9 2 16-5 16 3 8-4 14 5"/></svg>
+          <b>${frame.labeled ? `Pass ${frame.pass}` : 'Label blank'}</b><small class="rm-mark">${marked ? '✓ Marked' : 'Mark for replay'}</small></button>`;
+      }).join('');
+      const trace = data.replayTrace ? `<p class="rm-linked"><b>RP-5A attached</b> · 02 / pass 17 · 04 / pass 18 · 05 / pass 19</p>` : '';
+      return `<form data-mission-form="worksheet" class="rm-replayForm"><fieldset><legend>RP-5 · replay bench</legend>
+        <p>Inez has laid out five strips from the last onboard playback. Mark every scene whose pass label went missing.</p>
+        <div class="rm-strip">${frames}</div></fieldset>${trace}
+        ${oldCount ? `<p class="sr-hint">Your earlier worksheet penciled in ${oldCount} scenes. Mark the strips behind that count.</p>` : ''}
+        <p class="rm-selection" aria-live="polite">${selected.length} of 5 marked</p>${hint(data,'Read the replayed pass header at the bottom of each scene. Leave the intact headers on the bench.')}
+        <p class="rm-feedback" role="status"></p><button type="submit" class="sr-primary">Verify marked scenes</button></form>`;
+    }
+    function workOrder(data, item) {
+      const oldQty = data.drafts[item.id]?.quantity;
       return `<div class="sr-quote"><div class="sr-sourceLabel">Vendor quote ${item.quoteId}<span>FY 2027 dollars</span></div><dl>
         <div><dt>${item.commonWork}</dt><dd>${cash(item.common)} once</dd></div>
-        <div><dt>${item.unitWork}</dt><dd>${cash(item.rate)} each</dd></div></dl></div>
-        <form data-mission-form="quote"><label for="rmQuantity">${item.quoteQuestion}</label>
-        <input id="rmQuantity" type="number" inputmode="numeric" name="quantity" min="0" max="9999" required value="${qty}">
-        ${hint(data, item.quoteHint)}<output class="sr-draft" aria-live="polite" for="rmQuantity">${draftAmount(item, qty)}</output>
-        <p class="rm-feedback" role="status"></p><button type="submit" class="sr-primary">File priced upgrade</button></form>`;
+        <div><dt>${item.unitWork} · ${item.quantity} × ${cash(item.rate)}</dt><dd>${cash(item.quantity * item.rate)}</dd></div></dl></div>
+        <p>${item.id === 'tags' ? 'RP-5 carries scenes 02, 04 and 05 into the work order.' : 'AL-2 carries both joins on both reference charts into the work order.'}
+        ${oldQty && Number(oldQty) !== item.quantity ? `Your previous draft listed ${oldQty}; the verified record supports ${item.quantity}.` : ''}</p>
+        ${button('file-case', `File ${cash(item.common + item.quantity * item.rate)} upgrade`, item.id, true)}`;
     }
-    function draftAmount(item, qty) {
-      if (qty === '') return '';
-      return `${cash(item.common)} + ${qty} × ${cash(item.rate)} = ${cash(item.common + Number(qty) * item.rate)} in FY 2027 dollars.`;
+    function practiceModel(data) {
+      // Replays work on a copy. Older filed cases already have Asha's AL-2 packet.
+      if (!practice) practice = {
+        ...data, selected: 'seam', view: 'case', drafts: {}, progress: { ...data.progress, seam: 2 },
+        bench: { source: data.bench.source || 'asha', offset: -3 }
+      };
+      return practice;
+    }
+    function practiceRoom(data) {
+      const model = practiceModel(data);
+      const finished = model.progress.seam === 3;
+      return `<p class="rm-label">Replay of the verified chart</p>${finished
+        ? `${RadarBench.result(model)}${speech('Asha Reed', 'Calibration lead', 'There he is. One keeper, one lighthouse. I’m filing that under a successful night shift.')}`
+        : RadarBench.render(model)}
+        ${button('open-case','Back to Asha’s case','seam',finished)}`;
+    }
+    function verifiedQuantity(item) {
+      return `<details class="rm-log"><summary>Open verified worksheet</summary><p><b>${item.source}</b></p><p>${item.record}</p>
+        <p>Verified quantity · ${item.measureAnswer} ${item.unit}</p></details>`;
+    }
+    function replayAction(data) {
+      if (data.selected !== 'tags' || !sourceAvailable(data, 'replay')) return '';
+      return button('open-source', data.replayTrace ? 'Read attached RP-5A' : 'Receive Inez’s buffer record · CH 7', 'replay');
     }
     function caseRoom(data) {
-      const id = data.selected, item = entry(id), level = data.progress[id];
+      const id=data.selected, item=entry(id), level=data.progress[id], staffed=data.owned.includes(item.target);
       let body;
-      if (level === 0) body = dial(data, item);
-      if (level === 1) body = `${speech(item.speaker, item.role, item.lead)}${button('ask', item.question, '', true)}`;
-      if (level === 2) body = `${speech(item.speaker, item.role, item.reply)}<div class="rm-document"><p class="rm-label">${item.source}</p><p>${item.record}</p></div>
-        <p>${item.condition}</p><form data-mission-form="worksheet"><label for="rmMeasure">${item.measureQuestion}</label>
-        <div class="rm-measure"><input id="rmMeasure" type="number" inputmode="numeric" name="measure" min="0" max="9999" required value="${data.drafts[id]?.measure || ''}">
-        <span>${item.unit}</span></div>${hint(data, item.measureHint)}<p class="rm-feedback" role="status"></p>
-        <button type="submit" class="sr-primary">Verify worksheet</button></form>`;
-      if (level === 3 && !data.owned.includes(item.target)) {
-        const price = due(data, item);
-        body = `<p><b>Worksheet verified · +8 Analysis Credits.</b> ${item.source} supports a study of ${records().nodes[item.target].name}.</p>
-          ${studyPath(data, item)}<p class="sr-hint">Only the unstudied elements are charged.</p>
-          ${button('buy-path', `Study this path · ${price} AC`, id, true, balance() < price)}`;
-      } else if (level === 3) {
-        body = `<p><b>${item.target} ${records().nodes[item.target].name}</b> is studied. Use ${item.source} to check how many units this quote covers.</p>
-          <details class="rm-log"><summary>Open verified worksheet</summary><p><b>${item.source}</b></p><p>${item.record}</p>
-          <p>Verified quantity · ${item.measureAnswer} ${item.unit}</p></details>
-          ${quoteForm(data, item)}${button('exhibit', 'View study exhibit', id)}`;
+      if (level === 0) {
+        body=dial(data,item);
+        const attached = id === 'tags' ? data.replayTrace && 'RP-5A attached' : id === 'cache' && data.continuity && 'CW-7 received';
+        if (attached) body = `<p class="rm-linked" role="status">${attached}. The caller is still on channel ${channels[id]}.</p>${body}`;
       }
-      if (level === 4) body = `${receipt(item)}${speech(item.speaker, item.role, item.answerLine)}
-        ${id !== 'seam' ? `<p>${item.referral}</p>` : ''}
-        <div class="sr-actions">${button('review', 'Take filings to review', '', true)}${button('desk', 'Return to caller board')}${button('exhibit', 'View study exhibit', id)}</div>`;
+      if (level === 1) {
+        const pending=activeWindow() && companion(data);
+        const supplier=id === 'tags' ? 'Ask whether live images are damaged' : '';
+        const received = id === 'tags' && data.replayTrace ? 'RP-5A attached · The onboard pass numbers will travel with your bench record.'
+          : id === 'cache' && data.continuity ? 'CW-7 received · Mae signed the winter roster. Cal can now price its spare when you open his work order.' : '';
+        body=`${pending ? `<p class="rm-linked">Lead copied. There’s still a second signal from ${signals[pending].name}.</p>${dial(data,item)}` : ''}
+          ${received ? `<p class="rm-linked" role="status">${received}</p>` : ''}
+          ${speech(item.speaker,item.role,item.lead)}<div class="sr-actions">${button('ask',item.question,'',true)}${supplier ? button('ask-live',supplier) : ''}</div>
+          ${supplier ? '<p class="rm-feedback" role="status"></p>' : ''}`;
+      }
+      if (level === 2 && id === 'seam') {
+        body = RadarBench.render(data);
+        const pencil = data.drafts.seam?.measure;
+        if (pencil) body += `<p class="sr-hint">Your earlier AL-2 worksheet has “${pencil}” penciled in beside the join count.</p>`;
+      } else if (level === 2) {
+        const worksheet=id === 'tags' ? replayStrip(data) : `<div class="rm-document"><p class="rm-label">${item.source}</p><p>${item.record}</p></div>
+          <p>${item.condition}</p><form data-mission-form="worksheet"><label for="rmMeasure">${item.measureQuestion}</label>
+          <div class="rm-measure"><input id="rmMeasure" type="number" inputmode="numeric" name="measure" min="0" max="9999" required value="${data.drafts[id]?.measure || ''}">
+          <span>${item.unit}</span></div>${hint(data,item.measureHint)}<p class="rm-feedback" role="status"></p>
+          <button type="submit" class="sr-primary">Verify worksheet</button></form>`;
+        body=`${speech(item.speaker,item.role,item.reply)}${worksheet}${replayAction(data)}`;
+      }
+      if (level === 3 && !staffed) {
+        const price=due(data,item);
+        const unlock={tags:'The payload study links Inez’s replay bench to Asha at calibration.',cache:'The storage study opens Cal’s rack inventory and Mae’s winter continuity channel.',seam:'The sensor study opens Asha’s marked reference chart and its acceptance quote.'};
+        const stamped = id === 'seam' && data.bench.source;
+        const purchase = button('buy-path',`Study this path · ${price} AC`,id,true,balance()<price);
+        body = stamped
+          ? `${RadarBench.result(data)}${speech(item.speaker, item.role, 'One lighthouse. I knew the keeper hadn’t hired a twin. Mark both joins on each of my two charts for the acceptance run.')}
+            <p><b>AL-2 stamped · +8 Analysis Credits.</b> Four checks go on the work order. Study Alignment and Calibration to open the quote.</p>
+            ${purchase}<details class="rm-log"><summary>See itemized study cost</summary>${studyPath(data,item)}</details>`
+          : `<p><b>Worksheet verified · +8 Analysis Credits.</b> ${item.source} supports a study of ${records().nodes[item.target].name}.</p>
+            ${studyPath(data,item)}<p class="sr-hint">${unlock[id]} Owned parents are already covered.</p>${purchase}`;
+      } else if (level === 3) {
+        const invitation = data.replayTrace
+          ? 'Take scene 02 with you. It’s pass 17. Asha has a print from that pass with two lighthouses where the keeper swears there’s one.'
+          : item.referral;
+        const downstream=id==='tags' && data.progress.seam < 3 ? `<div class="rm-benchLink"><p class="rm-label">Replay bench online · handoff to calibration</p>
+          ${speech(item.speaker,item.role,invitation)}${button('open-case',data.progress.seam ? 'Return to Asha' : 'Call Asha about the second lighthouse','seam')}</div>` : '';
+        body=`${verifiedQuantity(item)}${id === 'cache' ? RadarSpare.panel(data) : workOrder(data,item)}${downstream}
+          <div class="sr-actions">${replayAction(data)}${button('exhibit','View study exhibit',id)}</div>`;
+      }
+      if (level === 4) {
+        const previous = signedCount(), revision = previous && (filings(data).length > previous || hasDraft());
+        const stateLabel = previous ? (revision ? 'Ready for revision' : 'Signed issue on file') : 'Ready for signature';
+        const label = previous && !revision ? 'Open signed estimate' : 'Take filings to review';
+        const handoff = `<div class="rm-signHandoff"><p class="rm-label">${stateLabel}</p>${button('review',label,'',true)}</div>`;
+        body = `${receipt(item,data,handoff)}${speech(item.speaker,item.role,item.answerLine)}
+          ${id === 'cache' ? RadarSpare.panel(data) : ''}${id !== 'seam' && data.progress.seam!==4 ? `<p>${item.referral}</p>` : ''}
+          <div class="sr-actions">${replayAction(data)}${button('desk','Return to caller board')}${button('exhibit','View study exhibit',id)}</div>`;
+      }
+      if (id === 'seam' && level >= 3) body += button('practice-bench', 'Replay the lighthouse comparison');
       return `<div class="rm-caseLayout"><section class="rm-investigation"><p class="rm-label">Channel ${channels[id]} · ${item.role} · ${status[level]}</p>${body}</section>
-        <aside class="rm-visual">${imagePanel(id, `${item.speaker} at the Northline ${item.role.toLowerCase()} workstation.`, item.shortName)}</aside></div>`;
+        <aside class="rm-visual">${imagePanel(id,`${item.speaker} at the Northline workstation.`,item.shortName)}</aside></div>`;
     }
     function studyTree(data) {
       const supported = records().ids.filter(id => data.progress[id] >= 3 && !data.owned.includes(entry(id).target));
@@ -3941,11 +4563,12 @@ function handleRedPenAction(action,value){
       return `<div class="rm-exhibit">${imagePanel(id, item.exhibitCaption, levelThree.id + ' · ' + levelThree.name)}
         <section><p class="rm-label">Study exhibit · ${item.target} ${records().nodes[item.target].name}</p><h2>${item.exhibit}</h2>
         <p>${item.exhibitCaption}</p><p class="rm-document"><b>${item.source}</b><br>${item.record}</p>
-        <div class="sr-actions">${id !== 'scheduler' ? button('open-case', 'Return to this case', id, true) : ''}${button('studies', 'Browse studies')}</div></section></div>`;
+        <div class="sr-actions">${id === 'seam' ? button('practice-bench', 'Replay the lighthouse comparison') : ''}${id !== 'scheduler' ? button('open-case', 'Return to this case', id, true) : ''}${button('studies', 'Browse studies')}</div></section></div>`;
     }
     function html() {
       const data = read();
-      const views = { desk, case: caseRoom, studies: studyTree, skills: skillRoom, exhibit: exhibitRoom };
+      const views = { desk, case: caseRoom, studies: studyTree, skills: skillRoom, exhibit: exhibitRoom,
+        authority: sourceRoom, replay: sourceRoom, reference: sourceRoom, 'light-table': practiceRoom };
       return `<div class="rm-shell">${nav(data)}<div class="sr-content rm-content" data-mission-view="${data.view}">${views[data.view](data)}</div></div>`;
     }
     function tick() {
@@ -3956,7 +4579,11 @@ function handleRedPenAction(action,value){
     }
     function tune(held) {
       const data = read();
-      if (data.view !== 'case' || data.progress[data.selected] !== 0) return;
+      const source = signals[data.view];
+      if (source && (!sourceAvailable(data,data.view) || (source.field && data[source.field]))) return;
+      if (!source && (data.view !== 'case' || (data.progress[data.selected] !== 0 && !(activeWindow() && companion(data))))) return;
+      if (receiver === 'live' && performance.now() >= deadline) { tick(); return; }
+      if (!held && activeWindow()) return;
       close();
       receiver = held ? 'held' : 'live';
       if (!held) {
@@ -3964,23 +4591,49 @@ function handleRedPenAction(action,value){
         clock = setInterval(tick, 150);
       }
       redraw();
-      host().querySelector('[data-mission="catch"]')?.focus();
+      host().querySelector('[data-mission="catch"], [data-mission="catch-extra"]')?.focus();
     }
     function hide() {
       if (receiver === 'live') tune(true);
     }
     function click(event) {
+      const benchControl = event.target.closest('button[data-bench]');
+      if (benchControl && !benchControl.disabled) {
+        const data = read();
+        if (data.view === 'light-table') {
+          RadarBench.click(benchControl.dataset.bench, practiceModel(data), redraw);
+        } else if (data.view === 'case' && data.selected === 'seam' && data.progress.seam === 2) {
+          if (RadarBench.click(benchControl.dataset.bench, data, commit) === 'reference') goLead('reference');
+        }
+        return;
+      }
+      const spare = event.target.closest('[data-spare]');
+      if (spare && !spare.disabled) {
+        const data = read();
+        if (data.view === 'case' && data.selected === 'cache' && data.owned.includes(entry('cache').target)) {
+          if (RadarSpare.click(spare.dataset.spare, data, commit) === 'authority') goLead('authority');
+        }
+        return;
+      }
       const control = event.target.closest('[data-mission]');
       if (!control || control.disabled) return;
       const action = control.dataset.mission, id = control.dataset.id;
       const data = read(), selected = data.selected, level = data.progress[selected];
       if (['desk', 'skills', 'studies'].includes(action)) { go(action); return; }
       if (action === 'review') { close(); review(); return; }
+      if (action === 'open-source') { goLead(id); return; }
+      if (action === 'practice-bench' && data.progress.seam >= 3) {
+        practice = null;
+        go('light-table');
+        return;
+      }
       if (action === 'open-case' && records().ids.includes(id) && available(data, id)) { go('case', id); return; }
       if (action === 'exhibit' && ['scheduler', ...records().ids].includes(id) && data.owned.includes(entry(id).target)) {
         go('exhibit', id); return;
       }
-      if (action === 'buy-skill' && data.view === 'skills' && skills[id] && !data.skills.includes(id) && balance() >= skills[id].cost) {
+      const offered = data.view === 'skills' || (data.view === 'case' && level === 0 && !activeWindow() &&
+        ((selected === 'cache' && id === 'latch') || (selected === 'tags' && id === 'tabs')));
+      if (action === 'buy-skill' && offered && Object.hasOwn(skills,id) && !data.skills.includes(id) && balance() >= skills[id].cost) {
         data.skills.push(id); commit(); return;
       }
       if (action === 'buy-path' && records().ids.includes(id) && data.progress[id] === 3) {
@@ -3989,23 +4642,67 @@ function handleRedPenAction(action,value){
         for (const node of pathTo(item.target)) if (!data.owned.includes(node.id)) data.owned.push(node.id);
         go('case', id); return;
       }
-      if (data.view !== 'case') return;
-      if (action === 'start-call') tune(false);
-      if (action === 'hold-call') tune(true);
-      if (action === 'catch' && level === 0 && (receiver === 'held' || receiver === 'live')) {
+      if (action === 'start-call') { tune(false); return; }
+      if (action === 'hold-call') { tune(true); return; }
+      if (action === 'catch' || action === 'catch-extra') {
+        if (!activeWindow()) return;
         if (receiver === 'live' && performance.now() >= deadline) { tick(); return; }
-        close(); data.progress[selected] = 1; commit();
+        if (action === 'catch-extra') {
+          const direct = Object.hasOwn(signals, data.view) && id === data.view && sourceAvailable(data,id);
+          const paired = data.view === 'case' && level <= 1 && id === companion(data);
+          if (!direct && !paired) return;
+          if (id === 'reference') {
+            data.bench.source = 'asha';
+            go('case', 'seam');
+            return;
+          }
+          if (data[signals[id].field]) return;
+          data[signals[id].field] = true;
+          if (direct || level > 0) close();
+        } else {
+          if (data.view !== 'case' || level !== 0) return;
+          data.progress[selected] = 1;
+          if (!companion(data)) close();
+        }
+        commit();
+        if (activeWindow()) host().querySelector('[data-mission="catch"], [data-mission="catch-extra"]')?.focus();
+        return;
+      }
+      if (data.view !== 'case') return;
+      if (action === 'mark-scene' && selected === 'tags' && level === 2 && replayFrames.some(frame=>frame.id === id)) {
+        const draft = data.drafts.tags ||= {};
+        const marked = new Set(draft.scenes);
+        if (marked.has(id)) marked.delete(id); else marked.add(id);
+        draft.scenes = replayFrames.filter(frame=>marked.has(frame.id)).map(frame=>frame.id);
+        control.setAttribute('aria-pressed', String(marked.has(id)));
+        control.querySelector('.rm-mark').textContent = marked.has(id) ? '✓ Marked' : 'Mark for replay';
+        const form = control.closest('form');
+        form.querySelector('.rm-selection').textContent = marked.size + ' of 5 marked';
+        form.querySelector('.rm-feedback').textContent = '';
+        save();
+      } else if (action === 'file-case' && id === selected && id !== 'cache' && level === 3 && data.owned.includes(entry(id).target)) {
+        data.progress[id] = 4;
+        delete data.drafts[id];
+        commit();
+      } else if (action === 'ask-live' && selected === 'tags' && level === 1) {
+        host().querySelector('.rm-feedback').textContent = 'Inez checks the live picture. “Its header is fine. The funny business starts when I play back the recorder.”';
       } else if (action === 'ask' && level === 1) {
+        close();
         data.progress[selected] = 2; commit();
       }
     }
     function input(event) {
+      if (event.target.matches('[data-bench-range]')) {
+        const data = read();
+        if (data.view === 'light-table') RadarBench.input(event, practiceModel(data), () => {});
+        else if (data.view === 'case' && data.selected === 'seam') RadarBench.input(event, data, save);
+        return;
+      }
       const form = event.target.closest('[data-mission-form]');
       const data = read(), name = event.target.name;
-      if (!form || data.view !== 'case' || !['measure', 'quantity'].includes(name)) return;
+      if (!form || data.view !== 'case' || data.progress[data.selected] !== 2 || name !== 'measure') return;
       const value = numericDraft(event.target.value);
       data.drafts[data.selected] = { [name]: value };
-      if (name === 'quantity') form.querySelector('output').textContent = draftAmount(entry(data.selected), value);
       form.querySelector('.rm-feedback').textContent = '';
       save();
     }
@@ -4016,31 +4713,32 @@ function handleRedPenAction(action,value){
       const data = read();
       if (data.view !== 'case') return;
       const id = data.selected, item = entry(id), level = data.progress[id], form = event.target;
-      if (kind === 'worksheet' && level === 2) {
-        if (form.elements.measure.valueAsNumber !== item.measureAnswer) {
-          form.querySelector('.rm-feedback').textContent = item.measureHint;
+      if (kind === 'worksheet' && level === 2 && id !== 'seam') {
+        const marked = data.drafts.tags?.scenes || [];
+        const correct = id === 'tags'
+          ? replayFrames.every(frame => marked.includes(frame.id) === !frame.labeled)
+          : form.elements.measure.valueAsNumber === item.measureAnswer;
+        if (!correct) {
+          form.querySelector('.rm-feedback').textContent = id === 'tags'
+            ? 'Keep the intact pass headers on the bench. Mark each scene whose replay reads “Label blank”.' : item.measureHint;
           return;
         }
         data.progress[id] = 3;
-      } else if (kind === 'quote' && level === 3 && data.owned.includes(item.target)) {
-        if (form.elements.quantity.valueAsNumber !== item.quantity) {
-          form.querySelector('.rm-feedback').textContent = item.quoteHint;
-          return;
-        }
-        data.progress[id] = 4;
       } else return;
       delete data.drafts[id];
       commit();
     }
     function keydown(event) {
       const data = read();
-      if (data.view !== 'case' || data.progress[data.selected] !== 0 || event.repeat || event.altKey || event.ctrlKey || event.metaKey) return;
-      if (event.key === String(channels[data.selected])) {
-        const signal = host().querySelector('[data-mission="catch"]');
-        if (signal) { event.preventDefault(); signal.click(); }
-      }
+      if (!activeWindow() || event.repeat || event.altKey || event.ctrlKey || event.metaKey) return;
+      const extra = data.view === 'case' ? companion(data) : data.view;
+      const primary = data.view === 'case' && event.key === String(channels[data.selected]);
+      const target = primary ? '[data-mission="catch"]'
+        : signals[extra] && event.key === String(signals[extra].channel) ? `[data-mission="catch-extra"][data-id="${extra}"]` : '';
+      const signal = target && host().querySelector(target);
+      if (signal) { event.preventDefault(); signal.click(); }
     }
-    return { html, title, click, input, submit, keydown, close, hide };
+    return { html, title, click, input, submit, keydown, close, hide, goLead };
   }
 
   window.RadarCampaign = { normalize, credits, filings, airtime, create };
@@ -4081,6 +4779,7 @@ function handleRedPenAction(action,value){
     redraw: () => render(true),
     balance: credits,
     signedCount: () => state.board.issues.at(-1)?.lines.length || 0,
+    hasDraft: () => RadarBoard.hasDraft(state.board, RadarCampaign.filings(state.mission), state.mission),
     review: () => openDesk('board')
   });
 
@@ -4092,7 +4791,7 @@ function handleRedPenAction(action,value){
     // The first release stored only its current stage, including its filed $8,000 case.
     if (raw.stage === 'filed' && (raw.mission || raw.post)) {
       restored.mission = RadarCampaign.normalize(raw.mission);
-      restored.board = RadarBoard.normalize(raw.board, RadarCampaign.filings(restored.mission));
+      restored.board = RadarBoard.normalize(raw.board, RadarCampaign.filings(restored.mission), restored.mission);
       restored.post = raw.post === 'board' ? 'board' : 'mission';
     }
     return restored;
@@ -4139,7 +4838,7 @@ function handleRedPenAction(action,value){
     if (state.stage !== 'filed') return;
     if (!state.mission) {
       state.mission = RadarCampaign.normalize();
-      state.board = RadarBoard.normalize(undefined, RadarCampaign.filings(state.mission));
+      state.board = RadarBoard.normalize(undefined, RadarCampaign.filings(state.mission), state.mission);
     }
     mission.close();
     selectedIssue = 0;
@@ -4254,7 +4953,7 @@ function handleRedPenAction(action,value){
     if (state.post === 'board') {
       return '<div class="sr-deskReturn">' + button('mission', '← Return to mission control', 'secondary') + '</div>'
         + '<p class="sr-board-feedback" role="status"></p>'
-        + RadarBoard.render(state.board, RadarCampaign.filings(state.mission), selectedIssue);
+        + RadarBoard.render(state.board, RadarCampaign.filings(state.mission), selectedIssue, state.mission);
     }
     if (state.post === 'mission') {
       return `<div class="sr-workspace"><p class="sr-kicker">Northline Ice Service <span>/</span> Upgrade office</p>
@@ -4266,9 +4965,10 @@ function handleRedPenAction(action,value){
         <div class="sr-sidebar">${art()}${notebook()}</div></div>`;
   }
   function render(focus = false) {
+    const balance = credits();
     root.innerHTML = `<div class="sr-wrap" data-radar-stage="${state.stage}" data-radar-desk="${state.post || 'shift'}">
       <div class="sr-top"><button class="sr-back" type="button" data-radar="assignments">← Assignments</button><span class="sr-series">Space Radar</span>
-        <span class="sr-wallet"><b>${credits()}</b> Analysis Credits</span></div>
+        <span class="sr-wallet"><b>${balance}</b> Analysis ${balance === 1 ? 'Credit' : 'Credits'}</span></div>
       ${deskContent()}
       <details class="sr-saves"><summary>Save and transfer</summary><div class="sr-saveBody">
         <p>Your Space Radar campaign saves on this device.</p><div class="sr-actions">${button('export', 'Export radar save', 'secondary')}
@@ -4328,35 +5028,19 @@ function handleRedPenAction(action,value){
   function saveSummary(saved) {
     if (!saved.post) return titles[saved.stage];
     const signed = saved.board.issues.at(-1);
-    const count = RadarCampaign.filings(saved.mission).length;
-    if (signed && signed.lines.length === count) return 'Signed issue ' + signed.number + ' · ' + money(signed.total);
+    const filed = RadarCampaign.filings(saved.mission);
+    if (signed && !RadarBoard.hasDraft(saved.board, filed, saved.mission)) return 'Signed issue ' + signed.number + ' · ' + money(signed.total);
     if (signed) return 'Revision in progress · issue ' + signed.number + ' signed';
-    return 'Mission control · ' + count + (count === 1 ? ' filed case' : ' filed cases');
+    return 'Mission control · ' + filed.length + (filed.length === 1 ? ' filed case' : ' filed cases');
   }
   function boardClick(control) {
     const {boardAction, boardValue} = control.dataset;
-    const result = RadarBoard.handle(boardAction, boardValue, state.board, RadarCampaign.filings(state.mission), selectedIssue);
+    const result = RadarBoard.handle(boardAction, boardValue, state.board, RadarCampaign.filings(state.mission), selectedIssue, state.mission);
     if (!result.handled || boardAction === 'print') return;
     selectedIssue = result.selectedIssue;
     if (result.changed) persist();
-    if (boardAction === 'check') {
-      if (result.changed) {
-        render();
-        root.querySelector('.srb-check button, .srb-draft [data-board-action="sign"]:enabled')?.focus();
-      } else if (result.feedback) {
-        const check = control.closest('.srb-check');
-        let hint = check.querySelector('[role="status"]');
-        if (!hint) {
-          hint = document.createElement('p');
-          hint.setAttribute('role', 'status');
-          check.append(hint);
-        }
-        hint.textContent = result.feedback;
-      }
-    } else {
-      render(true);
-      root.querySelector('.sr-board-feedback').textContent = result.feedback;
-    }
+    render(true);
+    root.querySelector('.sr-board-feedback').textContent = result.feedback || '';
   }
   root.addEventListener('input', event => {
     if (active && state.post === 'mission') mission.input(event);
@@ -4400,6 +5084,15 @@ function handleRedPenAction(action,value){
       return;
     }
     switch (trigger.dataset.radar) {
+      case 'follow-lead': {
+        const id = trigger.dataset.id;
+        if (state.post !== 'board' || !['authority', 'cache', 'seam', 'tags', 'replay'].includes(id)) break;
+        mission.close();
+        selectedIssue = 0;
+        state.post = 'mission';
+        if (!mission.goLead(id)) openDesk('mission');
+        break;
+      }
       case 'mission': openDesk('mission'); break;
       case 'begin': next('intro', 'harbor'); break;
       case 'catch-harbor': next('harbor', 'cutoff'); break;
@@ -5348,7 +6041,7 @@ function guide(){
   dialogState={type:'guide'};
   modal('Field guide','From “roomy” to an estimate',
     '<h3>When should I study a WBS part?</h3><p>The work breakdown structure (WBS) groups work by what it affects. Mara’s door clue belongs under <b>Fuselage</b>. You can follow that lead as soon as she identifies the loading need.</p>'+
-    '<ol><li>Open the study from the interview or find it under <b>Upgrade trees → Aircraft WBS</b>.</li>'+
+    '<ol><li>Open the study from the interview or find it under <b>Upgrade trees → Parts and Work (WBS)</b>.</li>'+
     '<li>Spend Analysis Credits on the part. The path price includes any branches you still need. You pay for a shared branch once. Short on credits? Pin the study to track what you need at the flight desk.</li>'+
     '<li>In the interview, verify the source and file the finding under the studied part. File two cases for Friday’s pricing review. The quotes at the pricing desk give the amounts in FY 2027 dollars.</li></ol>'+
     '<h3>What else do studies unlock?</h3><p>Choose the branches that interest you. Each paid study adds a radio note to catch and counts toward longer briefings. The hangar shows study progress. Select an illustrated part to visit its WBS entry. The numbers give each part an address. Fuselage is 1.2.2.2, under Aircraft System → Air Vehicle → Air Frame.</p>'+
