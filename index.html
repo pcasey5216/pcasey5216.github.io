@@ -10,8 +10,8 @@
 <meta property="og:description" content="Interactive tools for estimating, modeling uncertainty, and teaching cost analysis.">
 <meta property="og:url" content="https://pcasey5216.github.io/">
 <link rel="canonical" href="https://pcasey5216.github.io/">
-  <script type="module" crossorigin src="/assets/index-gh4GpPfH.js"></script>
-  <link rel="stylesheet" crossorigin href="/assets/index-83V5pd_G.css">
+  <script type="module" crossorigin src="/assets/index-htz97BGR.js"></script>
+  <link rel="stylesheet" crossorigin href="/assets/index-CyJ0VUR3.css">
 </head>
 <body class="practice-index">
 <a class="skip" href="#tools">Skip to Projects</a>
@@ -34,12 +34,12 @@
         <div class="pi-ring-view">
           <div class="pi-scene-shell">
             <div class="pi-scene-guides" aria-hidden="true"><i></i><i></i></div>
-            <canvas id="tablet-canvas" class="pi-tablet-canvas" tabindex="0" aria-label="3D ring of seven project tablets" aria-describedby="ring-instruction" aria-controls="tablet-project-info" aria-keyshortcuts="ArrowLeft ArrowRight Enter Space"></canvas>
+            <canvas id="tablet-canvas" class="pi-tablet-canvas" tabindex="0" aria-label="3D ring of seven project tablets" aria-describedby="ring-instruction" aria-controls="tablet-project-info" aria-keyshortcuts="ArrowLeft ArrowRight Enter Space F Shift+ArrowLeft Shift+ArrowRight Shift+ArrowUp Shift+ArrowDown Shift+Home"></canvas>
             <div id="tablet-fallback" class="pi-tablet-fallback" hidden>
               <p><strong>3D preview unavailable.</strong> Choose a project to view its details.</p>
               <div id="tablet-fallback-list" class="pi-fallback-list"></div>
             </div>
-            <p class="pi-ring-instruction" id="ring-instruction">Drag or swipe to browse.<span class="sr-only"> Use Left and Right to browse with the keyboard. Press Enter or Space to move to project details.</span></p>
+            <p class="pi-ring-instruction" id="ring-instruction">Drag or swipe to browse.<span class="pi-mouse-instruction"> Right-click the front tablet to flip it, or hold and drag to rotate.</span><span class="sr-only"> Use Left and Right to browse, F to flip, Shift and the arrow keys to rotate, and Shift and Home to reset. Press Enter or Space to move to project details.</span></p>
           </div>
           <div class="pi-ring-controls" aria-label="Choose a project">
             <button type="button" id="tablet-prev" aria-controls="tablet-detail">Previous</button>
@@ -53,8 +53,15 @@
               <p class="pi-tool-type" id="tablet-type">Interactive handbook companion</p>
               <h3 id="tablet-name" tabindex="-1">Cost Risk Lab</h3>
               <div class="pi-project-info" id="tablet-project-info">
-                <p id="tablet-description">Explore cost and schedule uncertainty with a fictional project, then see which outcomes meet both the funding cap and deadline.</p>
-                <p class="pi-first-move" id="tablet-first-move" hidden><strong>Try first</strong> <span id="tablet-first-move-text"></span></p>
+                <div id="tablet-summary">
+                  <p id="tablet-description">Explore cost and schedule uncertainty with a fictional project, then see which outcomes meet both the funding cap and deadline.</p>
+                  <p class="pi-first-move" id="tablet-first-move" hidden><strong>Try first</strong> <span id="tablet-first-move-text"></span></p>
+                </div>
+                <div class="pi-tablet-challenge" id="tablet-challenge" hidden>
+                  <p class="pi-challenge-label">Challenge</p>
+                  <h4 id="tablet-challenge-title"></h4>
+                  <p id="tablet-challenge-question"></p>
+                </div>
                 <div class="pi-tool-actions">
                   <a class="pi-open-tool" id="tablet-link" href="https://cost-risk-lab-pilot.pcasey5216.chatgpt.site/">Open Tool</a>
                   <a class="pi-experiment-link" id="tablet-experiment" hidden></a>
@@ -63,15 +70,11 @@
               </div>
             </article>
           </div>
-          <section class="pi-inspect" id="tablet-inspect" aria-labelledby="tablet-inspect-title">
-            <div id="tablet-rotate-pad" class="pi-rotate-pad" role="application" tabindex="0" aria-label="Rotate the selected tablet. Drag in any direction, or use arrow keys. Press Home to reset.">
-              <span aria-hidden="true">XY</span>
-            </div>
-            <div>
-              <h3 id="tablet-inspect-title">Rotate tablet</h3>
-              <button type="button" id="tablet-reset" aria-controls="tablet-canvas">Reset rotation</button>
-            </div>
-          </section>
+          <div class="pi-inspect" id="tablet-inspect">
+            <button type="button" class="pi-challenge-toggle" id="tablet-flip" aria-controls="tablet-project-info">Show challenge</button>
+            <button type="button" id="tablet-reset" aria-controls="tablet-canvas" hidden>Reset view</button>
+            <span class="sr-only" id="tablet-side-status" role="status"></span>
+          </div>
         </div>
       </div>
       <div class="pi-project-tabs" id="tablet-project-tabs" aria-label="All projects"></div>
