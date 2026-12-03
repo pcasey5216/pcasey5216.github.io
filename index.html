@@ -10,8 +10,8 @@
 <meta property="og:description" content="Interactive tools for estimating, modeling uncertainty, and teaching cost analysis.">
 <meta property="og:url" content="https://pcasey5216.github.io/">
 <link rel="canonical" href="https://pcasey5216.github.io/">
-<link rel="stylesheet" href="workbench.css?v=depth">
-<script src="workbench.js?v=depth" defer></script>
+<link rel="stylesheet" href="workbench.css?v=exhibit">
+<script src="workbench.js?v=exhibit" defer></script>
 </head>
 <body>
 <a class="skip" href="#tools">Skip to Projects</a>
@@ -22,15 +22,27 @@
   </div>
 </header>
 <main>
-  <section class="hero" aria-labelledby="page-title">
+  <section class="hero exhibition" aria-labelledby="page-title">
     <div class="wrap hero-inner">
-      <div class="hero-text">
-        <p class="kicker">Cost Estimating &amp; Analysis</p>
-        <h1 id="page-title">Patrick<br class="name-break"> Casey<span>.</span></h1>
-        <p class="lede">I build tools for cost analysts. Use them to test an assumption, compare models, or teach someone how an estimate comes together.</p>
-        <div class="hero-actions"><a class="button light" href="#tools">Browse the Seven Tools</a><a class="text-link" href="#notes">Papers and Talks</a></div>
+      <div class="ex-mast">
+        <div>
+          <p class="kicker">Patrick Casey · Cost Estimating &amp; Analysis</p>
+          <h1 id="page-title">The Cost <em>Workbench.</em></h1>
+        </div>
+        <div class="exhibit-support">
+          <p class="lede">Try the tools I build for cost analysts. Change a deadline, uncover a requirement, or drop a bead and see where it lands.</p>
+          <div class="hero-actions"><a class="button light" href="#tools">All Seven Tools</a><a class="text-link" href="#notes">Papers and Talks</a></div>
+        </div>
       </div>
-      <section class="feature" aria-labelledby="feature-title">
+      <div class="display-case" id="display-case" data-exhibit="risk">
+        <div class="ex-rail" id="ex-selector" aria-label="Choose an experiment" role="group" hidden>
+          <p>Pick an Experiment</p>
+          <button class="ex-pick" data-ex-choice="risk" aria-controls="ex-risk" aria-pressed="true"><span>Cost Risk<small>More Money or Time?</small></span><svg viewBox="0 0 50 33" aria-hidden="true"><path d="M5 4v24h40M9 22l6-4 6 0 7-5 6 1 9-8"/><path d="M27 4v24" stroke-dasharray="2 2"/></svg></button>
+          <button class="ex-pick" data-ex-choice="scope" aria-controls="ex-scope" aria-pressed="false"><span>Scope Creep<small>Find the Missing Work</small></span><svg viewBox="0 0 50 33" aria-hidden="true"><path d="M7 16h12m0 0V7h11m-11 9v10h11m-11-10h11M31 4h12v6H31Zm0 9h12v6H31Zm0 10h12v6H31Z"/></svg></button>
+          <button class="ex-pick" data-ex-choice="beads" aria-controls="ex-beads" aria-pressed="false"><span>Galton Board<small>Drop a Bead</small></span><svg viewBox="0 0 50 33" aria-hidden="true"><path d="M7 4v24h36M12 23h6v5h-6Zm7-7h6v12h-6Zm7-4h6v16h-6Zm7 7h6v9h-6Z"/></svg></button>
+        </div>
+        <div class="ex-stage">
+      <section id="ex-risk" class="feature" aria-labelledby="feature-title">
         <div class="feature-head"><span class="feature-tab">Try a 30-Second Experiment</span><span class="feature-project">Cost Risk Lab</span></div>
         <h2 id="feature-title">Do you ask for more money or more time?</h2>
         <p class="feature-intro">The goal is an 80% chance of meeting <em>both</em> the budget and the deadline. Which change gets you there?</p>
@@ -66,6 +78,44 @@
         </div>
         <div class="feature-foot"><a href="https://cost-risk-lab-pilot.pcasey5216.chatgpt.site/">Open the Full Lab</a><span>Fictional case · Fixed seed</span></div>
       </section>
+      <section id="ex-scope" class="ex-demo" aria-labelledby="scope-ex-title" hidden>
+        <div>
+          <div class="feature-head"><span class="feature-tab">Try a 30-Second Experiment</span></div>
+          <h2 id="scope-ex-title">What did the estimate miss?</h2>
+          <p>The new system is on the list. The site isn’t ready for it. Ask the person who knows the difference.</p>
+          <button type="button" class="ex-action" id="ex-interview">Interview the Site Lead</button>
+          <p class="ex-status" id="ex-scope-status" aria-live="polite">The estimate currently covers equipment and installation.</p>
+          <a href="https://pcasey5216.github.io/Scope-Creep/">Play Scope Creep</a>
+        </div>
+        <div class="ex-art" id="ex-scope-art" aria-hidden="true">
+          <svg viewBox="0 0 450 220">
+            <path class="ex-scope-path" d="M130 110h36V51h44m-44 59h44"/>
+            <rect class="socket" x="13" y="85" width="117" height="50" rx="2"/>
+            <rect class="socket" x="210" y="30" width="190" height="42" rx="2"/>
+            <rect class="socket" x="210" y="89" width="190" height="42" rx="2"/>
+            <text class="ex-scope-label" x="24" y="113">System Estimate</text>
+            <text class="ex-scope-label" x="224" y="55">Equipment</text>
+            <text class="ex-scope-label" x="224" y="114">Installation</text>
+            <g class="ex-scope-dependent"><path class="ex-scope-path" d="M167 111v58h43"/><rect x="210" y="148" width="190" height="42" rx="2" fill="#cee986"/><text x="224" y="174" fill="#202714" font-size="13" font-family="system-ui,sans-serif" font-weight="700">Site Preparation</text></g>
+          </svg>
+        </div>
+      </section>
+      <section id="ex-beads" class="ex-demo" aria-labelledby="bead-ex-title" hidden>
+        <div>
+          <div class="feature-head"><span class="feature-tab">Try a 30-Second Experiment</span></div>
+          <h2 id="bead-ex-title">How do the odds pile up?</h2>
+          <p>Each peg sends a bead left or right with equal odds. One path is a surprise. A pile of paths starts to show a shape.</p>
+          <button type="button" class="ex-action" id="ex-drop">Drop 12 Beads</button>
+          <button type="button" class="ex-action" id="ex-reset">Clear</button>
+          <p class="ex-status" id="ex-bead-status" aria-live="polite">Board empty. Try a batch, then another.</p>
+          <a href="https://pcasey5216.github.io/Galton_Board_Distribution_Lab.html">Open the Distribution Lab</a>
+        </div>
+        <div class="ex-art" aria-hidden="true">
+          <svg id="ex-bead-board" viewBox="0 0 450 260"></svg>
+        </div>
+      </section>
+        </div>
+      </div>
     </div>
   </section>
 
@@ -89,7 +139,7 @@
     </div>
     <noscript>
       <p>Enable JavaScript for the interactive explorer, or open a project directly:</p>
-      <ul class="fallback"><li><a href="https://cost-risk-lab-pilot.pcasey5216.chatgpt.site/">Cost Risk Lab</a></li><li><a href="/Scope-Creep/">Scope Creep</a></li><li><a href="/Cost_Analysis_Simulation_Engine.html">CASE</a></li><li><a href="/CARE_Cost_Analysis_Regression_Engine.html">CARE</a></li><li><a href="/Galton_Board_Distribution_Lab.html">Galton Board Distribution Lab</a></li><li><a href="/KMeans_Clustering_Lab.html">K-Means Clustering Lab</a></li><li><a href="/AI_Bias_Sandbox.html">AI Bias Sandbox</a></li></ul>
+      <ul class="fallback"><li><a href="https://cost-risk-lab-pilot.pcasey5216.chatgpt.site/">Cost Risk Lab</a></li><li><a href="https://pcasey5216.github.io/Scope-Creep/">Scope Creep</a></li><li><a href="/Cost_Analysis_Simulation_Engine.html">CASE</a></li><li><a href="/CARE_Cost_Analysis_Regression_Engine.html">CARE</a></li><li><a href="/Galton_Board_Distribution_Lab.html">Galton Board Distribution Lab</a></li><li><a href="/KMeans_Clustering_Lab.html">K-Means Clustering Lab</a></li><li><a href="/AI_Bias_Sandbox.html">AI Bias Sandbox</a></li></ul>
     </noscript>
     <p class="scope"><span>Use Note</span> Built for learning, demonstrations, and exploration. Use sample or synthetic data and independently verify results before relying on them in an estimate.</p>
   </section>

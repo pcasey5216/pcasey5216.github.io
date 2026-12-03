@@ -309,3 +309,83 @@ if(stage&&toggle){
 }
 
 })();
+
+(() => {
+ const by=id=>document.getElementById(id);
+ const display=by('display-case');if(!display)return;
+ const rail=by('ex-selector'),buttons=[...rail.querySelectorAll('[data-ex-choice]')];
+ const motion=matchMedia('(prefers-reduced-motion: reduce)');
+ const panels=Object.fromEntries(buttons.map(b=>[b.dataset.exChoice,by(b.getAttribute('aria-controls'))]));
+ let current='risk';
+ function choose(next){
+   if(current===next)return;
+   if(current==='beads'){stop();draw()}
+   panels[current].classList.remove('ex-enter');
+   current=next;
+   display.dataset.exhibit=next;
+   for(const button of buttons)button.setAttribute('aria-pressed',String(button.dataset.exChoice===next));
+   for(const [key,panel] of Object.entries(panels))panel.hidden=key!==next;
+   panels[next].classList.add('ex-enter');
+ }
+ for(const b of buttons)b.addEventListener('click',()=>choose(b.dataset.exChoice));
+ const interview=by('ex-interview'),evidence=by('ex-scope-art');
+ interview.addEventListener('click',()=>{
+   const next=evidence.dataset.unlocked!=='true';
+   evidence.dataset.unlocked=String(next);
+   interview.textContent=next?'Reset the Interview':'Interview the Site Lead';
+   by('ex-scope-status').textContent=next?'“We have to reinforce the floor and run power first.” Site preparation is now in scope.':'The estimate currently covers equipment and installation.';
+ });
+ const board=by('ex-bead-board'),drop=by('ex-drop'),reset=by('ex-reset'),label=by('ex-bead-status');
+ const NS='http://www.w3.org/2000/svg',counts=new Array(9).fill(0);
+ let frame=0;
+ function svg(tag,attrs,root=board){
+   const e=document.createElementNS(NS,tag);
+   for(const [k,v] of Object.entries(attrs))e.setAttribute(k,v);
+   root.append(e);return e;
+ }
+ const rowY=i=>23+i*17,x=(row,right)=>225+34*(right-row/2);
+ for(let row=0;row<8;row++)for(let right=0;right<=row;right++)svg('circle',{cx:x(row,right),cy:rowY(row),r:2.9,class:'socket'});
+ const bars=[],numbers=[];
+ for(let i=0;i<9;i++){
+   const cx=x(8,i);
+   svg('path',{d:'M'+(cx-16)+' 165v61h32v-61',class:'bead-lane'});
+   bars.push(svg('rect',{x:cx-11,y:225,width:22,height:0,fill:'#b8a3ec'}));
+   numbers.push(svg('text',{x:cx,y:246,'text-anchor':'middle',class:'bead-count'}));
+ }
+ const air=svg('g',{});
+ function draw(){
+   const max=Math.max(1,...counts),sum=counts.reduce((a,b)=>a+b,0);
+   counts.forEach((n,i)=>{const h=n/max*57;bars[i].setAttribute('y',225-h);bars[i].setAttribute('height',h);numbers[i].textContent=n});
+   label.textContent=sum?sum+' landed. '+counts.slice(3,6).reduce((a,b)=>a+b,0)+' landed in the middle three bins.':'Board empty. Try a batch, then another.';
+ }
+ function stop(){cancelAnimationFrame(frame);frame=0;air.replaceChildren();drop.disabled=false}
+ reset.addEventListener('click',()=>{stop();counts.fill(0);draw()});
+ const jobs=[];
+ drop.addEventListener('click',()=>{
+   const paths=Array.from({length:12},()=>{const rights=[0];for(let i=0;i<8;i++)rights.push(rights[i]+(Math.random()<.5?0:1));return rights});
+   if(motion.matches){for(const path of paths)counts[path[8]]++;draw();return}
+   drop.disabled=true;
+   jobs.splice(0,jobs.length,...paths.map(path=>({path,bead:svg('circle',{cx:225,cy:10,r:5,class:'bead',visibility:'hidden'},air)})));
+   const start=performance.now();
+   function tick(now){
+     for(const [j,job] of jobs.entries()){
+       const t=(now-start-j*46)/615;
+       if(t<0||job.done)continue;
+       job.bead.removeAttribute('visibility');
+       if(t>=1){job.done=true;counts[job.path[8]]++;job.bead.remove();continue}
+       const s=t*9,k=Math.floor(s),f=s-k;
+       const a=k===0?[225,8]:[x(k-1,job.path[k-1]),rowY(k-1)];
+       const b=k===8?[x(8,job.path[8]),168]:[x(k,job.path[k]),rowY(k)];
+       job.bead.setAttribute('cx',a[0]+f*(b[0]-a[0]));
+       job.bead.setAttribute('cy',a[1]+f*(b[1]-a[1])-Math.sin(Math.PI*f)*5);
+     }
+     if(jobs.every(j=>j.done)){stop();draw()}else frame=requestAnimationFrame(tick);
+   }
+   frame=requestAnimationFrame(tick);
+ });
+ motion.addEventListener('change',()=>{
+   if(motion.matches&&frame){for(const j of jobs)if(!j.done)counts[j.path[8]]++;stop();draw()}
+ });
+ rail.hidden=false;
+ draw();
+})();
