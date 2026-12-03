@@ -10,8 +10,8 @@
 <meta property="og:description" content="Interactive tools for estimating, modeling uncertainty, and teaching cost analysis.">
 <meta property="og:url" content="https://pcasey5216.github.io/">
 <link rel="canonical" href="https://pcasey5216.github.io/">
-  <script type="module" crossorigin src="/assets/index-htz97BGR.js"></script>
-  <link rel="stylesheet" crossorigin href="/assets/index-CyJ0VUR3.css">
+  <script type="module" crossorigin src="/assets/index-Dkgpb5NV.js"></script>
+  <link rel="stylesheet" crossorigin href="/assets/index-g6LJ1vzM.css">
 </head>
 <body class="practice-index">
 <a class="skip" href="#tools">Skip to Projects</a>
@@ -154,106 +154,104 @@
     </div>
   </section>
   <details class="wrap pi-demos" id="experiments">
-    <summary>Try a Short Experiment</summary>
-    <div class="probability-room pi-demos-inner">
-      <div class="display-case" id="display-case" data-exhibit="beads">
-        <div class="ex-rail" id="ex-selector" aria-label="Choose an experiment" role="group" hidden>
-          <p>Try a Tool</p>
-          <button type="button" class="ex-pick" data-ex-choice="beads" aria-controls="ex-beads" aria-pressed="true">Galton Board</button>
-          <button type="button" class="ex-pick" data-ex-choice="risk" aria-controls="ex-risk" aria-pressed="false">Cost Risk</button>
-          <button type="button" class="ex-pick" data-ex-choice="scope" aria-controls="ex-scope" aria-pressed="false">Scope Creep</button>
-        </div>
-        <div class="ex-stage">
-      <section id="ex-risk" class="feature" aria-labelledby="feature-title" tabindex="-1" hidden>
-        <div class="feature-head"><span class="feature-tab">Cost and Schedule</span><span class="feature-project">Cost Risk Lab</span></div>
-        <h2 id="feature-title">Would you ask for money or time?</h2>
-        <p class="feature-intro">You need an 80% chance of meeting both the budget and the deadline. Pick one change.</p>
-        <div id="feature-controls" class="feature-controls" role="group" aria-label="Choose a project scenario" hidden>
-          <button type="button" data-trial="0" aria-pressed="true">Starting Case</button>
-          <button type="button" data-trial="1" aria-pressed="false">Add $2M</button>
-          <button type="button" data-trial="2" aria-pressed="false">Add ½ Month</button>
-        </div>
-        <figure class="feature-figure" hidden>
-          <div id="plot-stage" class="plot-stage">
-            <div class="plot-deck" id="plot-deck">
-          <svg viewBox="0 0 510 190" id="feature-plot" aria-hidden="true">
-            <defs><pattern id="graph-paper" width="24" height="19" patternUnits="userSpaceOnUse"><path d="M 24 0 H 0 V 19" fill="none" stroke="#c6d3fa" stroke-width="1"/></pattern></defs>
-            <path fill="url(#graph-paper)" d="M50 12h440v143H50z"/>
-            <rect id="qualifying-area" x="50" y="12" width="295" height="63" rx="0" fill="#b8d3fd" fill-opacity=".55"/>
-            <path d="M50 12V155H490" fill="none" stroke="#778db6" stroke-width="1"/>
-            <g id="feature-points"></g>
-            <path id="cap-lines" d="M345 12V155 M50 75H490" fill="none" stroke="#214bc5" stroke-width="1.5" stroke-dasharray="4 3"/>
-            <g fill="#304978" font-family="system-ui,sans-serif" font-size="12"><text x="49" y="179">Lower Cost</text><text x="489" y="179" text-anchor="end">Higher Cost</text><text x="4" y="21">Sooner</text><text x="6" y="153">Later</text></g>
-          </svg>
-            </div>
+    <summary><span>Try a Short Experiment</span><span class="lab-count">3 mini-tools</span></summary>
+    <div class="lab-console" id="display-case" data-exhibit="beads">
+      <div class="lab-choices" id="ex-selector" aria-label="Choose an experiment" role="group" hidden>
+        <button type="button" data-ex-choice="beads" aria-controls="ex-beads" aria-pressed="true">Galton Board</button>
+        <button type="button" data-ex-choice="risk" aria-controls="ex-risk" aria-pressed="false">Cost Risk Lab</button>
+        <button type="button" data-ex-choice="scope" aria-controls="ex-scope" aria-pressed="false">Scope Creep</button>
+      </div>
+      <section id="ex-beads" class="lab-experiment" aria-labelledby="bead-ex-title" tabindex="-1">
+        <div class="lab-copy">
+          <p class="lab-method">Sampling &amp; distributions</p>
+          <h2 id="bead-ex-title">Watch a distribution form</h2>
+          <p>Each bead takes eight fair left-or-right turns. Drop a few batches and compare where the beads land with what the model predicts.</p>
+          <div class="lab-actions">
+            <button type="button" class="lab-primary" id="ex-drop">Drop 12 beads</button>
+            <button type="button" id="ex-reset" hidden>Clear board</button>
           </div>
-          <figcaption>
-            <span class="plot-key"><i aria-hidden="true"></i> Meets Both</span>
-            <span class="plot-key" id="new-trials-key" hidden><i class="plot-ring" aria-hidden="true"></i> Newly Meets Both</span>
-            <span class="plot-sample">180 sample trials</span>
-            <button id="plot-tilt" class="plot-toggle" type="button" aria-pressed="false" aria-controls="plot-inspect" hidden><svg width="14" height="15" viewBox="0 0 20 20" aria-hidden="true"><path d="m10 1.5 7.5 4.3v8.4L10 18.5l-7.5-4.3V5.8Zm0 8.5 7.5-4.2M2.5 5.8 10 10m0 0v8.5" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linejoin="round"/></svg>Inspect Limits</button>
+          <p class="lab-result" id="ex-bead-status" role="status">No beads dropped yet.</p>
+          <div class="lab-links">
+            <a href="https://pcasey5216.github.io/Galton_Board_Distribution_Lab.html">Open Galton Board Lab</a>
+            <a href="#the-shape-of-risk">The Shape of Risk talk</a>
+          </div>
+        </div>
+        <figure class="lab-visual lab-board">
+          <div class="lab-visual-head"><span>Bead paths &amp; landing bins</span></div>
+          <svg id="ex-bead-board" viewBox="0 0 554 288" aria-hidden="true"></svg>
+          <figcaption class="lab-legend">
+            <span><i class="lab-swatch lab-observed" aria-hidden="true"></i> Observed share</span>
+            <span><i class="lab-swatch lab-expected" aria-hidden="true"></i> Expected share</span>
+            <details class="lab-bin-counts"><summary>Bin counts</summary><p id="ex-bead-counts">No beads dropped yet.</p></details>
           </figcaption>
-          <dl class="plot-inspect" id="plot-inspect" hidden>
-            <div><dt>Vertical Cutoff</dt><dd id="cap-cost-note">$52M budget</dd></div>
-            <div><dt>Horizontal Cutoff</dt><dd id="cap-time-note">14-month deadline</dd></div>
+        </figure>
+      </section>
+      <section id="ex-risk" class="lab-experiment" aria-labelledby="feature-title" tabindex="-1" hidden>
+        <div class="lab-copy">
+          <p class="lab-method">Joint cost &amp; schedule risk</p>
+          <h2 id="feature-title">Would you ask for money or time?</h2>
+          <p>You need an 80% chance of meeting both the budget and the deadline. Pick one change and see which trials clear both limits.</p>
+          <div id="feature-controls" class="lab-actions" role="group" aria-label="Choose a project scenario" hidden>
+            <button type="button" data-trial="0" aria-pressed="true">Starting case</button>
+            <button type="button" data-trial="1" aria-pressed="false">Add $2M</button>
+            <button type="button" data-trial="2" aria-pressed="false">Add ½ month</button>
+          </div>
+          <div class="lab-result lab-risk-result" role="status" aria-atomic="true">
+            <div><strong id="trial-value">76.7%</strong><span id="trial-target">Below 80% target</span></div>
+            <p id="trial-detail"><strong>$52M · 14 months</strong><br>9,209 of 12,000 simulated runs meet both limits.</p>
+          </div>
+          <div class="lab-links"><a href="https://cost-risk-lab-pilot.pcasey5216.chatgpt.site/">Open Cost Risk Lab</a></div>
+        </div>
+        <figure class="lab-visual lab-risk" hidden>
+          <div class="lab-visual-head"><span>Cost vs. schedule</span><span>180 of 12,000 trials shown</span></div>
+          <div class="lab-plot" id="plot-stage">
+            <svg viewBox="-21 0 531 190" id="feature-plot" aria-hidden="true">
+              <defs><pattern id="graph-paper" width="24" height="19" patternUnits="userSpaceOnUse"><path d="M24 0H0V19" fill="none" stroke="#7188be" stroke-opacity=".31"/></pattern></defs>
+              <path fill="url(#graph-paper)" d="M50 12h440v143H50z"/>
+              <rect id="qualifying-area" x="50" y="12" width="295" height="63" fill="#ffb781" fill-opacity=".13"/>
+              <path d="M50 12V155H490" fill="none" stroke="#7790bd"/>
+              <g id="feature-points"></g>
+              <path id="cap-lines" d="M345 12V155 M50 75H490" fill="none" stroke="#ffb781" stroke-width="1.5" stroke-dasharray="4 4"/>
+              <g class="lab-chart-labels"><text x="50" y="181">Lower cost</text><text x="489" y="181" text-anchor="end">Higher cost</text><text x="43" y="24" text-anchor="end">Sooner</text><text x="43" y="153" text-anchor="end">Later</text></g>
+            </svg>
+          </div>
+          <figcaption class="lab-legend">
+            <span><i class="lab-swatch lab-meets" aria-hidden="true"></i> Meets both</span>
+            <span id="new-trials-key" hidden><i class="lab-swatch lab-new" aria-hidden="true"></i> Newly meets both</span>
+            <span><i class="lab-swatch lab-misses" aria-hidden="true"></i> Misses a limit</span>
+            <button id="plot-tilt" type="button" aria-expanded="false" aria-controls="plot-inspect" hidden>Inspect limits</button>
+          </figcaption>
+          <dl class="lab-limits" id="plot-inspect" hidden>
+            <div><dt>Vertical cutoff</dt><dd id="cap-cost-note">$52M budget</dd></div>
+            <div><dt>Horizontal cutoff</dt><dd id="cap-time-note">14-month deadline</dd></div>
           </dl>
         </figure>
-        <div class="feature-readout" aria-live="polite" aria-atomic="true">
-          <div class="feature-number"><strong id="trial-value">76.7%</strong><span id="trial-target">Below 80% Target</span></div>
-          <p id="trial-detail"><strong>$52M · 14 months</strong><br>9,209 of 12,000 simulated runs meet both limits.</p>
-        </div>
-        <div class="feature-foot"><a href="https://cost-risk-lab-pilot.pcasey5216.chatgpt.site/">Open the Full Lab</a><span>Fictional case · Fixed seed</span></div>
       </section>
-      <section id="ex-scope" class="ex-demo" aria-labelledby="scope-ex-title" tabindex="-1" hidden>
-        <div>
-          <div class="feature-head"><span class="feature-tab">Work Breakdown Structure</span></div>
+      <section id="ex-scope" class="lab-experiment" aria-labelledby="scope-ex-title" tabindex="-1" hidden>
+        <div class="lab-copy">
+          <p class="lab-method">Requirements &amp; estimating</p>
           <h2 id="scope-ex-title">What did the estimate miss?</h2>
-          <p>The estimate includes the equipment and its installation. Before you sign off, ask what needs to happen at the site first.</p>
-          <button type="button" class="ex-action" id="ex-interview">Interview the Site Lead</button>
-          <p class="ex-status" id="ex-scope-status" aria-live="polite">The estimate currently covers equipment and installation.</p>
-          <a href="https://pcasey5216.github.io/Scope-Creep/">Play Scope Creep</a>
+          <p>The estimate covers equipment and installation. Interview the site lead to find out what has to happen before installation can start.</p>
+          <div class="lab-actions">
+            <button type="button" class="lab-primary" id="ex-interview" aria-controls="ex-scope-art">Interview the site lead</button>
+            <button type="button" id="ex-scope-reset" hidden>Reset scenario</button>
+          </div>
+          <p class="lab-result" id="ex-scope-status" role="status">The estimate currently covers two work packages.</p>
+          <div class="lab-links"><a href="https://pcasey5216.github.io/Scope-Creep/">Play Scope Creep</a></div>
         </div>
-        <div class="ex-art" id="ex-scope-art" aria-hidden="true">
-          <svg viewBox="0 0 450 220">
-            <path class="ex-scope-path" d="M130 110h36V51h44m-44 59h44"/>
-            <rect class="socket" x="13" y="85" width="117" height="50" rx="2"/>
-            <rect class="socket" x="210" y="30" width="190" height="42" rx="2"/>
-            <rect class="socket" x="210" y="89" width="190" height="42" rx="2"/>
-            <text class="ex-scope-label" x="24" y="113">System Estimate</text>
-            <text class="ex-scope-label" x="224" y="55">Equipment</text>
-            <text class="ex-scope-label" x="224" y="114">Installation</text>
-            <g class="ex-scope-dependent"><path class="ex-scope-path" d="M167 111v58h43"/><rect x="210" y="148" width="190" height="42" rx="2" fill="#cee986"/><text x="224" y="174" fill="#202714" font-size="13" font-family="system-ui,sans-serif" font-weight="700">Site Preparation</text></g>
-          </svg>
+        <div class="lab-visual lab-scope" id="ex-scope-art">
+          <div class="lab-visual-head"><h3>Work breakdown structure</h3></div>
+          <ol class="lab-wbs">
+            <li><span>1.1</span><strong>Equipment</strong><small>In scope</small></li>
+            <li><span>1.2</span><strong>Installation</strong><small>In scope</small></li>
+            <li id="ex-add-package" hidden><span>1.3</span><strong>Site preparation</strong><small>Added</small></li>
+          </ol>
+          <blockquote class="lab-evidence" id="ex-scope-evidence" hidden>
+            <p>“We have to reinforce the floor and run power first.”</p>
+            <cite>Site lead</cite>
+          </blockquote>
         </div>
       </section>
-      <section id="ex-beads" class="ex-demo" aria-labelledby="bead-ex-title" tabindex="-1">
-        <div class="room-copy">
-          <h2 id="bead-ex-title">From Beads to a Risk Brief</h2>
-          <p class="room-intro">Garrethe Edge and I used a Galton board in <a href="#the-shape-of-risk">our ICEAA talk, <cite>The Shape of Risk</cite></a>. One bead takes an unpredictable path. Drop a few batches and a distribution starts to take shape. It’s the same idea when you brief cost risk: show the range of outcomes, not just one result.</p>
-          <div class="room-actions">
-            <button type="button" class="ex-action room-drop" id="ex-drop">Drop 12 Beads</button>
-            <button type="button" class="ex-action room-reset" id="ex-reset" hidden>Clear</button>
-          </div>
-          <p class="ex-status" id="ex-bead-status" aria-live="polite">No beads dropped yet.</p>
-          <ul class="room-key" aria-label="Board legend">
-            <li><i aria-hidden="true"></i><span>Observed share <small>from your drops</small></span></li>
-            <li><i aria-hidden="true"></i><span>Expected share <small>from eight fair turns</small></span></li>
-          </ul>
-        </div>
-        <figure class="ex-art ex-board room-board">
-          <div class="room-machine">
-            <img class="room-casing" src="./assets/probability-cabinet.webp" width="1024" height="1024" alt="" loading="lazy" decoding="async">
-            <svg id="ex-bead-board" viewBox="44 3 348 319" aria-hidden="true"></svg>
-          </div>
-          <figcaption class="room-board-footer">
-            <details><summary>Read Bin Counts</summary><p id="ex-bead-counts">No beads dropped yet.</p></details>
-            <a href="https://pcasey5216.github.io/Galton_Board_Distribution_Lab.html">Open the Full Distribution Lab</a>
-          </figcaption>
-        </figure>
-      </section>
-        </div>
-
-      </div>
     </div>
   </details>
   <section class="wrap about" id="about" aria-labelledby="about-title">
