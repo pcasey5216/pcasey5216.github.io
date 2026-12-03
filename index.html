@@ -10,14 +10,14 @@
 <meta property="og:description" content="Interactive tools for estimating, modeling uncertainty, and teaching cost analysis.">
 <meta property="og:url" content="https://pcasey5216.github.io/">
 <link rel="canonical" href="https://pcasey5216.github.io/">
-<link rel="stylesheet" href="workbench.css">
-<script src="workbench.js" defer></script>
+<link rel="stylesheet" href="workbench.css?v=blueprint">
+<script src="workbench.js?v=blueprint" defer></script>
 </head>
 <body>
 <a class="skip" href="#tools">Skip to Projects</a>
 <header class="top">
   <div class="wrap top-inner">
-    <a class="brand" href="./" aria-label="Patrick Casey, Workbench Home"><span class="brand-mark" aria-hidden="true">PC</span><span>Patrick Casey<small>The Cost Workbench</small></span></a>
+    <a class="brand" href="./" aria-label="Patrick Casey, Workbench Home"><span>Patrick Casey<small>The Cost Workbench</small></span></a>
     <nav aria-label="Primary"><a href="#tools">Projects</a><a href="#notes">Field Notes</a><a href="#about">About</a></nav>
   </div>
 </header>
@@ -25,30 +25,43 @@
   <section class="hero" aria-labelledby="page-title">
     <div class="wrap hero-inner">
       <div class="hero-text">
-        <p class="kicker"><span></span> A Portfolio for Cost Analysts</p>
-        <h1 id="page-title">The Cost<br><em>Workbench</em></h1>
-        <p class="lede">Tools to build an estimate, test what could change it, and explain what the numbers mean.</p>
-        <div class="hero-actions"><a class="button light" href="#tools">Open the Workbench <span aria-hidden="true">↓</span></a><a class="text-link" href="#notes">Read the Field Notes</a></div>
+        <p class="kicker">Cost Estimating &amp; Analysis</p>
+        <h1 id="page-title">Patrick<br class="name-break"> Casey<span>.</span></h1>
+        <p class="lede">I build tools for cost analysts. Use them to test an assumption, compare models, or teach someone how an estimate comes together.</p>
+        <div class="hero-actions"><a class="button light" href="#tools">Browse the Seven Tools</a><a class="text-link" href="#notes">Papers and Talks</a></div>
       </div>
-      <figure class="hero-art" aria-label="Illustrative comparison of two cost-risk curves and a decision cutoff">
-        <div class="hero-art-head"><span>Exhibit 01</span><span>Cost Risk / Illustration</span></div>
-        <svg viewBox="0 0 520 276" role="img" aria-label="Two cumulative probability curves reach different levels of confidence at the same budget">
-          <defs><pattern id="hero-grid" width="35" height="30" patternUnits="userSpaceOnUse"><path d="M 35 0 L 0 0 0 30" fill="none" stroke="#badccb" stroke-opacity=".18"/></pattern><linearGradient id="hero-fill" x2="0%" y2="100%"><stop stop-color="#61c2ae" stop-opacity=".28"/><stop offset="1" stop-color="#61c2ae" stop-opacity=".01"/></linearGradient></defs>
-          <path d="M48 25H486V220H48Z" fill="url(#hero-grid)"/>
-          <path d="M48 219C105 219 153 219 188 200S243 128 272 100 337 59 365 51 443 42 486 42V220H48Z" fill="url(#hero-fill)"/>
-          <path d="M48 25V220H486" fill="none" stroke="#a9c8cb" stroke-opacity=".5"/>
-          <path d="M48 219C105 219 153 219 188 200S243 128 272 100 337 59 365 51 443 42 486 42" fill="none" stroke="#8ce0bd" stroke-width="3"/>
-          <path d="M48 219C136 219 175 222 219 214S285 178 315 147 367 91 400 73 452 50 486 48" fill="none" stroke="#e8bd77" stroke-width="2.6"/>
-          <path d="M322 26V220 M48 68H322 M48 140H322" fill="none" stroke="#ccdeeb" stroke-opacity=".6" stroke-dasharray="4 5"/>
-          <circle cx="322" cy="68" r="5.5" fill="#8ce0bd"/><circle cx="322" cy="140" r="5.5" fill="#e8bd77"/>
-          <g fill="#a6bdc8" font-family="system-ui,sans-serif" font-size="13"><text x="46" y="247">Estimated Cost</text><text x="13" y="73">A</text><text x="13" y="145">B</text><text x="287" y="247">Budget Cutoff</text></g>
-        </svg>
-        <figcaption><span class="art-index" aria-hidden="true">01</span><span><strong>Same Budget, Different Confidence</strong><small>Why assumptions matter as much as the estimate.</small></span></figcaption>
-      </figure>
+      <section class="feature" aria-labelledby="feature-title">
+        <div class="feature-head"><span class="feature-tab">Try a 30-Second Experiment</span><span class="feature-project">Cost Risk Lab</span></div>
+        <h2 id="feature-title">Do you ask for more money or more time?</h2>
+        <p class="feature-intro">The goal is an 80% chance of meeting <em>both</em> the budget and the deadline. Which change gets you there?</p>
+        <div id="feature-controls" class="feature-controls" role="group" aria-label="Choose a project scenario" hidden>
+          <button type="button" data-trial="0" aria-pressed="true">Starting Case</button>
+          <button type="button" data-trial="1" aria-pressed="false">Add $2M</button>
+          <button type="button" data-trial="2" aria-pressed="false">Add ½ Month</button>
+        </div>
+        <figure class="feature-figure" hidden>
+          <svg viewBox="0 0 510 190" id="feature-plot" aria-hidden="true">
+            <defs><pattern id="graph-paper" width="24" height="19" patternUnits="userSpaceOnUse"><path d="M 24 0 H 0 V 19" fill="none" stroke="#c6d3fa" stroke-width="1"/></pattern></defs>
+            <path fill="url(#graph-paper)" d="M50 12h440v143H50z"/>
+            <rect id="qualifying-area" x="50" y="12" width="295" height="63" rx="0" fill="#b8d3fd" fill-opacity=".55"/>
+            <path d="M50 12V155H490" fill="none" stroke="#778db6" stroke-width="1"/>
+            <g id="feature-points"></g>
+            <path id="cap-lines" d="M345 12V155 M50 75H490" fill="none" stroke="#214bc5" stroke-width="1.5" stroke-dasharray="4 3"/>
+            <g fill="#304978" font-family="system-ui,sans-serif" font-size="12"><text x="49" y="179">Lower Cost</text><text x="489" y="179" text-anchor="end">Higher Cost</text><text x="4" y="21">Sooner</text><text x="6" y="153">Later</text></g>
+          </svg>
+          <figcaption><i aria-hidden="true"></i> Meets Both Limits <span>Dots show 181 sample trials.</span></figcaption>
+        </figure>
+        <div class="feature-readout" aria-live="polite" aria-atomic="true">
+          <div class="feature-number"><strong id="trial-value">76.7%</strong><span id="trial-target">Below 80% Target</span></div>
+          <p id="trial-detail"><strong>$52M · 14 months</strong><br>9,209 of 12,000 simulated runs meet both limits.</p>
+        </div>
+        <div class="feature-foot"><a href="https://cost-risk-lab-pilot.pcasey5216.chatgpt.site/">Open the Full Lab</a><span>Fictional case · Fixed seed</span></div>
+      </section>
     </div>
   </section>
+
   <section id="tools" class="wrap explore" aria-labelledby="tools-title">
-    <div class="section-head"><div><p class="eyebrow"><span>01</span> / Projects</p><h2 id="tools-title">Project Explorer</h2></div><p>Start with the work you want to do. Each project includes a quick exercise so you know what to try first.</p></div>
+    <div class="section-head"><div><p class="eyebrow">Open a tool</p><h2 id="tools-title">Project Explorer</h2></div><p>Filter by the task you have in mind, or search by tool or method.</p></div>
     <div class="explorer" hidden id="explorer">
       <div class="intent-bar" aria-label="Filter projects">
         <span class="intent-label">I Want To</span>
@@ -58,7 +71,7 @@
       <div class="workbench" id="workbench">
         <aside class="index" aria-label="Project index">
           <div class="index-head"><span>Project Index</span><span id="project-count" aria-live="polite"></span></div>
-          <p class="sr-only" id="key-help">Use Up and Down to move through projects. Press Enter to select, then Tab to view the project.</p>
+          <p class="sr-only" id="key-help">Use Up and Down to move through projects. Press Enter to show the selected project’s details.</p>
           <div class="index-items" id="index-items" aria-describedby="key-help"></div>
         </aside>
         <section id="dossier" class="dossier" aria-label="Selected project details" tabindex="-1"></section>
@@ -71,9 +84,15 @@
     </noscript>
     <p class="scope"><span>Use Note</span> Built for learning, demonstrations, and exploration. Use sample or synthetic data and independently verify results before relying on them in an estimate.</p>
   </section>
+
+  <section class="wrap bench-note" aria-labelledby="bench-note-title">
+    <div><p class="eyebrow">From My Build Notes</p><h2 id="bench-note-title">Why Interviews Unlock the Estimate</h2></div>
+    <div><p>In the first version of Scope Creep, you unlocked the work breakdown structure in order. That felt like buying upgrades. I changed it so interviews reveal the evidence you need to open the next piece of work. Now the player has to figure out why a cost belongs in the estimate.</p><a class="inline-link" href="#project-scope-creep">See Scope Creep in the Explorer</a></div>
+  </section>
+
   <section id="notes" class="notes" aria-labelledby="notes-title">
     <div class="wrap">
-      <div class="section-head"><div><p class="eyebrow"><span>02</span> / Publications</p><h2 id="notes-title">Field Notes</h2></div><p>Conference work that puts the tools in context.</p></div>
+      <div class="section-head"><div><p class="eyebrow">Publications</p><h2 id="notes-title">Field Notes</h2></div><p>Conference work that puts the tools in context.</p></div>
       <div class="notes-list">
         <article><div class="note-meta">ICEAA 2026 <span>Paper</span></div><div><h3>Counting the Cost of Bias</h3><p>How hidden assumptions and review choices shape AI-assisted cost analysis. Best Paper, AI &amp; IT Category.</p></div><a href="https://www.iceaaonline.com/wp-content/uploads/2026/06/AI01-paper-Casey-Counting-The-Cost-Of-Bias.pdf">Read Paper <span aria-hidden="true">↗</span></a></article>
         <article><div class="note-meta">ICEAA 2026 <span>Talk</span></div><div><h3>The Shape of Risk</h3><p>Garrethe Edge and Patrick Casey use a Galton board to explain Monte Carlo results and make S-curves easier to brief.</p></div><a href="https://www.iceaaonline.com/nfk26sessions/#:~:text=The%20Shape%20of%20Risk">View Session <span aria-hidden="true">↗</span></a></article>
@@ -81,7 +100,7 @@
     </div>
   </section>
   <section class="wrap about" id="about" aria-labelledby="about-title">
-    <div><p class="eyebrow"><span>03</span> / About</p><h2 id="about-title">Patrick Casey</h2></div>
+    <div><p class="eyebrow">About</p><h2 id="about-title">Patrick Casey</h2></div>
     <div><p>I’m a cost analyst. I build browser-based tools to make estimating methods easier to try, teach, and challenge. Some of these projects were built with AI assistance; the methods and outputs still need an analyst’s judgment.</p><p class="about-note">This is a personal portfolio, not an official employer or government resource.</p><a class="inline-link" href="https://github.com/pcasey5216">Browse My Public GitHub <span aria-hidden="true">↗</span></a></div>
   </section>
 </main>
