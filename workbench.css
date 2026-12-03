@@ -38,3 +38,18 @@ h1{font-size:clamp(3.9rem,8vw,7.4rem);line-height:.86;letter-spacing:-.08em;marg
 @media(max-width:690px){.hero-inner,.bench-note{grid-template-columns:1fr}.name-break{display:none}h1{font-size:clamp(3.12rem,12.5vw,5rem);line-height:.94;margin:.22em 0}.hero-inner{gap:25px;padding-block:24px 30px}.hero::before{inset:30% 0 0 10%}.feature{margin-right:5px}.feature-controls button{min-height:44px}.feature-figure svg{max-height:none}.feature-tab{font-size:.67rem}.bench-note{gap:11px}}
 @media(max-width:370px){.feature{padding:11px}.feature-controls button{padding-inline:6px;font-size:.78rem}.feature-head{align-items:flex-start}.feature-number{padding-right:8px;min-width:87px}}
 @media print{.feature-controls,.feature-foot{display:none}.hero::before{display:none}}
+
+/* Publications: a compact reference shelf, with credit and source links. */
+.notes-list article{grid-template-columns:minmax(130px,.27fr) minmax(0,1fr) minmax(130px,.28fr);align-items:start;gap:10px clamp(15px,3vw,34px);padding:21px 0;scroll-margin-top:15px}
+.note-meta time{font:400 1.9rem/1 var(--serif);color:#18397b;letter-spacing:-.04em}
+.note-meta span{margin:6px 0 0;line-height:1.4;max-width:12rem}
+.notes-list p.pub-authors{color:#2c405d;font-size:.91rem;font-weight:700;margin-bottom:5px}
+.notes-list p.pub-related{font-size:.88rem;margin-top:5px}
+.notes-list p.pub-award{display:inline-block;margin-top:8px;padding:4px 8px;background:#dfe8fd;border:1px solid #aebfe7;color:#1c408c;border-radius:3px;font:700 .76rem/1.45 var(--s)}
+.pub-links{display:flex;align-items:flex-start;justify-content:flex-end;flex-wrap:wrap;gap:6px 10px}
+.notes-list .pub-links a{font-size:.86rem;white-space:normal;background:#fbfcff;color:#164197;border:1px solid #adbeda;border-radius:3px;padding:5px 8px;text-decoration:none}
+.notes-list .pub-links a:hover{background:#dde8ff;text-decoration:underline}
+.iceaa-role{margin:9px 0;color:#314d7b}
+@media(max-width:790px){.notes-list article{grid-template-columns:minmax(100px,.26fr) minmax(0,1fr)}.pub-links{grid-column:2;justify-content:flex-start}}
+@media(max-width:530px){.notes-list article{grid-template-columns:1fr;padding:17px 0;gap:6px}.pub-links{grid-column:1}.note-meta time{font-size:1.36rem}.note-meta span{display:inline;margin-left:.45em}.notes-list .pub-links a{min-height:40px;display:inline-flex;align-items:center}}
+
