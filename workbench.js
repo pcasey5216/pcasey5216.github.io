@@ -229,7 +229,7 @@ function paint(i) {
     const start=performance.now(),fromCost=shownCost,fromTime=shownTime;
     const cornerCost=Math.min(fromCost,cost),cornerTime=Math.min(fromTime,time);
     const twoSteps=(fromCost>cornerCost||fromTime>cornerTime)&&(cost>cornerCost||time>cornerTime);
-    const duration=twoSteps?485:420;
+    const duration=twoSteps?1150:875;
     const step=now=>{
       const t=Math.min(1,(now-start)/duration);
       if(t===1){draw(cost,time);frame=0;return}
@@ -250,10 +250,12 @@ function paint(i) {
   value.textContent=(hit/120).toFixed(1)+'%';
   target.textContent=hit>=9600?'Meets 80% Target':'Below 80% Target';
   target.dataset.met=String(hit>=9600);
+  document.getElementById('cap-cost-note').textContent='$'+cost+'M budget';
+  document.getElementById('cap-time-note').textContent=time+'-month deadline';
   const limits=document.createElement('strong');
   limits.textContent='$'+cost+'M · '+time+' months';
   const delta=hit-cases[0].hit;
-  const lesson=['Start here before you change either limit.','Extra funding still leaves too many late runs.','More time clears the target at the original budget.'];
+  const lesson=['','More money alone misses the target.','More time reaches the target without raising the budget.'];
   detail.replaceChildren(limits,document.createElement('br'),hit.toLocaleString('en-US')+' of 12,000 meet both limits. ');
   if(delta){
     const change=document.createElement('strong');change.className='case-gain';
@@ -299,6 +301,7 @@ if(stage&&toggle){
     const next=toggle.getAttribute('aria-pressed')!=='true';
     toggle.setAttribute('aria-pressed',String(next));
     stage.classList.toggle('plot-angled',next);
+    document.getElementById('plot-inspect').hidden=!next;
   });
   stage.addEventListener('animationend',e=>{
     if(e.animationName==='deck-arrival')stage.classList.remove('plot-intro');
@@ -319,7 +322,7 @@ if(stage&&toggle){
  let current='risk';
  function choose(next){
    if(current===next)return;
-   if(current==='beads'){stop();draw()}
+   if(current==='beads'&&frame){finishBatch();}
    panels[current].classList.remove('ex-enter');
    current=next;
    display.dataset.exhibit=next;
@@ -345,37 +348,68 @@ if(stage&&toggle){
  }
  const rowY=i=>23+i*17,x=(row,right)=>225+34*(right-row/2);
  for(let row=0;row<8;row++)for(let right=0;right<=row;right++)svg('circle',{cx:x(row,right),cy:rowY(row),r:2.9,class:'socket'});
- const bars=[],numbers=[];
- for(let i=0;i<9;i++){
-   const cx=x(8,i);
-   svg('path',{d:'M'+(cx-16)+' 165v61h32v-61',class:'bead-lane'});
-   bars.push(svg('rect',{x:cx-11,y:225,width:22,height:0,fill:'#b8a3ec'}));
-   numbers.push(svg('text',{x:cx,y:246,'text-anchor':'middle',class:'bead-count'}));
+ const bins=[],expected=[1,8,28,56,70,56,28,8,1],baseline=276,scale=120,countsText=by('ex-bead-counts');
+ for(const value of [0,25,50,75,100]){
+   const y=baseline-scale*value/100;
+   svg('path',{d:'M70 '+y+'H372',class:'bead-grid'});
+   svg('text',{x:66,y:y+4,'text-anchor':'end',class:'bead-tick'}).textContent=value+'%';
  }
+ for(let i=0;i<9;i++){
+   const cx=x(8,i),left=cx-10,right=cx+10,dx=7,dz=5;
+   const g=svg('g',{'class':'bead-bin'},board);
+   svg('path',{d:'M'+left+' '+baseline+'h20l7 -5h-20z',class:'bead-floor'},g);
+   const front=svg('path',{class:'bead-front'},g),side=svg('path',{class:'bead-side'},g),top=svg('path',{class:'bead-top'},g);
+   const ey=baseline-scale*expected[i]/256;
+   svg('path',{d:'M'+(left-3)+' '+ey+'h26',class:'bead-expected'},g);
+   const n=svg('text',{x:cx,y:294,'text-anchor':'middle',class:'bead-count'},g);
+   const axis=svg('text',{x:cx,y:311,'text-anchor':'middle',class:'bead-axis'},g);axis.textContent=i;
+   bins.push({n,front,side,top,left,right,dx,dz});
+ }
+ const axisLabel=svg('text',{x:25,y:311,class:'bead-axis'});axisLabel.textContent='Rights';
  const air=svg('g',{});
  function draw(){
-   const max=Math.max(1,...counts),sum=counts.reduce((a,b)=>a+b,0);
-   counts.forEach((n,i)=>{const h=n/max*57;bars[i].setAttribute('y',225-h);bars[i].setAttribute('height',h);numbers[i].textContent=n});
-   label.textContent=sum?sum+' landed. '+counts.slice(3,6).reduce((a,b)=>a+b,0)+' landed in the middle three bins.':'Board empty. Try a batch, then another.';
+   const sum=counts.reduce((a,b)=>a+b,0);
+   counts.forEach((n,i)=>{
+     const {left:l,right:r,dx,dz,front,side,top,n:num}=bins[i],h=sum?n/sum*scale:0,y=baseline-h;
+     front.setAttribute('d',n?'M'+l+' '+baseline+'H'+r+'V'+y+'H'+l+'Z':'');
+     side.setAttribute('d',n?'M'+r+' '+baseline+'l'+dx+' -'+dz+'V'+(y-dz)+'L'+r+' '+y+'Z':'');
+     top.setAttribute('d',n?'M'+l+' '+y+'H'+r+'l'+dx+' -'+dz+'H'+(l+dx)+'Z':'');
+     num.textContent=n;
+   });
+   const mid=counts.slice(3,6).reduce((a,b)=>a+b,0);
+   label.textContent=sum?mid+' of '+sum+' ('+Math.round(100*mid/sum)+'%) landed in the middle three bins. Fair-peg model: 71%.':'No beads dropped yet.';
+   countsText.textContent=sum?counts.map((n,i)=>i+(i===1?' right turn: ':' right turns: ')+n).join(' · '):'No beads dropped yet.';
  }
- function stop(){cancelAnimationFrame(frame);frame=0;air.replaceChildren();drop.disabled=false}
+ function stop(){
+   cancelAnimationFrame(frame);frame=0;air.replaceChildren();drop.removeAttribute('aria-disabled');
+ }
+ function finishBatch(){
+   for(const j of jobs)if(!j.done)counts[j.path[8]]++;
+   stop();draw();
+ }
  reset.addEventListener('click',()=>{stop();counts.fill(0);draw()});
  const jobs=[];
  drop.addEventListener('click',()=>{
+   if(frame)return;
+   if(innerWidth<=635){
+     const view=board.getBoundingClientRect();
+     if(view.bottom>innerHeight-16)board.scrollIntoView({block:'nearest',behavior:'instant'});
+   }
    const paths=Array.from({length:12},()=>{const rights=[0];for(let i=0;i<8;i++)rights.push(rights[i]+(Math.random()<.5?0:1));return rights});
    if(motion.matches){for(const path of paths)counts[path[8]]++;draw();return}
-   drop.disabled=true;
+   drop.setAttribute('aria-disabled','true');
+   label.textContent='12 beads are falling…';
    jobs.splice(0,jobs.length,...paths.map(path=>({path,bead:svg('circle',{cx:225,cy:10,r:5,class:'bead',visibility:'hidden'},air)})));
    const start=performance.now();
    function tick(now){
      for(const [j,job] of jobs.entries()){
-       const t=(now-start-j*46)/615;
+       const t=(now-start-j*77)/1340;
        if(t<0||job.done)continue;
        job.bead.removeAttribute('visibility');
        if(t>=1){job.done=true;counts[job.path[8]]++;job.bead.remove();continue}
        const s=t*9,k=Math.floor(s),f=s-k;
        const a=k===0?[225,8]:[x(k-1,job.path[k-1]),rowY(k-1)];
-       const b=k===8?[x(8,job.path[8]),168]:[x(k,job.path[k]),rowY(k)];
+       const b=k===8?[x(8,job.path[8]),261]:[x(k,job.path[k]),rowY(k)];
        job.bead.setAttribute('cx',a[0]+f*(b[0]-a[0]));
        job.bead.setAttribute('cy',a[1]+f*(b[1]-a[1])-Math.sin(Math.PI*f)*5);
      }
@@ -384,7 +418,7 @@ if(stage&&toggle){
    frame=requestAnimationFrame(tick);
  });
  motion.addEventListener('change',()=>{
-   if(motion.matches&&frame){for(const j of jobs)if(!j.done)counts[j.path[8]]++;stop();draw()}
+   if(motion.matches&&frame)finishBatch()
  });
  rail.hidden=false;
  draw();
