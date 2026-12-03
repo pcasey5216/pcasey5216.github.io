@@ -73,3 +73,33 @@ h1{font-size:clamp(3.9rem,8vw,7.4rem);line-height:.86;letter-spacing:-.08em;marg
  @keyframes file-reveal{from{transform:translateX(-10px);opacity:.72}to{transform:none;opacity:1}}
  @keyframes diagram-reveal{from{transform:translateX(16px) scale(.97);opacity:.72}to{transform:none;opacity:1}}
 }
+
+/* A plotted sheet that can lift off its offset, blueprint-paper backing. */
+.plot-stage{perspective:680px;isolation:isolate;pointer-events:none;padding:8px 6px 14px;--deck-angle:rotateX(31deg) rotateY(-15deg) rotateZ(-3deg) translateZ(16px) scale(.91);background:linear-gradient(147deg,#e0e9ff,#f0f4ff 74%);border:1px solid #c4d0e9}
+.plot-deck{position:relative;transform-style:preserve-3d;transform-origin:center 48%;background:#f4f7ff;border:1px solid #9db1e1;border-top-color:#eaf0ff;box-shadow:0 1px 1px #24498935,0 7px 12px -7px #193f82aa}
+.plot-deck::after,.plot-deck::before{content:"";position:absolute;pointer-events:none}
+.plot-deck::before{inset:2px -3px -5px 3px;transform:translateZ(-8px);background:#bccdf2;border:1px solid #8099d2;box-shadow:1px 4px 0 -1px #91a8df,1px 8px 12px -6px #173775a0}
+.plot-deck::after{inset:0;background:linear-gradient(108deg,transparent 39%,#ffffff96 50%,#a4bbfb35 53%,transparent 65%);opacity:0;transform:translateZ(1px);background-size:280% 100%;background-position:100% 0}
+.plot-stage.plot-angled .plot-deck{transform:var(--deck-angle)}
+.feature-figure figcaption{padding-top:4px}
+.feature-figure .plot-toggle{border:1px solid #9aafdd;border-radius:3px;background:#f9fbff;color:#163f99;padding:4px 7px;min-height:30px;display:inline-flex;align-items:center;gap:5px;font:720 .73rem/1.1 var(--s);white-space:nowrap}
+.feature-figure .plot-toggle[aria-pressed=true],.feature-figure .plot-toggle:hover{background:#e0eaff;border-color:#2855af}
+.feature-figure .plot-toggle svg{display:block;width:13px;height:14px}
+@media(max-width:690px){.hero::before{pointer-events:none}.plot-stage{--deck-angle:rotateX(27deg) rotateY(-16deg) rotateZ(-3deg) translateZ(17px) scale(.89)}.feature-figure .plot-toggle{min-height:44px}}
+@media(prefers-reduced-motion:no-preference){
+ .plot-deck{transition:transform .65s cubic-bezier(.19,.75,.26,1)}
+ .plot-intro .plot-deck{animation:deck-arrival 1.6s cubic-bezier(.24,.64,.24,1) both}
+ .plot-intro .plot-deck::after{animation:deck-scan 1.6s linear both}
+ @keyframes deck-arrival{
+  0%{transform:rotateX(49deg) rotateY(-23deg) rotateZ(-6deg) scale(.74)}
+  30%{transform:var(--deck-angle)}
+  78%{transform:rotateX(-3deg) rotateY(2deg) translateZ(1px)}
+  100%{transform:none}
+ }
+ @keyframes deck-scan{
+  0%,14%{opacity:0;background-position:100% 0}
+  35%,70%{opacity:.8}
+  95%,100%{opacity:0;background-position:0 0}
+ }
+}
+@media print{.feature-figure .plot-toggle{display:none}.plot-stage.plot-angled .plot-deck{transform:none}}

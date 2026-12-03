@@ -10,8 +10,8 @@
 <meta property="og:description" content="Interactive tools for estimating, modeling uncertainty, and teaching cost analysis.">
 <meta property="og:url" content="https://pcasey5216.github.io/">
 <link rel="canonical" href="https://pcasey5216.github.io/">
-<link rel="stylesheet" href="workbench.css?v=motion">
-<script src="workbench.js?v=motion" defer></script>
+<link rel="stylesheet" href="workbench.css?v=depth">
+<script src="workbench.js?v=depth" defer></script>
 </head>
 <body>
 <a class="skip" href="#tools">Skip to Projects</a>
@@ -40,6 +40,8 @@
           <button type="button" data-trial="2" aria-pressed="false">Add ½ Month</button>
         </div>
         <figure class="feature-figure" hidden>
+          <div id="plot-stage" class="plot-stage">
+            <div class="plot-deck" id="plot-deck">
           <svg viewBox="0 0 510 190" id="feature-plot" aria-hidden="true">
             <defs><pattern id="graph-paper" width="24" height="19" patternUnits="userSpaceOnUse"><path d="M 24 0 H 0 V 19" fill="none" stroke="#c6d3fa" stroke-width="1"/></pattern></defs>
             <path fill="url(#graph-paper)" d="M50 12h440v143H50z"/>
@@ -49,10 +51,13 @@
             <path id="cap-lines" d="M345 12V155 M50 75H490" fill="none" stroke="#214bc5" stroke-width="1.5" stroke-dasharray="4 3"/>
             <g fill="#304978" font-family="system-ui,sans-serif" font-size="12"><text x="49" y="179">Lower Cost</text><text x="489" y="179" text-anchor="end">Higher Cost</text><text x="4" y="21">Sooner</text><text x="6" y="153">Later</text></g>
           </svg>
+            </div>
+          </div>
           <figcaption>
             <span class="plot-key"><i aria-hidden="true"></i> Meets Both</span>
             <span class="plot-key" id="new-trials-key" hidden><i class="plot-ring" aria-hidden="true"></i> Newly Meets Both</span>
             <span class="plot-sample">180 sample trials</span>
+            <button id="plot-tilt" class="plot-toggle" type="button" aria-pressed="false" aria-controls="plot-deck" hidden><svg width="14" height="15" viewBox="0 0 20 20" aria-hidden="true"><path d="m10 1.5 7.5 4.3v8.4L10 18.5l-7.5-4.3V5.8Zm0 8.5 7.5-4.2M2.5 5.8 10 10m0 0v8.5" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linejoin="round"/></svg>3D View</button>
           </figcaption>
         </figure>
         <div class="feature-readout" aria-live="polite" aria-atomic="true">

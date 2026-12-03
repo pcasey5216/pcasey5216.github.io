@@ -271,4 +271,41 @@ paint(0);
 controls.hidden=false;
 plot.closest('figure').hidden=false;
 
+// Tilt only the data plane. Controls, readouts, and labels outside it stay still.
+const stage=document.getElementById('plot-stage'),toggle=document.getElementById('plot-tilt');
+if(stage&&toggle){
+  let observed,used=false;
+  function stopIntro(){
+    used=true;
+    observed?.disconnect();
+    stage.classList.remove('plot-intro');
+  }
+  function intro(){
+    if(used||motion.matches)return;
+    used=true;
+    observed?.disconnect();
+    stage.classList.add('plot-intro');
+  }
+  if(!motion.matches){
+    if('IntersectionObserver' in window){
+      observed=new IntersectionObserver(entries=>{
+        if(entries.some(entry=>entry.intersectionRatio>=.62))intro();
+      },{threshold:.62});
+      observed.observe(stage);
+    }else intro();
+  }
+  toggle.addEventListener('click',()=>{
+    stopIntro();
+    const next=toggle.getAttribute('aria-pressed')!=='true';
+    toggle.setAttribute('aria-pressed',String(next));
+    stage.classList.toggle('plot-angled',next);
+  });
+  stage.addEventListener('animationend',e=>{
+    if(e.animationName==='deck-arrival')stage.classList.remove('plot-intro');
+  });
+  motion.addEventListener('change',()=>{if(motion.matches)stopIntro()});
+  controls.addEventListener('click',e=>{if(e.target.closest('button[data-trial]'))stopIntro()});
+  toggle.hidden=false;
+}
+
 })();
