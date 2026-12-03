@@ -1,805 +1,90 @@
 <!doctype html>
 <html lang="en">
 <head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <meta name="description" content="Interactive, browser-based tools for cost analysis training, simulation, and visualization: AI Bias Sandbox, Galton Board Distribution Lab, K-Means Clustering Lab, CASE, and CARE (Cost Analysis Regression Engine)." />
-  <title>Cost Analysis Interactive Labs</title>
-
-  <style>
-    :root{
-      --bg: #0b1220;
-      --panel: rgba(255,255,255,0.06);
-      --panel2: rgba(255,255,255,0.10);
-      --text: rgba(255,255,255,0.92);
-      --muted: rgba(255,255,255,0.70);
-      --soft: rgba(255,255,255,0.12);
-      --soft2: rgba(255,255,255,0.18);
-      --accent: #7dd3fc;
-      --accent2:#a78bfa;
-      --ok: #34d399;
-      --warn: #fbbf24;
-      --danger: #fb7185;
-      --shadow: 0 18px 50px rgba(0,0,0,0.45);
-      --radius: 18px;
-    }
-
-    *{ box-sizing:border-box; }
-    html,body{ height:100%; }
-    body{
-      margin:0;
-      font-family: system-ui,-apple-system,Segoe UI,Roboto,Ubuntu,Cantarell,Noto Sans,Helvetica,Arial,"Apple Color Emoji","Segoe UI Emoji";
-      color: var(--text);
-      background: var(--bg);
-      background-color: var(--bg);
-      overflow-x:hidden;
-    }
-
-    a{ color: inherit; text-decoration:none; }
-    a:focus-visible, button:focus-visible{
-      outline: 3px solid rgba(125,211,252,0.75);
-      outline-offset: 3px;
-      border-radius: 10px;
-    }
-
-    .wrap{
-      max-width: 1480px;
-      margin: 0 auto;
-      padding: 28px 18px 40px;
-    }
-
-    /*
-      Header layout: keep the title/description full-width (so it doesn't wrap into
-      a tall left column) and place quick-link buttons underneath in a 2x2 grid.
-    */
-    header{
-      display:grid;
-      grid-template-columns: 1fr;
-      gap: 14px;
-      align-items:start;
-      justify-items:center;
-      text-align:center;
-      margin-bottom: 18px;
-    }
-    .brand{
-      display:flex;
-      flex-direction:column;
-      gap: 6px;
-      min-width: 0;
-      width: 100%;
-      max-width: 1120px;
-      align-items:center;
-    }
-
-    .kicker{
-      display:inline-flex;
-      align-items:center;
-      justify-content:center;
-      gap:10px;
-      font-size: 12px;
-      letter-spacing: 0.12em;
-      text-transform: uppercase;
-      color: var(--muted);
-    }
-
-    .dot{
-      width: 9px; height: 9px; border-radius: 999px;
-      background: linear-gradient(135deg, var(--accent), var(--accent2));
-      box-shadow: 0 0 0 6px rgba(125,211,252,0.08);
-      flex: 0 0 auto;
-    }
-
-    h1{
-      font-size: clamp(26px, 4.2vw, 40px);
-      margin: 0;
-      line-height: 1.12;
-      letter-spacing: -0.02em;
-    }
-    .sub{
-      margin: 0 auto;
-      max-width: 92ch;
-      color: var(--muted);
-      line-height: 1.5;
-      font-size: 15px;
-    }
-    .quicklinks{
-      display:grid;
-      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-      gap: 12px;
-      width: min(1200px, 100%);
-      margin: 10px auto 0;
-      justify-content:center;
-      align-items:stretch;
-    }
-
-    .pill{
-      display:inline-flex;
-      align-items:center;
-      gap:10px;
-      padding: 9px 12px;
-      min-height: 42px;
-      border-radius: 999px;
-      background: rgba(255,255,255,0.06);
-      border: 1px solid rgba(255,255,255,0.10);
-      color: var(--text);
-      font-size: 12.75px;
-      white-space: nowrap;
-      transition: transform 0.12s ease, background 0.12s ease, border-color 0.12s ease;
-      user-select:none;
-      justify-content:center;
-    }
-    .pill:hover{ transform: translateY(-1px); background: rgba(255,255,255,0.09); border-color: rgba(255,255,255,0.18); }
-
-    .grid{
-      display:grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 18px;
-      margin-top: 18px;
-    }
-
-    @media (max-width: 980px){
-      .grid{ grid-template-columns: 1fr; }
-    }
-
-    @media (max-width: 880px){
-      .wrap{ padding: 22px 14px 34px; }
-      .quicklinks{
-        grid-template-columns: 1fr;
-        width: min(560px, 100%);
-        justify-content:center;
-        margin: 8px auto 0;
-      }
-      .actions{ flex-wrap: wrap; }
-      .grid{ grid-template-columns: 1fr; }
-    }
-
-    @media (max-width: 640px){
-      header{ text-align:left; justify-items:stretch; }
-      .brand{ align-items:flex-start; }
-      .kicker{ justify-content:flex-start; }
-      .sub{ margin-left: 0; margin-right: 0; max-width: none; }
-
-      .quicklinks{ grid-template-columns: 1fr; width: 100%; }
-      .pill{ justify-content:center; width: 100%; min-height: 44px; }
-
-      .card{ padding: 16px; min-height: unset; }
-      h2{ font-size: 18px; }
-      .desc{ font-size: 14px; }
-
-      .actions{ flex-direction: column; align-items: stretch; gap: 8px; }
-      .btn{ width: 100%; min-height: 44px; }
-    }
-
-    @media (max-width: 420px){
-      .btn, .pill{ white-space: normal; }
-    }
-
-    .card{
-      position:relative;
-      display:flex;
-      flex-direction:column;
-      border-radius: var(--radius);
-      background: linear-gradient(180deg, rgba(255,255,255,0.08), rgba(255,255,255,0.04));
-      border: 1px solid rgba(255,255,255,0.12);
-      box-shadow: var(--shadow);
-      padding: 18px;
-      overflow:hidden;
-      min-height: 290px;
-      transition: transform 0.14s ease, border-color 0.14s ease, background 0.14s ease;
-    }
-    .card:hover{
-      transform: translateY(-2px);
-      border-color: rgba(255,255,255,0.18);
-      background: linear-gradient(180deg, rgba(255,255,255,0.095), rgba(255,255,255,0.045));
-    }
-
-    .card::before{
-      content:"";
-      position:absolute;
-      inset:-1px;
-      background:
-        radial-gradient(420px 220px at 15% 15%, rgba(125,211,252,0.18), transparent 60%),
-        radial-gradient(360px 240px at 85% 20%, rgba(167,139,250,0.15), transparent 60%),
-        radial-gradient(480px 260px at 40% 120%, rgba(52,211,153,0.10), transparent 60%);
-      pointer-events:none;
-      opacity: 0.65;
-    }
-
-    .card > *{ position:relative; }
-
-    .tagrow{
-      display:flex;
-      flex-wrap:wrap;
-      gap: 8px;
-      margin-bottom: 10px;
-    }
-
-    .tag{
-      display:inline-flex;
-      align-items:center;
-      gap:8px;
-      padding: 6px 10px;
-      border-radius: 999px;
-      font-size: 12px;
-      background: rgba(255,255,255,0.06);
-      border: 1px solid rgba(255,255,255,0.10);
-      color: var(--muted);
-      user-select:none;
-    }
-
-    .tag .tiny{
-      width: 8px; height: 8px; border-radius: 999px;
-      background: rgba(255,255,255,0.25);
-    }
-
-    h2{
-      margin: 0 0 8px;
-      font-size: 20px;
-      letter-spacing: -0.01em;
-    }
-
-    .desc{
-      margin: 0 0 14px;
-      color: var(--muted);
-      line-height: 1.55;
-      font-size: 14px;
-    }
-
-    ul{
-      margin: 0 0 14px;
-      padding-left: 18px;
-      color: var(--muted);
-      line-height: 1.55;
-      font-size: 13.5px;
-    }
-    li{ margin: 6px 0; }
-
-    .actions{
-      display:flex;
-      flex-wrap: nowrap;
-      align-items: center;
-      gap: 10px;
-      margin-top: auto; /* push primary actions to the bottom for consistent card rhythm */
-      padding-top: 10px;
-    }
-
-    .btn{
-      display:inline-flex;
-      align-items:center;
-      justify-content:center;
-      gap:10px;
-      padding: 10px 12px;
-      border-radius: 12px;
-      background: rgba(255,255,255,0.08);
-      border: 1px solid rgba(255,255,255,0.14);
-      font-size: 13px;
-      white-space: nowrap;
-      transition: transform 0.12s ease, background 0.12s ease, border-color 0.12s ease;
-      user-select:none;
-    }
-    .btn:hover{ transform: translateY(-1px); background: rgba(255,255,255,0.11); border-color: rgba(255,255,255,0.20); }
-
-    .btn.primary{
-      background: linear-gradient(135deg, rgba(125,211,252,0.22), rgba(167,139,250,0.18));
-      border-color: rgba(125,211,252,0.38);
-    }
-    .btn.primary:hover{
-      background: linear-gradient(135deg, rgba(125,211,252,0.28), rgba(167,139,250,0.22));
-      border-color: rgba(125,211,252,0.55);
-    }
-
-    .mono{
-      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono","Courier New", monospace;
-      font-size: 12px;
-      color: rgba(255,255,255,0.70);
-      background: rgba(0,0,0,0.18);
-      border: 1px solid rgba(255,255,255,0.10);
-      padding: 10px 12px;
-      border-radius: 12px;
-      overflow:auto;
-      white-space: nowrap;
-      margin-top: 10px;
-    }
-
-    footer{
-      margin-top: 18px;
-      padding: 14px 0 0;
-      color: rgba(255,255,255,0.55);
-      font-size: 12.5px;
-      line-height: 1.5;
-      border-top: 1px solid rgba(255,255,255,0.10);
-    }
-
-    .split{
-      display:grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 16px;
-      margin-top: 16px;
-    }
-    @media (max-width: 880px){
-      .split{ grid-template-columns: 1fr; }
-    }
-
-    .mini{
-      border-radius: var(--radius);
-      background: rgba(255,255,255,0.05);
-      border: 1px solid rgba(255,255,255,0.10);
-      padding: 14px;
-    }
-
-    .mini h3{
-      margin: 0 0 8px;
-      font-size: 14px;
-      color: rgba(255,255,255,0.84);
-    }
-
-    .mini p{
-      margin: 0;
-      color: rgba(255,255,255,0.62);
-      font-size: 13px;
-      line-height: 1.55;
-    }
-
-    .tinyicon{
-      width: 14px;
-      height: 14px;
-      display:inline-block;
-      vertical-align:-2px;
-    }
-
-    .sr-only{
-      position:absolute;
-      width:1px;
-      height:1px;
-      padding:0;
-      margin:-1px;
-      overflow:hidden;
-      clip:rect(0,0,0,0);
-      white-space:nowrap;
-      border:0;
-    }
-  </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Patrick Casey | The Cost Workbench</title>
+<meta name="description" content="A collection of interactive tools, simulations, and teaching projects for cost analysts by Patrick Casey.">
+<meta name="theme-color" content="#142a36">
+<meta property="og:title" content="The Cost Workbench | Patrick Casey">
+<meta property="og:description" content="Interactive tools for estimating, modeling uncertainty, and teaching cost analysis.">
+<meta property="og:url" content="https://pcasey5216.github.io/">
+<link rel="canonical" href="https://pcasey5216.github.io/">
+<link rel="stylesheet" href="workbench.css">
+<script src="workbench.js" defer></script>
 </head>
-
 <body>
-  <div class="wrap">
-    <header>
-      <div class="brand">
-        <div class="kicker"><span class="dot" aria-hidden="true"></span> GitHub Pages • Interactive Labs</div>
-        <h1>Cost Analysis Interactive Labs</h1>
-        <p class="sub">
-          
-          Five browser-based tools for training, intuition-building, and communicating assumptions:
-          the <strong>AI Bias Sandbox</strong>, <strong>Galton Board Distribution Lab</strong>,
-          <strong>K-Means Clustering Lab</strong>, <strong>CASE</strong> (Cost Analysis &amp; Simulation Engine),
-          and <strong>CARE</strong> (Cost Analysis Regression Engine).
-          No install required—just open and use.
-        
-        </p>
+<a class="skip" href="#tools">Skip to Projects</a>
+<header class="top">
+  <div class="wrap top-inner">
+    <a class="brand" href="./" aria-label="Patrick Casey, Workbench Home"><span class="brand-mark" aria-hidden="true">PC</span><span>Patrick Casey<small>The Cost Workbench</small></span></a>
+    <nav aria-label="Primary"><a href="#tools">Projects</a><a href="#notes">Field Notes</a><a href="#about">About</a></nav>
+  </div>
+</header>
+<main>
+  <section class="hero" aria-labelledby="page-title">
+    <div class="wrap hero-inner">
+      <div class="hero-text">
+        <p class="kicker"><span></span> A Portfolio for Cost Analysts</p>
+        <h1 id="page-title">The Cost<br><em>Workbench</em></h1>
+        <p class="lede">Tools to build an estimate, test what could change it, and explain what the numbers mean.</p>
+        <div class="hero-actions"><a class="button light" href="#tools">Open the Workbench <span aria-hidden="true">↓</span></a><a class="text-link" href="#notes">Read the Field Notes</a></div>
       </div>
-
-      <nav class="quicklinks" aria-label="Quick links">
-        <a class="pill" href="https://pcasey5216.github.io/AI_Bias_Sandbox.html" rel="noopener">
-          <svg class="tinyicon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-            <path d="M14 3h7v7" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
-            <path d="M21 3l-9 9" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
-            <path d="M10 5H6a3 3 0 0 0-3 3v10a3 3 0 0 0 3 3h10a3 3 0 0 0 3-3v-4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
-          </svg>
-          Open Bias Sandbox
-        </a>
-
-        <a class="pill" href="https://pcasey5216.github.io/Galton_Board_Distribution_Lab.html" rel="noopener">
-          <svg class="tinyicon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-            <path d="M14 3h7v7" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
-            <path d="M21 3l-9 9" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
-            <path d="M10 5H6a3 3 0 0 0-3 3v10a3 3 0 0 0 3 3h10a3 3 0 0 0 3-3v-4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
-          </svg>
-          Open Galton Lab
-        </a>
-
-        <a class="pill" href="https://pcasey5216.github.io/KMeans_Clustering_Lab.html" rel="noopener">
-          <svg class="tinyicon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-            <path d="M4 19V5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
-            <path d="M4 19H20" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
-            <path d="M8 14l3-3 3 2 4-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-            <circle cx="8" cy="14" r="1.3" stroke="currentColor" stroke-width="2"/>
-            <circle cx="11" cy="11" r="1.3" stroke="currentColor" stroke-width="2"/>
-            <circle cx="14" cy="13" r="1.3" stroke="currentColor" stroke-width="2"/>
-          </svg>
-          Open K-Means Lab
-        </a>
-
-        <a class="pill" href="https://pcasey5216.github.io/Cost_Analysis_Simulation_Engine.html" rel="noopener">
-          <svg class="tinyicon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-            <path d="M12 3v18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
-            <path d="M5 12h14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
-            <path d="M7 7h4v4H7z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
-            <path d="M13 13h4v4h-4z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
-          </svg>
-          Open CASE
-        </a>
-<a class="pill" href="https://pcasey5216.github.io/CARE_Cost_Analysis_Regression_Engine.html" rel="noopener">
-  <svg class="tinyicon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-    <path d="M4 19V5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
-    <path d="M4 19H20" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
-    <path d="M6.5 15.5l4-4 3 2 5-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-    <circle cx="6.5" cy="15.5" r="1.2" stroke="currentColor" stroke-width="2"/>
-    <circle cx="10.5" cy="11.5" r="1.2" stroke="currentColor" stroke-width="2"/>
-    <circle cx="13.5" cy="13.5" r="1.2" stroke="currentColor" stroke-width="2"/>
-  </svg>
-  Open CARE
-</a>
-      </nav>
-    </header>
-
-    <section class="grid" aria-label="Tools">
-      <!-- AI Bias Sandbox -->
-      <article class="card">
-        <div class="tagrow">
-          <span class="tag"><span class="tiny" style="background:rgba(125,211,252,0.75)"></span> Rules-based</span>
-          <span class="tag"><span class="tiny" style="background:rgba(52,211,153,0.75)"></span> Training / Governance</span>
-          <span class="tag"><span class="tiny" style="background:rgba(255,255,255,0.35)"></span> Tour + Hover Tips</span>
-        </div>
-
-        <h2>AI Bias Sandbox</h2>
-        <p class="desc">
-          Explore how AI + analytics workflow choices can increase bias exposure and governance risk.
-          Adjust assumptions and see outputs update instantly.
-        </p>
-
-        <ul>
-          <li>Guided <strong>Start Tour</strong> and hover definitions for acronyms/terms</li>
-          <li>Interactive sliders/toggles across lifecycle areas (use case, data, eval, governance)</li>
-          <li>Scenario save/load behavior stored locally in your browser</li>
-        </ul>
-
-        <div class="actions">
-          <a class="btn primary" href="https://pcasey5216.github.io/AI_Bias_Sandbox.html" rel="noopener">
-            Launch AI Bias Sandbox
-            <svg class="tinyicon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-              <path d="M14 3h7v7" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
-              <path d="M21 3l-9 9" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
-              <path d="M10 5H6a3 3 0 0 0-3 3v10a3 3 0 0 0 3 3h10a3 3 0 0 0 3-3v-4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
-            </svg>
-          </a>
-          <button class="btn" type="button" data-copy="bias">
-            Copy link
-            <span class="sr-only">Copy AI Bias Sandbox link</span>
-          </button>
-        </div>
-
-        <div class="mono" id="biasLink" aria-label="AI Bias Sandbox URL">
-          https://pcasey5216.github.io/AI_Bias_Sandbox.html
-        </div>
-      </article>
-
-      <!-- Galton Lab -->
-      <article class="card">
-        <div class="tagrow">
-          <span class="tag"><span class="tiny" style="background:rgba(167,139,250,0.75)"></span> Monte Carlo</span>
-          <span class="tag"><span class="tiny" style="background:rgba(251,191,36,0.85)"></span> S-curve / CDF</span>
-          <span class="tag"><span class="tiny" style="background:rgba(255,255,255,0.35)"></span> Tour + Tooltips</span>
-        </div>
-
-        <h2>Galton Board Distribution Lab</h2>
-        <p class="desc">
-          Build distribution intuition using a Galton-board lab that connects sampling to cost-risk outputs
-          (PDF and CDF “S-curve”).
-        </p>
-
-        <ul>
-          <li>Sampling modes (e.g., Monte Carlo / Latin Hypercube)</li>
-          <li>Distribution options and u→Q(u) quantile mapping</li>
-          <li>Cost PDF + Cost CDF (S-curve) views with percentiles</li>
-        </ul>
-
-        <div class="actions">
-          <a class="btn primary" href="https://pcasey5216.github.io/Galton_Board_Distribution_Lab.html" rel="noopener">
-            Launch Galton Lab
-            <svg class="tinyicon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-              <path d="M14 3h7v7" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
-              <path d="M21 3l-9 9" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
-              <path d="M10 5H6a3 3 0 0 0-3 3v10a3 3 0 0 0 3 3h10a3 3 0 0 0 3-3v-4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
-            </svg>
-          </a>
-          <button class="btn" type="button" data-copy="galton">
-            Copy link
-            <span class="sr-only">Copy Galton Board Distribution Lab link</span>
-          </button>
-        </div>
-
-        <div class="mono" id="galtonLink" aria-label="Galton Board Distribution Lab URL">
-          https://pcasey5216.github.io/Galton_Board_Distribution_Lab.html
-        </div>
-      </article>
-
-      <!-- K-Means Clustering Lab -->
-      <article class="card">
-        <div class="tagrow">
-          <span class="tag"><span class="tiny" style="background:rgba(125,211,252,0.75)"></span> Unsupervised ML</span>
-          <span class="tag"><span class="tiny" style="background:rgba(52,211,153,0.75)"></span> K-means++</span>
-          <span class="tag"><span class="tiny" style="background:rgba(251,191,36,0.85)"></span> Elbow / Silhouette</span>
-          <span class="tag"><span class="tiny" style="background:rgba(255,255,255,0.35)"></span> v0.7.5.2</span>
-        </div>
-
-        <h2>K-Means Clustering Lab</h2>
-        <p class="desc">
-          An interactive K-means “sandbox” for building intuition: click to add points, step through iterations,
-          and use diagnostics to pick <strong>k</strong>.
-        </p>
-
-        <ul>
-          <li>Teaching vs Analysis mode, k-means++ or random initialization, step/auto-run</li>
-          <li>K-scan helpers (elbow and silhouette) plus diagnostics and exports</li>
-          <li>CSV upload + presets + normalization for quick experiments</li>
-        </ul>
-
-        <div class="actions">
-          <a class="btn primary" href="https://pcasey5216.github.io/KMeans_Clustering_Lab.html" rel="noopener">
-            Launch K-Means Lab
-            <svg class="tinyicon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-              <path d="M14 3h7v7" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
-              <path d="M21 3l-9 9" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
-              <path d="M10 5H6a3 3 0 0 0-3 3v10a3 3 0 0 0 3 3h10a3 3 0 0 0 3-3v-4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
-            </svg>
-          </a>
-          <button class="btn" type="button" data-copy="kmeans">
-            Copy link
-            <span class="sr-only">Copy K-Means Clustering Lab link</span>
-          </button>
-        </div>
-
-        <div class="mono" id="kmeansLink" aria-label="K-Means Clustering Lab URL">
-          https://pcasey5216.github.io/KMeans_Clustering_Lab.html
-        </div>
-      </article>
-
-      <!-- CASE -->
-      <article class="card">
-        <div class="tagrow">
-          <span class="tag"><span class="tiny" style="background:rgba(52,211,153,0.75)"></span> Cost Estimating</span>
-          <span class="tag"><span class="tiny" style="background:rgba(167,139,250,0.75)"></span> WBS-driven</span>
-          <span class="tag"><span class="tiny" style="background:rgba(251,191,36,0.85)"></span> Risk / Monte Carlo</span>
-          <span class="tag"><span class="tiny" style="background:rgba(255,255,255,0.35)"></span> v3.0.17</span>
-        </div>
-
-        <h2>CASE — Cost Analysis &amp; Simulation Engine</h2>
-        <p class="desc">
-          A browser-based estimating workflow: build a WBS, enter cost lines, apply uncertainty,
-          and generate cost-risk outputs (including PDF/CDF “S-curve” views).
-        </p>
-
-        <ul>
-          <li>WBS templates + library to jump-start structuring (MIL-STD style layouts)</li>
-          <li>Risk distributions, sampling, and summary statistics for “what-if” exploration</li>
-          <li>Exports and sharing-friendly outputs for documentation and briefings</li>
-        </ul>
-
-        <div class="actions">
-          <a class="btn primary" href="https://pcasey5216.github.io/Cost_Analysis_Simulation_Engine.html" rel="noopener">
-            Launch CASE
-            <svg class="tinyicon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-              <path d="M14 3h7v7" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
-              <path d="M21 3l-9 9" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
-              <path d="M10 5H6a3 3 0 0 0-3 3v10a3 3 0 0 0 3 3h10a3 3 0 0 0 3-3v-4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
-            </svg>
-          </a>
-          <button class="btn" type="button" data-copy="case">
-            Copy link
-            <span class="sr-only">Copy CASE link</span>
-          </button>
-        </div>
-
-        <div class="mono" id="caseLink" aria-label="CASE URL">
-          https://pcasey5216.github.io/Cost_Analysis_Simulation_Engine.html
-        </div>
-      </article>
-
-<!-- CARE -->
-<article class="card">
-  <div class="tagrow">
-    <span class="tag"><span class="tiny" style="background:rgba(125,211,252,0.75)"></span> Regression</span>
-    <span class="tag"><span class="tiny" style="background:rgba(52,211,153,0.75)"></span> Run-all leaderboard</span>
-    <span class="tag"><span class="tiny" style="background:rgba(251,191,36,0.85)"></span> OLS + MUPE/ZMPE</span>
-    <span class="tag"><span class="tiny" style="background:rgba(255,255,255,0.35)"></span> v1.0.0</span>
-  </div>
-
-  <h2>CARE - Cost Analysis Regression Engine</h2>
-  <p class="desc">
-    Upload or paste data, then run a full model search to get a ranked leaderboard of regression candidates
-    (with metrics, coefficient stats, and interval bands where applicable).
-  </p>
-
-  <ul>
-    <li>One-click <strong>Run all fits</strong> across common model families (linear / log / polynomial)</li>
-    <li>Rank by RMSE / R² / Adj R² / AIC / BIC, with optional p-value filtering</li>
-    <li>Optional advanced percent-error minimizers (<strong>MUPE</strong> / <strong>ZMPE</strong>) and multi-X subset search</li>
-  </ul>
-
-  <div class="actions">
-    <a class="btn primary" href="https://pcasey5216.github.io/CARE_Cost_Analysis_Regression_Engine.html" rel="noopener">
-      Launch CARE
-      <svg class="tinyicon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-        <path d="M14 3h7v7" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
-        <path d="M21 3l-9 9" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
-        <path d="M10 5H6a3 3 0 0 0-3 3v10a3 3 0 0 0 3 3h10a3 3 0 0 0 3-3v-4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
-      </svg>
-    </a>
-    <button class="btn" type="button" data-copy="care">
-      Copy link
-      <span class="sr-only">Copy CARE link</span>
-    </button>
-  </div>
-
-  <div class="mono" id="careLink" aria-label="CARE - Cost Analysis Regression Engine URL">
-    https://pcasey5216.github.io/CARE_Cost_Analysis_Regression_Engine.html
-  </div>
-</article>
-
-<!-- Your Idea Here -->
-<article class="card">
-  <div class="tagrow">
-    <span class="tag"><span class="tiny" style="background:rgba(167,139,250,0.75)"></span> Community</span>
-    <span class="tag"><span class="tiny" style="background:rgba(125,211,252,0.75)"></span> Education</span>
-    <span class="tag"><span class="tiny" style="background:rgba(52,211,153,0.75)"></span> Analyst-driven</span>
-  </div>
-
-  <h2>Your Idea Here</h2>
-  <p class="desc">
-    Have an idea for an educational cost-estimating or analytics tool that would help the community learn faster?
-    Send it over—short ideas are welcome, and detailed write-ups are even better.
-  </p>
-
-  <ul>
-    <li>Share the concept, intended audience, and “what good looks like” for outputs</li>
-    <li>If you have an example dataset, include it (even a tiny synthetic sample is fine)</li>
-    <li>Bonus: screenshots, pseudo-code, spreadsheets, or links to references</li>
-  </ul>
-
-  <div class="actions">
-    <a class="btn primary" href="mailto:pcasey@quantechserv.com?subject=Tool+idea+submission+%E2%80%94+Cost+Analysis+Interactive+Labs&body=Hi+Patrick%2C%0A%0AHere%E2%80%99s+an+idea+for+a+new+educational+cost+estimating+%2F+cost+analysis+tool%3A%0A%0A1%29+Tool+name+%28working%29%3A%0A2%29+What+problem+it+solves%3A%0A3%29+Who+it%E2%80%99s+for%3A%0A4%29+Inputs+%2F+outputs%3A%0A5%29+Example+dataset+%28optional%29%3A%0A6%29+Notes+%2F+constraints%3A%0A%0AThanks%21%0A">
-      To submit an idea for a tool click here
-      <svg class="tinyicon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-        <path d="M4 4h16v16H4z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
-        <path d="M22 6l-10 7L2 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-      </svg>
-    </a>
-  </div>
-
-  <div class="mono" aria-label="Example tool ideas">
-    Example ideas: inflation quick-look • learning curves • WBS templates • uncertainty visualizers • data-quality checkers
-  </div>
-</article>
-    </section>
-
-    <section class="split" aria-label="About and notes">
-      <div class="mini">
-        <h3>What these are</h3>
-        <p>
-          These tools are designed for education, demos, and communicating assumptions in cost-analysis contexts.
-          They are not validated pricing engines or compliance audit instruments.
-        </p>
+      <figure class="hero-art" aria-label="Illustrative comparison of two cost-risk curves and a decision cutoff">
+        <div class="hero-art-head"><span>Exhibit 01</span><span>Cost Risk / Illustration</span></div>
+        <svg viewBox="0 0 520 276" role="img" aria-label="Two cumulative probability curves reach different levels of confidence at the same budget">
+          <defs><pattern id="hero-grid" width="35" height="30" patternUnits="userSpaceOnUse"><path d="M 35 0 L 0 0 0 30" fill="none" stroke="#badccb" stroke-opacity=".18"/></pattern><linearGradient id="hero-fill" x2="0%" y2="100%"><stop stop-color="#61c2ae" stop-opacity=".28"/><stop offset="1" stop-color="#61c2ae" stop-opacity=".01"/></linearGradient></defs>
+          <path d="M48 25H486V220H48Z" fill="url(#hero-grid)"/>
+          <path d="M48 219C105 219 153 219 188 200S243 128 272 100 337 59 365 51 443 42 486 42V220H48Z" fill="url(#hero-fill)"/>
+          <path d="M48 25V220H486" fill="none" stroke="#a9c8cb" stroke-opacity=".5"/>
+          <path d="M48 219C105 219 153 219 188 200S243 128 272 100 337 59 365 51 443 42 486 42" fill="none" stroke="#8ce0bd" stroke-width="3"/>
+          <path d="M48 219C136 219 175 222 219 214S285 178 315 147 367 91 400 73 452 50 486 48" fill="none" stroke="#e8bd77" stroke-width="2.6"/>
+          <path d="M322 26V220 M48 68H322 M48 140H322" fill="none" stroke="#ccdeeb" stroke-opacity=".6" stroke-dasharray="4 5"/>
+          <circle cx="322" cy="68" r="5.5" fill="#8ce0bd"/><circle cx="322" cy="140" r="5.5" fill="#e8bd77"/>
+          <g fill="#a6bdc8" font-family="system-ui,sans-serif" font-size="13"><text x="46" y="247">Estimated Cost</text><text x="13" y="73">A</text><text x="13" y="145">B</text><text x="287" y="247">Budget Cutoff</text></g>
+        </svg>
+        <figcaption><span class="art-index" aria-hidden="true">01</span><span><strong>Same Budget, Different Confidence</strong><small>Why assumptions matter as much as the estimate.</small></span></figcaption>
+      </figure>
+    </div>
+  </section>
+  <section id="tools" class="wrap explore" aria-labelledby="tools-title">
+    <div class="section-head"><div><p class="eyebrow"><span>01</span> / Projects</p><h2 id="tools-title">Project Explorer</h2></div><p>Start with the work you want to do. Each project includes a quick exercise so you know what to try first.</p></div>
+    <div class="explorer" hidden id="explorer">
+      <div class="intent-bar" aria-label="Filter projects">
+        <span class="intent-label">I Want To</span>
+        <div class="filters" id="filters"></div>
+        <label class="search"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="m15.3 15.3 4.3 4.3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg><input id="query" type="search" placeholder="Find a project" aria-label="Find a project"></label>
       </div>
-      <div class="mini">
-        <h3>Share / cite</h3>
-        <p>
-          Use the “Copy link” buttons above, or share the URLs directly.
-          The pages run fully in the browser and do not require account access.
-        </p>
+      <div class="workbench" id="workbench">
+        <aside class="index" aria-label="Project index">
+          <div class="index-head"><span>Project Index</span><span id="project-count" aria-live="polite"></span></div>
+          <p class="sr-only" id="key-help">Use Up and Down to move through projects. Press Enter to select, then Tab to view the project.</p>
+          <div class="index-items" id="index-items" aria-describedby="key-help"></div>
+        </aside>
+        <section id="dossier" class="dossier" aria-label="Selected project details" tabindex="-1"></section>
       </div>
-    </section>
-
-    <footer>
-      <div style="margin-top:8px;">
-        &copy; <span id="year"></span> • Hosted on GitHub Pages • Landing page index.
+      <p id="announce" class="sr-only" aria-live="polite"></p>
+    </div>
+    <noscript>
+      <p>Enable JavaScript for the interactive explorer, or open a project directly:</p>
+      <ul class="fallback"><li><a href="https://cost-risk-lab-pilot.pcasey5216.chatgpt.site/">Cost Risk Lab</a></li><li><a href="/Scope-Creep/">Scope Creep</a></li><li><a href="/Cost_Analysis_Simulation_Engine.html">CASE</a></li><li><a href="/CARE_Cost_Analysis_Regression_Engine.html">CARE</a></li><li><a href="/Galton_Board_Distribution_Lab.html">Galton Board Distribution Lab</a></li><li><a href="/KMeans_Clustering_Lab.html">K-Means Clustering Lab</a></li><li><a href="/AI_Bias_Sandbox.html">AI Bias Sandbox</a></li></ul>
+    </noscript>
+    <p class="scope"><span>Use Note</span> Built for learning, demonstrations, and exploration. Use sample or synthetic data and independently verify results before relying on them in an estimate.</p>
+  </section>
+  <section id="notes" class="notes" aria-labelledby="notes-title">
+    <div class="wrap">
+      <div class="section-head"><div><p class="eyebrow"><span>02</span> / Publications</p><h2 id="notes-title">Field Notes</h2></div><p>Conference work that puts the tools in context.</p></div>
+      <div class="notes-list">
+        <article><div class="note-meta">ICEAA 2026 <span>Paper</span></div><div><h3>Counting the Cost of Bias</h3><p>How hidden assumptions and review choices shape AI-assisted cost analysis. Best Paper, AI &amp; IT Category.</p></div><a href="https://www.iceaaonline.com/wp-content/uploads/2026/06/AI01-paper-Casey-Counting-The-Cost-Of-Bias.pdf">Read Paper <span aria-hidden="true">↗</span></a></article>
+        <article><div class="note-meta">ICEAA 2026 <span>Talk</span></div><div><h3>The Shape of Risk</h3><p>Garrethe Edge and Patrick Casey use a Galton board to explain Monte Carlo results and make S-curves easier to brief.</p></div><a href="https://www.iceaaonline.com/nfk26sessions/#:~:text=The%20Shape%20of%20Risk">View Session <span aria-hidden="true">↗</span></a></article>
       </div>
-    </footer>
-  </div>
-
-  <script>
-    // Year
-    document.getElementById('year').textContent = new Date().getFullYear();
-
-    // Copy helpers
-    function copyText(text) {
-      if (navigator.clipboard && window.isSecureContext) {
-        return navigator.clipboard.writeText(text);
-      }
-      // Fallback for older browsers / non-secure contexts
-      const ta = document.createElement('textarea');
-      ta.value = text;
-      ta.style.position = 'fixed';
-      ta.style.left = '-9999px';
-      ta.style.top = '-9999px';
-      document.body.appendChild(ta);
-      ta.focus();
-      ta.select();
-      try { document.execCommand('copy'); } catch(e) {}
-      document.body.removeChild(ta);
-      return Promise.resolve();
-    }
-
-    function flash(btn, msg) {
-      if (!btn.dataset.origHtml) btn.dataset.origHtml = btn.innerHTML;
-      btn.textContent = msg;
-      btn.style.transform = 'translateY(-1px)';
-      setTimeout(() => {
-        btn.innerHTML = btn.dataset.origHtml;
-        btn.style.transform = '';
-      }, 900);
-    }
-
-    const URLS = {
-      bias: 'https://pcasey5216.github.io/AI_Bias_Sandbox.html',
-      galton: 'https://pcasey5216.github.io/Galton_Board_Distribution_Lab.html',
-      kmeans: 'https://pcasey5216.github.io/KMeans_Clustering_Lab.html',
-      case: 'https://pcasey5216.github.io/Cost_Analysis_Simulation_Engine.html',
-      care: 'https://pcasey5216.github.io/CARE_Cost_Analysis_Regression_Engine.html'
-    };
-
-    document.querySelectorAll('button[data-copy]').forEach(btn => {
-      btn.addEventListener('click', async () => {
-        const which = btn.getAttribute('data-copy');
-        const url = URLS[which] || '';
-        if (!url) return flash(btn, 'No link');
-
-        try {
-          await copyText(url);
-          flash(btn, 'Copied!');
-        } catch (e) {
-          flash(btn, 'Copy failed');
-        }
-      });
-    });
-
-    // Smoke test (non-blocking)
-    (function indexSmokeTest(){
-      const checks = [];
-      const expect = (name, cond, details) => checks.push({name, pass: !!cond, details: details || undefined});
-
-      expect('Year element present', !!document.getElementById('year'));
-      const cards = document.querySelectorAll('.card');
-      expect('At least 5 cards render', cards.length >= 5, {count: cards.length});
-
-      expect('CARE launch link exists', !!document.querySelector('a[href*="CARE_Cost_Analysis_Regression_Engine"]'));
-      expect('CARE copy button exists', !!document.querySelector('button[data-copy="care"]'));
-
-      const mail = document.querySelector('a[href^="mailto:pcasey@quantechserv.com"]');
-      expect('Idea mailto CTA exists', !!mail && (mail.getAttribute('href')||'').startsWith('mailto:'));
-
-      // Responsive layout sanity checks
-      const grid = document.querySelector('.grid');
-      if (grid) {
-        const cols = (getComputedStyle(grid).gridTemplateColumns || '').split(' ').filter(Boolean).length;
-        if (window.innerWidth <= 980) {
-          expect('Mobile: cards stack (1 column)', cols === 1, {cols, w: window.innerWidth});
-        } else {
-          expect('Desktop: grid columns computed', cols >= 1, {cols, w: window.innerWidth});
-        }
-      } else {
-        expect('Grid container present', false);
-      }
-
-      const quick = document.querySelector('.quicklinks');
-      if (quick) {
-        const qcols = (getComputedStyle(quick).gridTemplateColumns || '').split(' ').filter(Boolean).length;
-        if (window.innerWidth <= 880) {
-          expect('Mobile: quicklinks stack (1 column)', qcols === 1, {qcols, w: window.innerWidth});
-        } else {
-          expect('Desktop: quicklinks columns computed', qcols >= 1, {qcols, w: window.innerWidth});
-        }
-      } else {
-        expect('Quicklinks container present', false);
-      }
-
-      const pass = checks.every(c=>c.pass);
-      if (pass) {
-        console.log('Index smoke test: PASS', checks);
-      } else {
-        console.warn('Index smoke test: FAIL', checks);
-      }
-    })();
-
-</script>
+    </div>
+  </section>
+  <section class="wrap about" id="about" aria-labelledby="about-title">
+    <div><p class="eyebrow"><span>03</span> / About</p><h2 id="about-title">Patrick Casey</h2></div>
+    <div><p>I’m a cost analyst. I build browser-based tools to make estimating methods easier to try, teach, and challenge. Some of these projects were built with AI assistance; the methods and outputs still need an analyst’s judgment.</p><p class="about-note">This is a personal portfolio, not an official employer or government resource.</p><a class="inline-link" href="https://github.com/pcasey5216">Browse My Public GitHub <span aria-hidden="true">↗</span></a></div>
+  </section>
+</main>
+<footer><div class="wrap foot"><span>Patrick Casey / The Cost Workbench</span><a href="#page-title">Back to Top ↑</a></div></footer>
 </body>
 </html>
