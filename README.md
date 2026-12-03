@@ -1,15 +1,15 @@
-# Cost Analysis Interactive Labs
+# The Cost Workbench
 
-A collection of browser-based, single-file HTML tools for training, intuition-building, and communicating assumptions in cost-analysis contexts—no install required. Open the live links (or run locally) and start exploring.
+Patrick Casey’s portfolio of browser-based tools, teaching experiments, and research for cost analysts. The homepage has a 3D tool browser, a searchable project explorer, and links to papers and talks.
 
-## Live site
-
-- Landing page: https://pcasey5216.github.io/
+[Open The Cost Workbench](https://pcasey5216.github.io/)
 
 ## Tools
 
 | Tool | What it’s for | Live link |
 |---|---|---|
+| **Cost Risk Lab** | Test how a budget or deadline changes the chance of meeting both targets. | [Open Cost Risk Lab](https://cost-risk-lab-pilot.pcasey5216.chatgpt.site/) |
+| **Scope Creep** | Interview a fictional program team and use what you learn to defend the estimate. | [Play Scope Creep](https://pcasey5216.github.io/Scope-Creep/) |
 | **AI Bias Sandbox** | Rules-based sandbox for thinking through bias exposure, traceability, and governance readiness in AI/analytics workflows. | https://pcasey5216.github.io/AI_Bias_Sandbox.html |
 | **Galton Board Distribution Lab** | Build distribution intuition (Galton board) and connect sampling to PDF/CDF (S-curve) results. | https://pcasey5216.github.io/Galton_Board_Distribution_Lab.html |
 | **K-Means Clustering Lab** | Interactive K-means explainer with diagnostics; great for “t-shirt bucket” intuition. | https://pcasey5216.github.io/KMeans_Clustering_Lab.html |
@@ -82,8 +82,10 @@ These tools are designed for education, demos, and communicating assumptions. Th
 
 ## Run locally
 
-You can open each HTML file directly in a browser. For the most consistent behavior, run a tiny local server:
+Serve the repository root to preview the homepage and its bundled assets:
 
 ```bash
 python -m http.server 8000
 ```
+
+Open [localhost:8000](http://localhost:8000/). The Workbench homepage is published from `index.html` with files in `assets/`. Keep the standalone tool files and the `Scope-Creep/` directory at their existing paths when updating the homepage.
