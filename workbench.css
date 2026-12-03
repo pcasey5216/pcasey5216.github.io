@@ -7,7 +7,6 @@
 @media(max-width:900px){.hero-inner{gap:24px}.intent-bar{gap:8px}.intent-label{display:none}.search input{width:8em}.detail-front{grid-template-columns:minmax(0,1fr) minmax(122px,.7fr)}.workbench{grid-template-columns:minmax(190px,.43fr) minmax(0,1fr)}}
 @media(max-width:690px){.wrap{width:calc(100% - 1.6rem)}.top-inner{min-height:63px}.brand-mark{width:34px}.brand{gap:7px;font-size:.93rem}.brand small{font-size:.66rem}.top nav{gap:12px}.top nav a{font-size:.82rem}.hero-inner,.about,.workbench{grid-template-columns:minmax(0,1fr)}.hero-inner{padding:34px 0 30px;gap:23px}.hero-art{padding:12px;margin-right:6px}.hero-art svg{max-height:220px}.hero-actions{margin-top:18px}.explore,.about{padding-block:37px}.section-head{display:block;margin-bottom:15px}.section-head>p{margin-top:7px}.explorer{box-shadow:4px 5px 0 #dce2d9}.intent-bar{padding:8px}.search{width:100%}.search input{flex:1;width:auto}.filters button{padding:.42rem .53rem;min-height:44px}.index{border-right:0;border-bottom:1px solid #a6b6ae}.index-items{max-height:195px;overflow:auto;scrollbar-color:#83a69a #e4eee5}.project-row{min-height:48px;padding-block:7px}.project-row strong{font-size:.94rem}.dossier{padding:17px}.detail-front{grid-template-columns:minmax(0,1fr) minmax(106px,.55fr);gap:10px}.detail-title{font-size:clamp(1.62rem,5vw,2.65rem)}.try{margin-top:15px}.notes{padding-block:31px}.notes-list article{grid-template-columns:1fr auto;gap:7px 12px}.note-meta{grid-column:1/-1}.note-meta span{display:inline;margin-left:.3em}.notes-list a{align-self:start;font-size:.86rem}}
 @media(max-width:395px){.top nav{gap:10px}.top nav a{font-size:.77rem}.brand small{display:none}.detail-front{grid-template-columns:1fr}.detail-plot svg{max-height:115px}.notes-list article{grid-template-columns:1fr}.hero-art-head{font-size:.66rem}}
-@media(prefers-reduced-motion:no-preference){.dossier.arrive>*{animation:arrive .24s ease-out both}@keyframes arrive{from{opacity:.6;transform:translateY(4px)}to{opacity:1;transform:none}}}
 @media(prefers-reduced-motion:reduce){*:focus-visible{scroll-behavior:auto}}
 @media print{.top nav,.hero-actions,.intent-bar,.index,.detail-links,footer{display:none}.hero,.detail-plot{print-color-adjust:exact}.hero-inner,.workbench{display:block}.wrap{width:100%}.hero-art{display:none}}
 
@@ -53,3 +52,24 @@ h1{font-size:clamp(3.9rem,8vw,7.4rem);line-height:.86;letter-spacing:-.08em;marg
 @media(max-width:790px){.notes-list article{grid-template-columns:minmax(100px,.26fr) minmax(0,1fr)}.pub-links{grid-column:2;justify-content:flex-start}}
 @media(max-width:530px){.notes-list article{grid-template-columns:1fr;padding:17px 0;gap:6px}.pub-links{grid-column:1}.note-meta time{font-size:1.36rem}.note-meta span{display:inline;margin-left:.45em}.notes-list .pub-links a{min-height:40px;display:inline-flex;align-items:center}}
 
+
+/* Movement is reserved for changes made by the visitor. */
+.feature-figure figcaption{column-gap:13px;row-gap:5px}
+.feature-figure figcaption .plot-key{display:inline-flex;gap:6px;align-items:center;margin:0;white-space:nowrap}
+.feature-figure figcaption .plot-sample{margin-left:auto;white-space:nowrap}
+.feature-figure i.plot-ring{box-sizing:border-box;background:#f8b447;border:1px solid #79400d;width:9px;height:9px}
+#feature-points circle{r:2.1px;fill:#9b655c;opacity:.6}
+#feature-points circle[data-state="1"]{fill:#2149bd;opacity:.83}
+#feature-points circle[data-state="2"]{r:3.25px;fill:#f8b447;stroke:#79400d;stroke-width:1.15px;opacity:1}
+#trial-target[data-met="true"]{color:#075b4b}
+.case-gain{color:#21428a}
+.detail-kicker{display:flex;align-items:center;gap:7px}
+.file-number{flex:none;display:inline-grid;place-items:center;min-width:25px;height:21px;padding-inline:4px;background:#e0e9fd;border:1px solid #aebfe8;color:#21428a}
+@media(prefers-reduced-motion:no-preference){
+ .project-row,.feature-controls button{transition:background-color .16s ease,border-color .16s ease,color .16s ease}
+ .project-row .signal{transition:background-color .16s ease,box-shadow .16s ease}
+ .dossier[data-entry] .detail-front>div,.dossier[data-entry] .try,.dossier[data-entry] .detail-links{animation:file-reveal 280ms cubic-bezier(.22,.8,.3,1) both}
+ .dossier[data-entry] .detail-plot{animation:diagram-reveal 380ms cubic-bezier(.18,.82,.27,1) both;transform-origin:center}
+ @keyframes file-reveal{from{transform:translateX(-10px);opacity:.72}to{transform:none;opacity:1}}
+ @keyframes diagram-reveal{from{transform:translateX(16px) scale(.97);opacity:.72}to{transform:none;opacity:1}}
+}

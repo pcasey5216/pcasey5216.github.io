@@ -10,8 +10,8 @@
 <meta property="og:description" content="Interactive tools for estimating, modeling uncertainty, and teaching cost analysis.">
 <meta property="og:url" content="https://pcasey5216.github.io/">
 <link rel="canonical" href="https://pcasey5216.github.io/">
-<link rel="stylesheet" href="workbench.css?v=field-notes">
-<script src="workbench.js?v=blueprint" defer></script>
+<link rel="stylesheet" href="workbench.css?v=motion">
+<script src="workbench.js?v=motion" defer></script>
 </head>
 <body>
 <a class="skip" href="#tools">Skip to Projects</a>
@@ -49,7 +49,11 @@
             <path id="cap-lines" d="M345 12V155 M50 75H490" fill="none" stroke="#214bc5" stroke-width="1.5" stroke-dasharray="4 3"/>
             <g fill="#304978" font-family="system-ui,sans-serif" font-size="12"><text x="49" y="179">Lower Cost</text><text x="489" y="179" text-anchor="end">Higher Cost</text><text x="4" y="21">Sooner</text><text x="6" y="153">Later</text></g>
           </svg>
-          <figcaption><i aria-hidden="true"></i> Meets Both Limits <span>Dots show 181 sample trials.</span></figcaption>
+          <figcaption>
+            <span class="plot-key"><i aria-hidden="true"></i> Meets Both</span>
+            <span class="plot-key" id="new-trials-key" hidden><i class="plot-ring" aria-hidden="true"></i> Newly Meets Both</span>
+            <span class="plot-sample">180 sample trials</span>
+          </figcaption>
         </figure>
         <div class="feature-readout" aria-live="polite" aria-atomic="true">
           <div class="feature-number"><strong id="trial-value">76.7%</strong><span id="trial-target">Below 80% Target</span></div>
