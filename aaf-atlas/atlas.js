@@ -44,6 +44,30 @@
     return target?.closest("[data-handoff-landing]");
   }
 
+  function rememberBrief(panel, link) {
+    const openDetails = [...panel.querySelectorAll("details")].flatMap((d,i) => d.open ? [i] : []);
+    const atlasBrief = {
+      panel:panel.id, link:[...panel.querySelectorAll("a[href]")].indexOf(link), href:link.getAttribute("href"),
+      top:link.getBoundingClientRect().top, width:innerWidth, height:innerHeight, openDetails
+    };
+    try { history.replaceState({...history.state,atlasBrief},""); } catch { /* Native links still work offline. */ }
+  }
+  function restoreBrief() {
+    const saved = history.state?.atlasBrief, panel = handoffLanding();
+    if (!saved || saved.panel !== panel?.id) return;
+    // Native fragment navigation and the flight both lay out the receiver before this frame.
+    requestAnimationFrame(() => {
+      if (handoffLanding() !== panel) return;
+      const link = panel.querySelectorAll("a[href]")[saved.link];
+      if (!link || link.getAttribute("href") !== saved.href) return;
+      panel.querySelectorAll("details").forEach((d,i) => { d.open = saved.openDetails.includes(i); });
+      link.focus({preventScroll:true});
+      const top = saved.width === innerWidth && saved.height === innerHeight ? saved.top
+        : Math.max($(".topbar").offsetHeight, Math.min(saved.top, innerHeight-link.offsetHeight));
+      (isReading() ? window : panel).scrollBy({top:link.getBoundingClientRect().top-top,behavior:"instant"});
+    });
+  }
+
   function applyMode() {
     const read = userView === "read" || (userView !== "flight" && motion.matches);
     document.body.dataset.view = read ? "read" : "flight";
@@ -164,6 +188,9 @@
     arrive() {return playCameraLeg(true);},
     leave() {return playCameraLeg(false);},
     closePanel() {if (dialog.open) closeSheet();},
+    expandPanel() {
+      if (!isReading() && !handoffLanding()) openSheet(journey);
+    },
     reset:resetMapCamera,
     syncAddress
   };
@@ -518,15 +545,17 @@
       panel.querySelector("[data-handoff-title]")?.focus({preventScroll:true});
       return;
     }
-    if (control.closest("[data-handoff-landing]") && control.matches('a[href^="#"]')) {
-      const target = document.getElementById(control.hash.slice(1));
-      if (target?.matches("[data-handoff-work]")) {
+    const briefPanel = control.closest("[data-handoff-landing]");
+    if (briefPanel && control.matches("a[href]") && (!control.target || control.target === "_self") && !control.hasAttribute("download")) {
+      const target = control.getAttribute("href").startsWith("#") && document.getElementById(control.hash.slice(1));
+      if (target && target.matches("[data-handoff-work]")) {
         event.preventDefault();
         target.scrollIntoView({block:"start"});
         target.focus({preventScroll:true});
         return;
       }
-      if (target?.matches(".stop-record")) {
+      rememberBrief(briefPanel,control);
+      if (target && target.matches(".stop-record")) {
         event.preventDefault();
         updateURL(new URL(control.href));
         syncAddress();
@@ -570,6 +599,10 @@
   syncAddress();
   window.addEventListener("hashchange",syncAddress);
   window.addEventListener("popstate",syncAddress);
+  window.addEventListener("popstate",restoreBrief);
+  window.addEventListener("pageshow",event => {
+    if (event.persisted || performance.getEntriesByType("navigation")[0]?.type === "back_forward") restoreBrief();
+  });
   journey.addEventListener("scroll",onScroll,{passive:true});
   window.addEventListener("scroll",onScroll,{passive:true});
   window.addEventListener("resize",refresh,{passive:true});
@@ -582,7 +615,13 @@
     window.addEventListener(type,takeCameraControl,{passive:true,capture:true});
   }
   document.addEventListener("visibilitychange",() => {if (document.hidden) resetMapCamera();});
-  const observer = new ResizeObserver(refresh);
+  // Opening a workpaper can resize both the record and the journey. Measure once
+  // after the observer delivers those changes, before painting the next frame.
+  let resizeFrame = 0;
+  const observer = new ResizeObserver(() => {
+    if (resizeFrame) return;
+    resizeFrame = requestAnimationFrame(() => { resizeFrame = 0; refresh(); });
+  });
   [journey, flight, ...allRecords].forEach(element => observer.observe(element));
   motion.addEventListener("change",() => {resetMapCamera();switchMode(userView,false);});
 })();
