@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0c0e12">
+  <meta name="description" content="Screen a program and a reporting effort against Cost and Software Data Reporting policy and identify the plan and award records to verify.">
+  <title>CSDR assistant · AAF Atlas</title>
+  <link rel="icon" href="icons/layers.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="atlas.css">
+  <link rel="stylesheet" href="intro.css">
+  <link rel="stylesheet" href="csdr.css">
+  <script defer src="csdr.js"></script>
+  <script defer src="intro.js"></script>
+</head>
+<body class="csdr-page">
+  <a class="skip" href="#assistant">Skip to CSDR assistant</a>
+  <header class="topbar"><div class="bar-inner">
+    <div class="atlas-identity">
+      <a class="brand" href="index.html" aria-label="AAF Atlas home"><span class="brand-mark"><img src="icons/layers.svg" alt=""></span>AAF <span class="brand-light">Atlas</span></a>
+      <a class="atlas-about-trigger" href="#atlas-about" aria-label="About the AAF Atlas"><span class="atlas-about-icon" aria-hidden="true">i</span><span class="atlas-about-label">About</span></a>
+    </div>
+    <nav class="main-nav" aria-label="Reference tools"><a href="lookup.html">Cost lookup</a><a class="current" aria-current="page" href="csdr.html">CSDR assistant</a></nav>
+  </div></header>
+  <main id="assistant" tabindex="-1">
+    <div class="mast">
+      <div class="kicker"><span class="route-dash"></span> Cost and Software Data Reporting</div>
+      <h1>CSDR assistant</h1>
+      <p>Which reports should you plan for? Follow one program and one effort from the pathway rule to the signed reporting documents.</p>
+    </div>
+    <div class="csdr-shell">
+      <div id="screen" hidden>
+        <nav id="stages" aria-label="Assistant steps">
+          <button type="button" data-stage="0" aria-current="step">1. Program</button>
+          <button type="button" data-stage="1">2. Effort</button>
+          <button type="button" data-stage="2">3. Documents</button>
+        </nav>
+        <div class="csdr-grid">
+          <section class="csdr-card inputs" aria-labelledby="step-title">
+            <h2 id="step-title" tabindex="-1">Is this program covered?</h2>
+            <p id="step-help"></p>
+            <div id="fields"></div>
+            <div class="buttons"><button type="button" id="see">Read this result</button><button type="button" id="next">Continue to effort</button></div>
+          </section>
+          <section class="csdr-card assessment" aria-labelledby="result-heading">
+            <h2 id="result-heading" tabindex="-1">Program finding</h2>
+            <div id="assessment"></div>
+          </section>
+        </div>
+        <span class="sr-only" aria-live="polite" aria-atomic="true" id="announcement"></span>
+        <div class="screen-foot"><span>Choose public, non-CUI categories. Answers stay in this page.</span><button type="button" id="clear">Start over</button></div>
+      </div>
+      <noscript><p class="csdr-offline">With scripting off, use the three reference sections below to screen a program, an effort and its documents.</p></noscript>
+      <section class="desk" aria-labelledby="desk-heading">
+        <h2 id="desk-heading">Rules and records</h2>
+        <details id="program-rules"><summary>Program coverage by pathway</summary><div>
+          <p>The statutory collection test uses program RDT&amp;E over $275 million or eventual procurement over $1.3 billion in FY 2024 constant dollars. A crossing calls for the program manager and contracting officer to coordinate collection with the component cost office. Run the two spending bands in the cost lookup. <a href="lookup.html">Open cost lookup</a> · <a href="https://uscode.house.gov/us/usc/t10/s3227/">10 USC § 3227(b)–(c)</a> · <a href="https://uscode.house.gov/us/usc/t10/s3041/">§ 3041(c)(1)</a></p>
+          <p>DoDI 5000.73 § 4.3 separately introduces Table 1 for programs over $100 million in projected acquisition expenditures, in then-year dollars. Include every acquisition-phase funding source, including O&amp;M used in development. Equality stays in the lower band. The 2024 instruction predates the change to the statutory amounts.</p>
+          <dl class="rules">
+            <div><dt>Major Capability</dt><dd>ACAT I or II. Use the signed acquisition category.</dd></div>
+            <div><dt>Middle Tier</dt><dd>More than $100 million over the Middle Tier period.</dd></div>
+            <div><dt>Software Acquisition</dt><dd>More than $100 million over any five-year period.</dd></div>
+            <div><dt>Defense Business Systems</dt><dd>BCAT I or II and more than $100 million over any five-year period.</dd></div>
+            <div><dt>Acquisition of Services</dt><dd>SCAT I, or services directly supporting a current or former acquisition program with CSDR requirements. Check the supported program when sizing the effort.</dd></div>
+            <div><dt>Urgent Capability</dt><dd>Above $100 million in acquisition expenditures, the plan approval authority decides. Other high-interest programs above $100 million in total acquisition expenditures may also be directed to report.</dd></div>
+          </dl>
+          <p>For programs estimated to exceed the ACAT I, BCAT I, SCAT I or ACAT I-equivalent threshold, the plan approval authority is CAPE’s Deputy Director for Cost Assessment. Otherwise, consult the Service Cost Agency director or highest-level equivalent. Keep the plan approval and any waiver decision as separate records.</p>
+          <p>For direct MCA support, use the supported MCA’s total projected expenditures. For sustainment, use the acquisition-phase pathway and coverage even after reclassification. For an effort spanning covered programs, apply the effort rules and confirm the scope with the cost working integrated product team (CWIPT). <a href="https://www.esd.whs.mil/Portals/54/Documents/DD/issuances/dodi/500073p.pdf#page=45">§ 4.3 and Table 1, pp. 45–46</a> · <a href="https://www.esd.whs.mil/Portals/54/Documents/DD/issuances/dodi/500073p.pdf#page=49">Special cases, p. 49</a></p>
+        </div></details>
+        <details id="effort-rules"><summary>Effort thresholds and report families</summary><div>
+          <p>Within a covered program, screen each reporting effort in then-year dollars using its estimated cost at completion (EAC). Include expected authorized changes and every possible option. Establish the reporting scope for a mixed effort with the CWIPT.</p>
+          <dl class="rules">
+            <div><dt>Cost and quantity</dt><dd>FlexFile and Quantity Data Report above $50 million for any effort, or above $20 million for software or an effort designated high interest by the plan approval authority.</dd></div>
+            <div><dt>Software resources</dt><dd>Above $20 million for a software effort on any pathway. Verify DD Form 3026-1 for development, 3026-2 for maintenance or 3026-3 for enterprise resource planning development. Include requirements analysis, integration, testing, patches and software support.</dd></div>
+            <div><dt>Technical data</dt><dd>Above $50 million. Subcontracts enter this column only when designated high interest.</dd></div>
+            <div><dt>Maintenance and repair parts</dt><dd>Above $50 million for a sustainment effort, with the same high-interest exception for subcontracts.</dd></div>
+            <div><dt>Contractor business data</dt><dd>DD Form 1921-3 applies to a contractor business entity with any individual CSDR-covered contract or subcontract expected to exceed $250 million. Check every qualifying individual instrument at that unit. Foreign companies and units based solely on MTA contracts are excepted.</dd></div>
+          </dl>
+          <p>Include applicable government-performed work, agreements, purchase requests and work orders. For an IDIQ, ordering agreement or similar vehicle crossing a threshold in total, the CWIPT determines reporting orders and whether the whole vehicle reports. The contracting officer specifies applicability at the awarded task or delivery order. Include FMS content on a qualifying mixed contract. For an FMS-only contract crossing a threshold, consult CAPE. If the screens omit most program spending, the PM and approval authority develop a tailored collection plan.</p>
+          <p>With the plan approval authority’s concurrence, the DD Form 1921 series and contract WBS dictionary can substitute for the contractor cost report. Alternative technical or repair-parts data formats also need the authority’s concurrence. <a href="https://www.esd.whs.mil/Portals/54/Documents/DD/issuances/dodi/500073p.pdf#page=47">Table 2, pp. 47–48</a> · <a href="https://www.esd.whs.mil/Portals/54/Documents/DD/issuances/dodi/500073p.pdf#page=49">Special cases, p. 49</a> · <a href="https://cade.osd.mil/policy/dids">CADE forms and data item descriptions</a></p>
+        </div></details>
+        <details id="document-rules"><summary>From a reporting plan to a due date</summary><div>
+          <ol>
+            <li>Map funding, performers and effort boundaries in the program resource distribution table. Verify the approved DD Form 2794 for each reporting entity, including the report families, work breakdown structure, submission events and dates.</li>
+            <li>Match the plan to the executed award and modifications, contract data requirements lists (CDRLs), data item descriptions (DIDs), or signed government work order or agreement. Verify flowdown and order-level terms with contracting. Record the actual deliverable, entity, scope and due date from those records.</li>
+            <li>For a procurement contract, verify the version of DFARS 252.234-7004 applicable to the instrument. Under 2026-O0011 Revision 1, Basic requires a qualifying program above $100 million, a contract above $50 million and the § 234.7101(a)(1) criteria. Alternate I uses a qualifying program above $100 million, a contract above $20 million through $50 million inclusive, and § 234.7101(a)(2) or (b). Software or a high-interest effort label alone leaves the clause unresolved.</li>
+            <li>Check the signed waiver’s scope, issuing authority and effective period. Section 3227(c) and deviation § 234.7103 reserve waiver to the Director of CAPE. Verify the delegation if relying on a deputy signature under the manual. Tailoring and waiver are separate decisions.</li>
+          </ol>
+          <p>For solicitation planning, the manual specifies notice at least 90 days before release for non-MTA contracts and 21 days for MTA. MTA and urgent operational need plans require approval within 21 days of notification. Other plans require approval at least 30 days before solicitation. Contracting obtains written preaward documentation or a signed waiver. Under either August 2026 clause, the contractor completes a readiness review within 60 days of award or definitization.</p>
+          <p><a href="https://www.esd.whs.mil/Portals/54/Documents/DD/issuances/dodm/500004p.pdf#page=11">DoDM 5000.04 §§ 5.1–5.3</a> · <a href="https://www.acq.osd.mil/dpap/dars/classdev/DFARS_RFO/Part-234/2026-O0011_Rev1_TAB_A1_DFARS_Part_234.docx">Deviation §§ 234.7101–.7105 and clause (Word)</a> · <a href="https://www.acq.osd.mil/dpap/dars/dfars_far_overhaul_class_deviations.html">Current DARS deviation register</a></p>
+        </div></details>
+      </section>
+    </div>
+  </main>
+  <footer><span>AAF Atlas</span><span>Policy review · 6 Dec 2026</span></footer>
+  <section id="atlas-about" class="atlas-intro-panel" aria-labelledby="atlas-intro-title">
+    <div class="intro-banner"><img class="intro-art" src="assets/atlas-overview.webp" alt=""><div class="intro-heading"><p class="intro-overline">Adaptive Acquisition Framework</p><h2 id="atlas-intro-title" tabindex="-1">Welcome to the AAF Atlas</h2></div><button type="button" class="intro-close" aria-label="Close introduction"><img src="icons/x.svg" alt=""></button></div>
+    <div class="intro-content"><p id="atlas-intro-lead">A public pathway guide for cost analysts, acquisition teams and people learning the framework.</p><p class="intro-scope">Use this assistant to identify potential reporting requirements. Choose a pathway, screen one effort, then compare the finding with the signed plan and implementing documents. Only public, non-CUI categories belong here.</p>
+    <div class="intro-actions"><a class="intro-primary" href="#assistant" data-intro-continue>Open CSDR assistant</a><a class="intro-secondary" href="guide.html">Browse analyst questions</a></div></div>
+  </section>
+</body>
+</html>

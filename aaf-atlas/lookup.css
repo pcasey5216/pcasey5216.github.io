@@ -33,6 +33,30 @@
 }
 .panel-intro { margin-top: 12px; font-size: 15px; }
 .panel-intro strong, .lookup-reference strong { color: #e0e6ef; }
+.lookup-companion {
+  display: inline-flex; align-items: center; gap: .5em; min-height: 44px;
+  color: var(--blue); text-underline-offset: 3px; font-size: 15px;
+}
+.assistant-link { display: flex; width: fit-content; align-items: center; gap: .45em; margin-bottom: 5px; }
+.year-box {
+  padding: 14px 16px; margin: 18px 0; background: #1a2028;
+  border: 1px solid #495461; border-radius: 8px;
+}
+.year-box label { display: block; color: #f1f4f9; font-weight: 600; }
+.year-box select {
+  color-scheme: dark; border: 1px solid #778391; background: #121820; color: #f1f4f9;
+  font: inherit; min-height: 44px; width: 100%; padding: 6px 9px; margin: 8px 0;
+}
+.year-box select:focus-visible, .year-box summary:focus-visible {
+  outline: 2px solid var(--blue); outline-offset: 3px;
+}
+.year-box p { color: #bbc5d1; font-size: 13px; line-height: 1.48; }
+#year-note { margin-top: 6px; color: #f0d4aa; }
+.year-method { margin-top: 6px; }
+.year-method p { margin: 5px 0 8px; }
+.year-method summary {
+  min-height: 44px; padding-block: 12px; font-weight: 600; font-size: 14px; cursor: pointer;
+}
 .band-panel fieldset { padding: 0; border: none; margin: 22px 0 0; min-width: 0; }
 .band-panel legend { padding: 0; color: #f1f4f9; font-weight: 650; font-size: 17px; }
 .group-help { margin: 4px 0 9px; font-size: 13px; }
@@ -62,6 +86,7 @@
 .output-header .kicker { color: #e5c79b; margin-bottom: 13px; }
 .output-header h2 { font-size: clamp(25px, 2.2vw, 36px); }
 #outcome-description, .result-block p { margin: 10px 0 8px; font-size: 15px; }
+.selection-summary { color: #e8ceaa; font-size: 13px; line-height: 1.6; }
 .measure-results { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 15px 0; }
 .measure-results div { border-left: 2px solid #8b7656; padding: 2px 8px; }
 .measure-results dt { color: #b6bfcb; font-size: 12px; }
