@@ -213,8 +213,12 @@
     const trip = {route, control, side:leavingMap ? "flight" : "map"};
     if (transferring) {
       const source = new URL(location.href);
-      source.hash = "transfer-from-"+branch;
-      saveJourney({route,side:"flight",control,returnBranch:branch},source);
+      const returnNote = link.matches(".transfer-rail-link")
+        ? document.querySelector(".stop-record [data-in-view]")?.id : null;
+      const notes = returnNote && link.closest(".journey");
+      const returnPosition = notes && {top:notes.scrollTop,width:notes.clientWidth,height:notes.clientHeight};
+      source.hash = returnNote || "transfer-from-"+branch;
+      saveJourney({route,side:"flight",control,returnBranch:branch,returnNote,returnPosition},source);
     } else if (leavingMap) saveJourney({...trip, side:"map"});
     else rememberFlight(trip);
     const destination = new URL(link.href);
@@ -295,7 +299,27 @@
     if (arriving) takeControl({type:"change"});
   });
   window.addEventListener("pagehide", finishMotion);
-  window.addEventListener("popstate", () => {if (arriving || departing) finishMotion();});
+  function focusTransferOrigin() {
+    const trip=history.state?.atlasJourney;
+    if (!trip?.returnBranch || !transferDestinations.has(trip.returnBranch)) return;
+    if (trip.returnNote) {
+      if (location.hash === "#"+trip.returnNote) {
+        const rail=document.querySelector('.flight .transfer-rail-link[data-transfer-branch="'+trip.returnBranch+'"]');
+        const notes=rail?.closest(".journey"), position=trip.returnPosition;
+        if (position && notes && position.width===notes.clientWidth && position.height===notes.clientHeight) {
+          notes.scrollTo({top:position.top,behavior:"instant"});
+        }
+        rail?.focus({preventScroll:true});
+      }
+    } else if (location.hash === "#transfer-from-"+trip.returnBranch) {
+      document.getElementById("transfer-from-"+trip.returnBranch)?.focus({preventScroll:true});
+    }
+  }
+  window.addEventListener("popstate", () => {
+    if (arriving || departing) finishMotion();
+    // Same-document returns switch the receiving brief back to the rail during popstate.
+    if (history.state?.atlasJourney?.returnBranch) requestAnimationFrame(focusTransferOrigin);
+  });
   window.addEventListener("pageshow", event => {
     const back = event.persisted || performance.getEntriesByType("navigation")[0]?.type === "back_forward";
     const previous = history.state?.atlasJourney;
@@ -307,9 +331,7 @@
         receiving.querySelector("[data-handoff-title]")?.focus({preventScroll:true});
       }
     });
-    if (back && previous?.returnBranch) {
-      document.getElementById("transfer-from-"+previous.returnBranch)?.focus({preventScroll:true});
-    }
+    if (back && previous?.returnBranch) requestAnimationFrame(focusTransferOrigin);
     if (!document.querySelector(".map-scene")) return;
     if (!back && entry?.side === "map") {
       const canonical = new URL(location.href);

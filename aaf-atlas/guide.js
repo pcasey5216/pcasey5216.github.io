@@ -9,7 +9,10 @@
   const result = document.querySelector("#result-count");
   const empty = document.querySelector("#empty-state");
   const normalize = value => value.toLowerCase().normalize("NFKD")
-    .replace(/[\u0300-\u036f]/g, "").replace(/[’']/g, "").replace(/[^a-z0-9]+/g, " ").trim();
+    .replace(/[\u0300-\u036f]/g, "").replace(/[’']/g, "")
+    .replace(/\broll[\s‐‑–-]+out\b/g,"rollout")
+    .replace(/\bcarr(?:y|ies|ied|ying)(?:[\s‐‑–-]*over)?\b/g,"carry")
+    .replace(/[^a-z0-9]+/g, " ").trim();
   const corpus = new Map(items.map(item => [
     item, normalize(item.dataset.keywords + " " + item.textContent),
   ]));
@@ -86,6 +89,42 @@
   clear.addEventListener("click", () => { clearFilters(); query.focus(); });
   window.addEventListener("hashchange", () => revealFragment(true));
 
+  // A phone may discard this document while the reader visits a workpaper or source.
+  // Keep the return point with this guide entry in the tab's Back history.
+  document.addEventListener("click", event => {
+    const link = event.target.closest("a[href]");
+    if (!link || event.defaultPrevented || event.button !== 0 || event.ctrlKey || event.metaKey ||
+        event.shiftKey || event.altKey || (link.target && link.target !== "_self") || link.hasAttribute("download")) return;
+    const destination = new URL(link.href);
+    if (destination.origin === location.origin && destination.pathname === location.pathname &&
+        destination.search === location.search) return;
+    const guideReturn = {
+      query:query.value, scope:scope.value, open:items.filter(item => item.open).map(item => item.id),
+      answer:link.closest(".answer")?.id, href:link.getAttribute("href"), y:window.scrollY,
+      stopLists:stopLists.map(({disclosure}) => disclosure.open)
+    };
+    try { history.replaceState({...history.state, guideReturn}, ""); } catch {}
+  });
+
+  function restoreGuide(saved) {
+    query.value = saved.query;
+    scope.value = saved.scope;
+    filter();
+    const expanded = new Set(saved.open);
+    items.forEach(item => { item.open = expanded.has(item.id); });
+    stopLists.forEach(({disclosure},i) => { disclosure.open = Boolean(saved.stopLists[i]); });
+    const section = document.getElementById(saved.answer) || document;
+    const link = [...section.querySelectorAll("a[href]")].find(a =>
+      a.getAttribute("href") === saved.href && a.getClientRects().length);
+    requestAnimationFrame(() => {
+      window.scrollTo({top:saved.y,behavior:"instant"});
+      if (link) {
+        link.focus({preventScroll:true});
+        link.scrollIntoView({block:"nearest",behavior:"instant"});
+      }
+    });
+  }
+
   // When clicking the same link twice, hashchange does not fire the second time.
   document.addEventListener("click", event => {
     const link = event.target.closest("a[href^='#']");
@@ -102,5 +141,15 @@
   // On entry, the browser resolves its native fragment after deferred scripts.
   // Open the content now and place keyboard focus once that navigation finishes.
   revealFragment(false);
-  window.addEventListener("pageshow",event => { if (!event.persisted) revealFragment(true); });
+  window.addEventListener("pageshow",event => {
+    const saved = history.state?.guideReturn;
+    const returning = event.persisted || performance.getEntriesByType("navigation")[0]?.type === "back_forward";
+    if (returning && saved) restoreGuide(saved);
+    else if (!event.persisted) revealFragment(true);
+    if (saved) {
+      const state = {...history.state};
+      delete state.guideReturn;
+      try { history.replaceState(state, ""); } catch {}
+    }
+  });
 })();

@@ -74,6 +74,35 @@
     render();
   }
 
+  function rememberBands() {
+    const state = { ...history.state };
+    const rdte = selected("rdte"), procurement = selected("procurement");
+    if (rdte || procurement) state.atlasLookup = {rdte, procurement};
+    else delete state.atlasLookup;
+    try { history.replaceState(state, ""); } catch { /* Some offline viewers restrict history. */ }
+  }
+
+  // Back can rebuild the page or resume it from the browser's page cache.
+  // Remember just the two categorical selections on the entry being left.
+  document.addEventListener("click", event => {
+    const link = event.target.closest("a[href]");
+    if (link && !link.getAttribute("href").startsWith("#")) rememberBands();
+  });
+  window.addEventListener("pagehide", rememberBands);
+  window.addEventListener("pageshow", event => {
+    if (event.persisted) { render(); return; }
+    const entry = performance.getEntriesByType("navigation")[0];
+    const saved = entry?.type === "back_forward" && history.state?.atlasLookup;
+    if (saved) {
+      for (const input of controls.querySelectorAll("input[type=radio]")) {
+        input.checked = saved[input.name] === input.value;
+      }
+      render();
+    } else {
+      clearSelections();
+      if (history.state?.atlasLookup) rememberBands();
+    }
+  });
   controls.addEventListener("change", render);
   reset.addEventListener("click", () => {
     clearSelections();
