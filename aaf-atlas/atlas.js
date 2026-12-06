@@ -204,6 +204,9 @@
   function measure() {
     const origin = isReading() ? 0 : journey.getBoundingClientRect().top;
     const topInset = inset(), start = hostPosition() - origin - topInset;
+    // Native fragment navigation can run after load. Align it with the same
+    // unobscured notes area used by the stop controls.
+    journey.style.setProperty("--rail-note-inset", topInset + "px");
     offsets = records.map(record => Math.max(0, record.getBoundingClientRect().top + start));
     beatOffsets = records.map(record => stopBeats.get(record).map(section => section.getBoundingClientRect().top + start));
     const height = isReading() ? innerHeight : journey.clientHeight;
