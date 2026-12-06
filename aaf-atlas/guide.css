@@ -113,3 +113,23 @@ footer a { margin-inline-start: auto; }
   .top nav{flex-wrap:wrap;gap:4px 17px}
   .top nav a{min-height:32px}
 }
+@media screen and (max-width: 760px) {
+  .filter-grid input, .filter-grid select { font-size: 16px; min-height: 44px; }
+  .mobile-stop-links { margin-block-start: 8px; }
+  .mobile-stop-links summary {
+    width: fit-content; padding-block: 11px; min-height: 44px;
+    font-size: .88rem; font-weight: 600; color: var(--amber); cursor: pointer;
+  }
+  .mobile-stop-links + .answers { margin-top: 2px; }
+  .sources a, .flight-links a, .permalink, .rail li a {
+    display: inline-flex; align-items: center; min-height: 44px;
+  }
+  .results-bar button { min-height: 44px; }
+}
+@media screen and (max-width: 510px) {
+  .top-inner { gap: 0; }
+  .top nav { width: 100%; flex-wrap: nowrap; justify-content: space-between; gap: 0; }
+  .top nav a { min-height: 44px; font-size: clamp(.75rem, 3.2vw, .88rem); }
+  .intro { padding-block: 22px 20px; }
+  .intro h1 { font-size: clamp(2.1rem, 9vw, 2.75rem); margin-block: 10px 12px; }
+}
