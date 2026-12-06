@@ -17,15 +17,29 @@
     <a data-atlas-intro="" class="atlas-about-trigger" href="#atlas-about" aria-label="About the AAF Atlas" title="About the AAF Atlas"><span class="atlas-about-icon" aria-hidden="true">i</span><span class="atlas-about-label">About</span></a></div><nav class="main-nav" aria-label="Reference tools"><a href="index.html#pathways">Pathways</a><a href="guide.html">Field guide</a><a href="products.html">Cost products</a><a class="current" aria-current="page" href="lookup.html">Cost lookup</a></nav>
   </div></header>
   <main id="lookup" tabindex="-1">
-    <div class="mast"><div class="kicker"><span class="route-dash"></span> Cost reference <span class="slash">/</span> FY 2024 constant dollars</div>
-      <h1>Cost lookup</h1><p>Which spending threshold does your program cross, and what does that mean for ACAT and cost reporting?</p>
+    <div class="mast"><div class="kicker"><span class="route-dash"></span> Cost reference <span class="slash">/</span> Program thresholds</div>
+      <h1>Cost lookup</h1><p>Compare your program’s rough RDT&amp;E and procurement ranges with the major-system and MDAP thresholds.</p>
+      <a class="lookup-companion" href="csdr.html">Open the CSDR assistant <span aria-hidden="true">→</span></a>
     </div>
     <div class="lookup-container">
       <div class="lookup-grid">
         <section class="band-panel" aria-labelledby="band-heading">
           <h2 id="band-heading">Select two spending bands</h2>
-          <p class="panel-intro">Use approximate, non-CUI program-wide totals in <strong>FY 2024 constant dollars</strong>. Choose Unsure if the plausible amount spans a cutoff or uses another dollar basis.</p>
-          <noscript><p class="offline-note">Use the complete <a href="#matrix">band comparison table</a> below when JavaScript is off.</p></noscript>
+          <p class="panel-intro">Use separate, approximate, non-CUI program-wide totals. You only need to choose a range for each.</p>
+          <noscript><p class="offline-note">Use the <a href="#matrix">FY 2024 constant-dollar comparison table</a> below. It requires totals on that dollar basis.</p></noscript>
+          <div class="year-box" id="year-controls" hidden>
+            <label for="base-year">Base year of your estimate</label>
+            <select id="base-year" autocomplete="off" aria-describedby="year-help year-note"><option value="2024" selected>FY 2024 · statutory basis</option></select>
+            <p id="year-help">Use the fiscal year whose purchasing power your costs share. If only one total has that basis, choose Unsure for the other.</p>
+            <p id="year-note"></p>
+            <details class="year-method"><summary>How the bands are adjusted</summary>
+              <p>In FY 2024 constant dollars, the major-system thresholds are $275M for RDT&amp;E and $1.3B for procurement. The MDAP thresholds are $1B and $4.5B respectively. A statutory crossing requires an amount above the threshold.</p>
+              <p>For each band, multiply its FY 2024 cutoff by the selected fiscal year’s GDP price index and divide by the FY 2024 index. Both categories use OMB’s economy-wide GDP chained price index as a rough inflation proxy. Program-specific escalation and spending profiles require separate analysis.</p>
+              <p id="factor-detail"></p>
+              <p>OMB’s FY 2027 Budget, Table 10.1, covers FY 1940–2031. FY 2026–2031 are estimates in that edition. For a decision, confirm the program’s constant-dollar basis and applicable indices with the component cost office. An official adjustment to an MDAP threshold follows 10 U.S.C. § 4202.</p>
+              <div class="citations"><a href="https://www.govinfo.gov/app/details/BUDGET-2027-TAB/BUDGET-2027-TAB-11-1" rel="noreferrer">OMB Table 10.1 · April 2026</a> · <a href="https://www.cape.osd.mil/files/Reports/OSDCAPEEscalationHandbook2021.pdf#page=98" rel="noreferrer">CAPE inflation handbook · indices</a> · <a href="https://uscode.house.gov/us/usc/t10/s4202/" rel="noreferrer">10 U.S.C. § 4202</a></div>
+            </details>
+          </div>
           <div id="band-controls" hidden><fieldset aria-describedby="rdte-help"><legend>RDT&amp;E</legend><p class="group-help" id="rdte-help">Research, development, test and evaluation across the program.</p><div class="bands"><label class="band"><input type="radio" name="rdte" value="lower" autocomplete="off"><span>$275M or less</span></label><label class="band"><input type="radio" name="rdte" value="middle" autocomplete="off"><span>Over $275M to $1B<small>Upper endpoint included</small></span></label><label class="band"><input type="radio" name="rdte" value="upper" autocomplete="off"><span>Over $1B</span></label><label class="band"><input type="radio" name="rdte" value="unsure" autocomplete="off"><span>Unsure<small>Cutoff or basis uncertain</small></span></label></div></fieldset><fieldset aria-describedby="procurement-help"><legend>Procurement</legend><p class="group-help" id="procurement-help">Include procurement for all planned increments or spirals.</p><div class="bands"><label class="band"><input type="radio" name="procurement" value="lower" autocomplete="off"><span>$1.3B or less</span></label><label class="band"><input type="radio" name="procurement" value="middle" autocomplete="off"><span>Over $1.3B to $4.5B<small>Upper endpoint included</small></span></label><label class="band"><input type="radio" name="procurement" value="upper" autocomplete="off"><span>Over $4.5B</span></label><label class="band"><input type="radio" name="procurement" value="unsure" autocomplete="off"><span>Unsure<small>Cutoff or basis uncertain</small></span></label></div></fieldset>
             <div class="band-actions"><a id="jump-result" href="#outcome-heading" hidden>View result</a><button id="reset-bands" type="button" disabled>Clear selections</button><a href="#matrix">Read the table</a></div></div>
           <p class="privacy">Selections stay in this page and reset when you reload.</p>
@@ -33,6 +47,7 @@
         <section class="lookup-output" aria-labelledby="outcome-heading">
           <div class="output-header"><div class="kicker"><span class="route-dash"></span> Statutory cost screen</div>
             <h2 id="outcome-heading" tabindex="-1">Compare the bands</h2><p id="outcome-description">Choose both bands to see the statutory amount crossed. You can select Unsure for either measure.</p>
+            <p class="selection-summary" id="result-bands" hidden></p>
             <dl id="measure-results" class="measure-results" hidden>
               <div><dt>Major-system amount</dt><dd id="major-state"></dd></div><div><dt>MDAP amount</dt><dd id="mdap-state"></dd></div>
             </dl>
@@ -44,6 +59,7 @@
           </section>
           <section class="result-block"><h3>Cost and Software Data Reporting (CSDR)</h3>
             <p id="csdr-explanation">Start with the program, then check each effort. The approved reporting plan and the applicable award, agreement or government work order identify the reports and due dates.</p>
+            <a class="detail-link assistant-link" href="csdr.html">Open the CSDR assistant <span aria-hidden="true">→</span></a>
             <a class="detail-link" href="#reporting-guidance">Cost collection and reporting rules</a>
           </section>
         </section>
@@ -51,7 +67,7 @@
       <div class="sr-only" role="status" aria-live="polite" aria-atomic="true" id="lookup-status"></div>
       <div class="lookup-reference">
         <h2 id="matrix">Band comparison table</h2>
-        <p>Rows show RDT&amp;E. Columns show procurement. Either spending category can cross a threshold. An amount exactly at a cutoff stays in the band that ends there.</p>
+        <p>Rows show RDT&amp;E. Columns show procurement. Either spending category can cross a threshold. <span id="matrix-boundary">An amount exactly at a statutory cutoff stays in the band that ends there.</span></p>
         <p id="matrix-scroll-help">Scroll sideways to compare procurement bands.</p>
         <div class="matrix-scroll" role="region" aria-label="All sixteen band combinations" aria-describedby="matrix-scroll-help" tabindex="0">
           <table><caption><span>Statutory result by band · FY 2024 constant dollars</span></caption><thead><tr><th scope="col">RDT&amp;E ↓<br>Procurement →</th><th scope="col">$1.3B or less</th><th scope="col">Over $1.3B to $4.5B</th><th scope="col">Over $4.5B</th><th scope="col">Unsure</th></tr></thead>
