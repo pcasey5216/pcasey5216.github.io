@@ -6,7 +6,10 @@
   const clear = finder.querySelector(".question-clear");
   const status = finder.querySelector(".question-status");
   const words = value => value.toLowerCase().normalize("NFKD")
-    .replace(/[\u0300-\u036f’']/g,"").match(/[a-z0-9]+/g) || [];
+    .replace(/[\u0300-\u036f’']/g,"")
+    .replace(/\broll[\s‐‑–-]+out\b/g,"rollout")
+    .replace(/\bcarr(?:y|ies|ied|ying)(?:[\s‐‑–-]*over)?\b/g,"carry")
+    .match(/[a-z0-9]+/g) || [];
   const records = [...finder.querySelectorAll("[data-question]")].map(item => ({
     item,
     words: [...new Set(words(item.querySelector(".question-title").textContent+" "+item.dataset.terms))],
