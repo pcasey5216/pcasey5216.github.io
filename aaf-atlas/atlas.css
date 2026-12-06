@@ -403,3 +403,14 @@ dialog.scene-dialog[open]{display:flex;flex-direction:column;width:min(1730px,98
   }
   .mouse-hint img{display:none}
 }
+@media screen and (orientation:landscape) and (max-height:360px) and (max-width:760px){
+  :root{--header:46px}
+  .enhanced body[data-view="flight"] .mast{flex-wrap:nowrap;align-items:center;padding-block:3px}
+  .enhanced body[data-view="flight"] .mast h1{font-size:19px}
+  .enhanced body[data-view="flight"] .mast .branch-switch a{padding-inline:7px;font-size:12px}
+  .enhanced body[data-view="flight"] .journey{gap:10px;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr)}
+  .instrument:has(.stop-links:not([hidden]) a:first-child[aria-current]) .stage-foot .mouse-hint{display:none}
+  .flight .stage-foot .stage-index{margin-right:auto}
+  .enhanced body[data-view="flight"] .event-bar{flex-direction:column;align-items:stretch;gap:2px}
+  .event-actions{justify-content:space-between}
+}
