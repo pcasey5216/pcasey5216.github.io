@@ -11,3 +11,12 @@
 .index-row a{text-underline-offset:4px}.product-title{color:var(--route-color);font-weight:600}.event-title{color:var(--ink);font-size:14px}.index-row small{display:block;color:var(--soft);line-height:1.35;font-size:12px;margin-top:3px}
 #no-products{padding:16px;border:1px solid var(--edge);border-radius:5px}
 @media(max-width:630px){.product-filters{grid-template-columns:1fr auto;gap:8px}.product-filters label:first-child{grid-column:1/-1}.index-row{grid-template-columns:1fr;gap:5px}.event-title{font-size:13px}.index-row>div:last-child small{display:inline;margin-left:6px;font-size:11px}}
+@media screen and (max-width: 760px) {
+  .product-filters { margin-top: 18px; }
+  .product-filters input, .product-filters select, .product-filters button { font-size: 16px; min-height: 44px; }
+  .index-row a { display: inline-flex; align-items: center; min-height: 44px; }
+}
+@media screen and (max-width: 630px) {
+  .index-row { gap: 0; padding-block: 5px; }
+  .index-row small { margin-top: 0; }
+}

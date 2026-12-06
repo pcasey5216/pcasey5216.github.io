@@ -8,6 +8,27 @@
   const key = "aaf-atlas.introduction.v1";
   const sameTab = "AAF Atlas introduction dismissed";
   const heading = panel.querySelector("h2");
+  const directions = document.createElement("div");
+  directions.className = "intro-directions";
+  const actions = panel.querySelector(".intro-actions");
+  while (actions.parentNode.firstChild !== actions) {
+    directions.append(actions.parentNode.firstChild);
+  }
+  actions.before(directions);
+
+  // A short phone viewport can keep the actions visible while the directions scroll.
+  const sizeObserver = new ResizeObserver(() => {
+    if (directions.clientHeight && directions.scrollHeight > directions.clientHeight + 1) {
+      directions.tabIndex = 0;
+      directions.setAttribute("role", "region");
+      directions.setAttribute("aria-label", "Introduction and instructions");
+    } else {
+      directions.removeAttribute("tabindex");
+      directions.removeAttribute("role");
+      directions.removeAttribute("aria-label");
+    }
+  });
+  sizeObserver.observe(directions);
   let returnFocus;
   dialog.className = "atlas-intro-dialog";
   dialog.setAttribute("aria-labelledby",heading.id);

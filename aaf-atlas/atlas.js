@@ -18,6 +18,8 @@
   const stepButtons = [...document.querySelectorAll("[data-step]")];
   const brief = $(".brief-copy"), stopNav = $(".stop-nav");
   const itineraryLink = $(".itinerary-open"), eventName = $(".event-name");
+  const routeTools = $(".route-tools");
+  const phone = matchMedia("(max-width: 760px), (pointer: coarse) and (max-height: 550px)");
   const stagePhase = $(".stage-phase");
   const locationLabel = $(".mouse-hint span");
   const stopBeats = new Map(allRecords.map(record => [record, [...record.querySelectorAll("[data-beat]")]]));
@@ -26,6 +28,7 @@
   const initialRoute = pathway === "mta" ? "prototype" : pathway;
   let route, records = [], offsets = [], active = -1;
   let beatOffsets = [], activeBeat = -1, leadDistance = 0, maxScroll = 0;
+  let measuredWidth = 0, measuredScroll = 0;
   let renderer, mountFrame = 0, mountedRoute, frame = 0, camera = 0, target = 0, lastFrame = 0;
   let sheet, sheetHome, sheetNext, savedPosition, expandedStart, hasScrolled = false;
   let cameraLeg, mapApproach = 0;
@@ -44,12 +47,23 @@
   function applyMode() {
     const read = userView === "read" || (userView !== "flight" && motion.matches);
     document.body.dataset.view = read ? "read" : "flight";
-    mode.querySelector("span").textContent = read ? "Flight view" : "Reading view";
+    labelMode();
     mode.querySelector("img").src = read ? "icons/route.svg" : "icons/book-open.svg";
     mode.setAttribute("aria-label", read ? "Switch to flight view" : "Switch to reading view");
     mode.setAttribute("aria-pressed", String(read));
     journey.tabIndex = read ? -1 : 0;
     if (!read) { window.scrollTo(0, 0); requestRail(); }
+  }
+  function labelMode() {
+    mode.querySelector("span").textContent = phone.matches
+      ? (isReading() ? "Fly" : "Read")
+      : (isReading() ? "Flight view" : "Reading view");
+  }
+  function labelStopsMenu() {
+    if (!itineraryLink || !records.length) return;
+    itineraryLink.querySelector("span").textContent = phone.matches ? "Stops & tools" : "All "+records.length+" stops";
+    itineraryLink.setAttribute("aria-label", phone.matches
+      ? "All "+records.length+" stops and route tools" : "All "+records.length+" stops");
   }
   function requestRail() {
     if (!route || isReading() || handoffLanding() || mountedRoute === route || mountFrame) return;
@@ -176,7 +190,7 @@
     if (itineraryLink) {
       const id = "itinerary-"+route;
       itineraryLink.href = "#"+id; itineraryLink.dataset.sheet = id;
-      itineraryLink.querySelector("span").textContent = "All "+records.length+" stops";
+      labelStopsMenu();
     }
     active = activeBeat = -1;
     stage.classList.toggle("is-rendered", Boolean(renderer && mountedRoute === route));
@@ -203,6 +217,7 @@
       if (notes.style.getPropertyValue("--flight-tail") !== tail) notes.style.setProperty("--flight-tail",tail);
     }
     maxScroll = (isReading() ? document.documentElement : journey).scrollHeight - height;
+    measuredWidth = innerWidth;
   }
   function focusBeat(index, beat) {
     const record = records[index], section = stopBeats.get(record)[beat];
@@ -233,6 +248,7 @@
   function update(snap = false) {
     if (!offsets.length) return;
     const y = hostPosition(), last = records.length-1;
+    if (measuredWidth === innerWidth) measuredScroll = y;
     const atEnd = maxScroll > 0 && y >= maxScroll-2;
     const sight = y + leadDistance;
     let index = 0;
@@ -258,7 +274,8 @@
       });
       if (eventName) eventName.textContent = records[index].dataset.short;
       if (stagePhase && records[index].dataset.phase) stagePhase.textContent = "Phase "+records[index].dataset.phaseNumber+" · "+records[index].dataset.phase;
-      if (locationLabel) locationLabel.textContent = index === last ? "Final stop" : "Scroll to " + records[index+1].dataset.short;
+      if (locationLabel) locationLabel.textContent = index === last ? "Final stop"
+        : matchMedia("(pointer: coarse)").matches ? "Swipe up to fly" : "Scroll to " + records[index+1].dataset.short;
     }
     // Notes have measured positions so expanding policy detail changes the
     // available reading distance without assigning extra weight to that detail.
@@ -278,7 +295,16 @@
       camera = target; lastFrame = 0; renderer.setProgress(camera,true);
     }
   }
-  function refresh() { if (!handoffLanding()) { measure(); update(true); } }
+  function refresh() {
+    if (handoffLanding()) return;
+    // A rotated phone can reflow thousands of pixels of notes before the current
+    // stop. Restore the analyst's place against the newly measured sections.
+    const reflow = offsets.length && measuredWidth !== innerWidth;
+    const mark = reflow && measuredScroll > 1 ? rememberPosition(measuredScroll) : null;
+    measure();
+    if (mark) restorePosition(mark);
+    update(true);
+  }
   function paint(now) {
     frame = 0;
     if (hasScrolled) { hasScrolled = false; update(); }
@@ -322,8 +348,7 @@
       ...beatOffsets[index].slice(1).map(n => n-leadDistance),
       index+1 < records.length ? offsets[index+1]-leadDistance : maxScroll];
   }
-  function rememberPosition() {
-    const y = hostPosition();
+  function rememberPosition(y = hostPosition()) {
     let index = 0;
     while (index+1 < offsets.length && offsets[index+1]-leadDistance <= y) index++;
     const bounds = readingBounds(index);
@@ -348,6 +373,11 @@
     const expanded = node === journey;
     if (expanded) savedPosition = rememberPosition();
     if (node.matches(".itinerary")) {
+      if (routeTools && !node.querySelector(".itinerary-tools")) {
+        const shortcuts = routeTools.cloneNode(true);
+        shortcuts.className = "itinerary-tools";
+        node.querySelector("h2").after(shortcuts);
+      }
       node.querySelectorAll(".schedule-event").forEach(link => {
         if (link.hash === "#"+records[Math.max(active,0)].id) link.setAttribute("aria-current","step");
         else link.removeAttribute("aria-current");
@@ -540,6 +570,7 @@
   journey.addEventListener("scroll",onScroll,{passive:true});
   window.addEventListener("scroll",onScroll,{passive:true});
   window.addEventListener("resize",refresh,{passive:true});
+  phone.addEventListener("change",() => {labelStopsMenu(); labelMode();});
   window.addEventListener("load",() => {
     if (enteredFromMap && !location.hash) refresh();
     else syncAddress();

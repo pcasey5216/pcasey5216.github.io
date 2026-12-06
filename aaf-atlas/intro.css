@@ -43,4 +43,30 @@ html:has(.atlas-intro-dialog[open]){overflow:hidden}
   .intro-task p{font-size:13px}.intro-task h3{font-size:15px}.intro-actions{gap:4px 12px;margin-top:12px}.intro-actions a{font-size:13px}
 }
 @media(max-height:510px){.intro-banner{min-height:78px;padding-block:11px}.intro-heading h2{font-size:26px}}
+@media (max-width:760px), (pointer:coarse) {
+  .atlas-about-trigger,.intro-close{min-width:44px;min-height:44px}
+  .intro-close{top:8px;right:8px}
+}
+@media (max-width:760px) and (min-height:281px), (pointer:coarse) and (min-height:281px) and (max-height:510px) {
+  .atlas-intro-dialog[open] .atlas-intro-panel{
+    display:flex;flex-direction:column;
+    max-height:calc(100dvh - 34px);
+  }
+  .intro-banner{flex:none}
+  .atlas-intro-dialog .intro-content{
+    display:flex;flex-direction:column;min-height:0;padding:0;
+  }
+  .intro-directions{overflow-y:auto;overscroll-behavior:contain;padding:16px 18px}
+  .intro-directions:focus-visible{outline:2px solid #b8d8cc;outline-offset:-3px}
+  .atlas-intro-dialog .intro-actions{
+    flex:none;align-items:center;justify-content:flex-start;gap:0 15px;
+    margin:0;padding:6px 18px;border-top:1px solid #3b464d;background:#1c242a;
+  }
+  .intro-actions a{min-height:44px}
+}
+@media (max-width:510px) and (min-height:281px) {
+  .atlas-intro-dialog .intro-actions{justify-content:space-between;gap:0 8px;padding:8px 16px 5px}
+  .intro-actions .intro-primary{justify-content:center;flex-basis:100%}
+  .intro-actions:has(> :last-child:nth-child(2)) .intro-secondary{margin-inline:auto}
+}
 @media print{.atlas-intro-dialog,.atlas-intro-panel,.atlas-about-trigger{display:none!important}}

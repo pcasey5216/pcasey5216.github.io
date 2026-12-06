@@ -80,6 +80,7 @@
 .matrix-scroll th { font-weight: 600; background: #161b23; }
 .matrix-scroll tbody tr:nth-child(even) { background: #12171f; }
 .matrix-note { color: var(--soft); }
+#matrix-scroll-help { display: none; }
 .reference-pair { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(20px,3vw,48px); margin: 38px 0; }
 .lookup-reference ol, .lookup-reference ul { padding-left: 21px; }
 .lookup-reference li { margin-bottom: 8px; font-size: 15px; }
@@ -107,4 +108,37 @@
   .band:not(:has(:checked)) { display: none; }
   .matrix-scroll { overflow: visible; }
   .matrix-scroll table { min-width: 0; }
+}
+@media screen and (max-width: 760px) {
+  .band-actions button, .band-actions a, .detail-link, .path-links a, .scope-row summary {
+    min-height: 44px;
+  }
+  .band-actions a, .detail-link, .path-links a { display: inline-flex; align-items: center; }
+  .lookup-page .citations a {
+    display: inline-flex; align-items: center; min-height: 44px;
+    max-width: 100%; line-height: 1.45; vertical-align: middle;
+  }
+  .scope-row { padding-block: 5px; }
+  .scope-row summary { padding-block: 10px; }
+}
+@media screen and (max-width: 600px) {
+  #matrix-scroll-help { display: block; margin-bottom: 7px; font-size: .85rem; color: #e5c79b; }
+  .matrix-scroll { margin-top: 7px; }
+  .matrix-scroll th:first-child {
+    position: sticky; left: 0; z-index: 1;
+    width: 100px; background: #1b2230; box-shadow: 1px 0 #536073;
+  }
+  .matrix-scroll caption { padding: 0; }
+  .matrix-scroll caption span {
+    display: block; position: sticky; left: 0; width: max-content;
+    max-width: calc(100vw - 2 * var(--side) - 2px); padding: 10px;
+  }
+}
+@media screen and (max-width: 460px) {
+  html:has(.lookup-page) { scroll-padding-top: 12px; }
+  #outcome-heading { scroll-margin-top: 46px; }
+  .lookup-page .main-nav { width: 100%; flex-wrap: nowrap; justify-content: space-between; gap: 0; }
+  .lookup-page .main-nav a { min-height: 44px; font-size: clamp(.75rem, 3.2vw, .88rem); }
+  .lookup-page .mast { padding-block: 18px; }
+  .band-actions { gap: 6px 12px; }
 }

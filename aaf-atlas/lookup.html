@@ -52,8 +52,9 @@
       <div class="lookup-reference">
         <h2 id="matrix">Band comparison table</h2>
         <p>Rows show RDT&amp;E. Columns show procurement. Either spending category can cross a threshold. An amount exactly at a cutoff stays in the band that ends there.</p>
-        <div class="matrix-scroll" role="region" aria-label="All sixteen band combinations" tabindex="0">
-          <table><caption>Statutory result by band · FY 2024 constant dollars</caption><thead><tr><th scope="col">RDT&amp;E ↓<br>Procurement →</th><th scope="col">$1.3B or less</th><th scope="col">Over $1.3B to $4.5B</th><th scope="col">Over $4.5B</th><th scope="col">Unsure</th></tr></thead>
+        <p id="matrix-scroll-help">Scroll sideways to compare procurement bands.</p>
+        <div class="matrix-scroll" role="region" aria-label="All sixteen band combinations" aria-describedby="matrix-scroll-help" tabindex="0">
+          <table><caption><span>Statutory result by band · FY 2024 constant dollars</span></caption><thead><tr><th scope="col">RDT&amp;E ↓<br>Procurement →</th><th scope="col">$1.3B or less</th><th scope="col">Over $1.3B to $4.5B</th><th scope="col">Over $4.5B</th><th scope="col">Unsure</th></tr></thead>
           <tbody><tr><th scope="row">$275M or less</th><td>Within both limits</td><td>Major-system amount only</td><td>Both thresholds crossed</td><td>Unresolved</td></tr><tr><th scope="row">Over $275M to $1B</th><td>Major-system amount only</td><td>Major-system amount only</td><td>Both thresholds crossed</td><td>Major-system amount crossed, MDAP open</td></tr><tr><th scope="row">Over $1B</th><td>Both thresholds crossed</td><td>Both thresholds crossed</td><td>Both thresholds crossed</td><td>Both thresholds crossed</td></tr><tr><th scope="row">Unsure</th><td>Unresolved</td><td>Major-system amount crossed, MDAP open</td><td>Both thresholds crossed</td><td>Unresolved</td></tr></tbody></table>
         </div>
         <p class="matrix-note">A known band can establish a crossing even when the other band is unknown. If the known band crosses only the major-system amount, the MDAP test stays open. A combined, then-year or unknown-basis total alone leaves both tests unresolved.</p>
