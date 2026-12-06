@@ -14,6 +14,32 @@
     item, normalize(item.dataset.keywords + " " + item.textContent),
   ]));
 
+  // Keep questions within reach on phones while retaining each pathway's stop links.
+  const compact = window.matchMedia("(max-width: 760px)");
+  const stopLists = groups.flatMap(group => {
+    const label = group.querySelector(":scope > .route-jumps");
+    const links = group.querySelector(":scope > .flight-links");
+    if (!label || !links) return [];
+    const disclosure = document.createElement("details");
+    disclosure.className = "mobile-stop-links";
+    const summary = document.createElement("summary");
+    summary.textContent = label.textContent.trim();
+    disclosure.append(summary);
+    return [{label, links, disclosure}];
+  });
+  function arrangeStopLinks() {
+    for (const {label, links, disclosure} of stopLists) {
+      if (compact.matches && !disclosure.isConnected) {
+        label.replaceWith(disclosure);
+        disclosure.append(links);
+      } else if (!compact.matches && disclosure.isConnected) {
+        disclosure.replaceWith(label, links);
+      }
+    }
+  }
+  arrangeStopLinks();
+  compact.addEventListener("change", arrangeStopLinks);
+
   function filter() {
     const words = normalize(query.value).split(" ").filter(Boolean);
     let found = 0;
