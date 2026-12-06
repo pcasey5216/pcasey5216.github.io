@@ -121,6 +121,26 @@
     }
     saveJourney({...trip, side:"flight"}, source);
   }
+  function transferScrollHost() {
+    return document.body.dataset.view === "read" ? document.scrollingElement : document.querySelector(".journey");
+  }
+  function rememberTransfer(link, route, control, branch) {
+    const isRail = link.matches(".transfer-rail-link");
+    const note = isRail && document.querySelector(".stop-record [data-in-view]");
+    const host = transferScrollHost();
+    const source = new URL(location.href);
+    source.hash = note?.id || "transfer-from-"+branch;
+    // A cold Back rebuilds native disclosures in their initial closed state.
+    // Earlier expanded content affects the scroll offset just as the current workpaper does.
+    const openDetails = [...document.querySelectorAll(".stop-record details[open]")].map(detail => {
+      const stop = detail.closest(".stop-record");
+      return [stop.id, [...stop.querySelectorAll("details")].indexOf(detail)];
+    });
+    saveJourney({route, side:"flight", control, returnBranch:branch, returnNote:note?.id,
+      returnExpanded:Boolean(link.closest("dialog.scene-dialog[open]")), openDetails,
+      returnPosition:host && {top:host.scrollTop, width:host.clientWidth, height:host.clientHeight}
+    }, source);
+  }
   function finishMotion() {
     generation++;
     arriving = departing = crossing = false;
@@ -211,15 +231,8 @@
     const route = leavingMap ? (link.dataset.mapRoute || link.dataset.routeChoice) : (document.body.dataset.pathway || "mca");
     const control = leavingMap ? (link.hasAttribute("data-route-choice") ? "list" : "pin") : (entry?.control || saved?.control || "pin");
     const trip = {route, control, side:leavingMap ? "flight" : "map"};
-    if (transferring) {
-      const source = new URL(location.href);
-      const returnNote = link.matches(".transfer-rail-link")
-        ? document.querySelector(".stop-record [data-in-view]")?.id : null;
-      const notes = returnNote && link.closest(".journey");
-      const returnPosition = notes && {top:notes.scrollTop,width:notes.clientWidth,height:notes.clientHeight};
-      source.hash = returnNote || "transfer-from-"+branch;
-      saveJourney({route,side:"flight",control,returnBranch:branch,returnNote,returnPosition},source);
-    } else if (leavingMap) saveJourney({...trip, side:"map"});
+    if (transferring) rememberTransfer(link, route, control, branch);
+    else if (leavingMap) saveJourney({...trip, side:"map"});
     else rememberFlight(trip);
     const destination = new URL(link.href);
     const still = !leavingMap && document.body.dataset.view === "read";
@@ -302,24 +315,43 @@
   function focusTransferOrigin() {
     const trip=history.state?.atlasJourney;
     if (!trip?.returnBranch || !transferDestinations.has(trip.returnBranch)) return;
-    if (trip.returnNote) {
-      if (location.hash === "#"+trip.returnNote) {
-        const rail=document.querySelector('.flight .transfer-rail-link[data-transfer-branch="'+trip.returnBranch+'"]');
-        const notes=rail?.closest(".journey"), position=trip.returnPosition;
-        if (position && notes && position.width===notes.clientWidth && position.height===notes.clientHeight) {
-          notes.scrollTo({top:position.top,behavior:"instant"});
-        }
-        rail?.focus({preventScroll:true});
+    const id=trip.returnNote || "transfer-from-"+trip.returnBranch;
+    if (location.hash !== "#"+id) return;
+    const anchor=document.getElementById(id);
+    const control=trip.returnNote
+      ? document.querySelector('.flight .transfer-rail-link[data-transfer-branch="'+trip.returnBranch+'"]') : anchor;
+    if (!anchor || !control) return;
+    if (Array.isArray(trip.openDetails)) {
+      const open=new Set(trip.openDetails.map(([stopId,index])=>stopId+":"+index));
+      for (const stop of document.querySelectorAll(".stop-record")) {
+        stop.querySelectorAll("details").forEach((detail,index)=>{
+          const wasOpen=open.has(stop.id+":"+index);
+          if (detail.open!==wasOpen) detail.open=wasOpen;
+        });
       }
-    } else if (location.hash === "#transfer-from-"+trip.returnBranch) {
-      document.getElementById("transfer-from-"+trip.returnBranch)?.focus({preventScroll:true});
     }
+    if (trip.returnExpanded) window.atlasFlightCamera?.expandPanel?.();
+    const host=transferScrollHost(), position=trip.returnPosition;
+    if (position && host) {
+      if (position.width===host.clientWidth && position.height===host.clientHeight) {
+        host.scrollTo({top:position.top,behavior:"instant"});
+      } else {
+        // After rotation the old pixel offset can belong to an entirely different note.
+        anchor.scrollIntoView({block:"start",behavior:"instant"});
+      }
+    }
+    control.focus({preventScroll:true});
+  }
+  function scheduleTransferReturn() {
+    if (history.state?.atlasJourney?.returnBranch) requestAnimationFrame(focusTransferOrigin);
   }
   window.addEventListener("popstate", () => {
     if (arriving || departing) finishMotion();
-    // Same-document returns switch the receiving brief back to the rail during popstate.
-    if (history.state?.atlasJourney?.returnBranch) requestAnimationFrame(focusTransferOrigin);
+    scheduleTransferReturn();
   });
+  // Some engines deliver the native fragment change after the traversal's first paint.
+  // Reapply the return after the pathway has finished switching away from the receiving brief.
+  window.addEventListener("hashchange", scheduleTransferReturn);
   window.addEventListener("pageshow", event => {
     const back = event.persisted || performance.getEntriesByType("navigation")[0]?.type === "back_forward";
     const previous = history.state?.atlasJourney;
