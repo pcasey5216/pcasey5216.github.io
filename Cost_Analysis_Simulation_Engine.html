@@ -12023,7 +12023,7 @@ renderHealth();
       line.m2 += delta * (cost-line.mean);
       if(cost < line.min) line.min = cost;
       if(cost > line.max) line.max = cost;
-      if(keep) line.samples.push(cost);
+      if(keep) line.samples[line.sampleCount++] = cost;
     }
 
     function newRiskAllocation(percent){
@@ -14460,7 +14460,8 @@ async function copyTSV(lines){
         m2: 0,
         min: Infinity,
         max: -Infinity,
-        samples: []
+        sampleCount: 0,
+        samples: new Float64Array(Math.ceil(n / stride))
       }));
 
       let expectedRisk = 0;
@@ -14492,7 +14493,7 @@ async function copyTSV(lines){
       if(useLHS){
         perms = [];
         for(let i=0; i<m; i++){
-          if(needsPause()) yield {phase:"Preparing samples", completed:0, total:n};
+          if(i === 0 || needsPause()) yield {phase:"Preparing Latin hypercube", completed:i, total:m, unit:"columns"};
           perms.push(lhsPermutation(n, rng));
         }
       }
@@ -14824,7 +14825,8 @@ async function copyTSV(lines){
         const approx = stride > 1;
         let p10=mean, p50=mean, p80=mean, p90=mean;
         if(st.samples && st.samples.length>1){
-          const arr = st.samples.slice().sort((a,b)=>a-b);
+          // Preserve unsorted trial order for rank drivers; typed-array sort is numeric.
+          const arr = st.samples.slice().sort();
           const q = (p)=>{
             const idx = clamp(Math.round(p*(arr.length-1)), 0, arr.length-1);
             return arr[idx];
@@ -17527,7 +17529,7 @@ try{
       const stamp = $("#runProgress");
       stamp.hidden = false;
       stamp.textContent = label + " • " + progress.phase + " • " +
-        progress.completed.toLocaleString() + " / " + progress.total.toLocaleString();
+        progress.completed.toLocaleString() + " / " + progress.total.toLocaleString() + " " + (progress.unit || "trials");
       $("#btnCancelRun").hidden = false;
     }
 

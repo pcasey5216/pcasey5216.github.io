@@ -99,10 +99,11 @@ async function benchmark(kind, trials){
         observer.observe({entryTypes:['longtask']});
         const start=performance.now();
         const progress=document.querySelector('#runProgress');
-        let first=null, advancing=null;
+        let first=null, preparation=null, advancing=null;
         const changes=new MutationObserver(()=>{
           if(progress && !progress.hidden){
             if(first===null) first=performance.now()-start;
+            if(preparation===null && /Preparing (?:samples|Latin hypercube)/.test(progress.textContent)) preparation=performance.now()-start;
             if(advancing===null && /Simulating/.test(progress.textContent)) advancing=performance.now()-start;
           }
         });
@@ -115,7 +116,7 @@ async function benchmark(kind, trials){
         observer.disconnect(); changes.disconnect();
         if(!diag.lastRunOk) throw Error(document.querySelector('#statusBox').innerText);
         const long=entries.filter(e=>e.startTime<end && e.startTime+e.duration>=start);
-        return {ms:end-start,firstFeedbackMs:first,firstTrialProgressMs:advancing,longTasks:long.length,
+        return {ms:end-start,firstFeedbackMs:first,firstPreparationMs:preparation,firstTrialProgressMs:advancing,longTasks:long.length,
           longestTaskMs:Math.max(0,...long.map(e=>e.duration)),lines:state.lines.length, FYs:state.lastFy.keys.length,
           execution:state.lastMeta.execution || 'Synchronous', mean:state.lastSummary.mean};
       });
@@ -139,7 +140,7 @@ async function benchmark(kind, trials){
     const last=runs.at(-1);
     if(kind==='100-line') assert.equal(last.FYs,10,'benchmark spans ten fiscal years');
     console.log(JSON.stringify({browser:b.version(),kind,trials,lines:last.lines,FYs:last.FYs,execution:last.execution,
-      medianMs:median('ms'),firstFeedbackMs:median('firstFeedbackMs'),firstTrialProgressMs:median('firstTrialProgressMs'),
+      medianMs:median('ms'),firstFeedbackMs:median('firstFeedbackMs'),firstPreparationMs:median('firstPreparationMs'),firstTrialProgressMs:median('firstTrialProgressMs'),
       medianLongTasks:median('longTasks'),medianLongestTaskMs:median('longestTaskMs'),peakRendererMiB,mean:last.mean}));
   } finally { await b.close(); }
 }
