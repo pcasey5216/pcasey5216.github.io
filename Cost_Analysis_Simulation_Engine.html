@@ -13268,7 +13268,11 @@ async function copyTSV(lines){
       const needsVarSampling = enableVarUnc && hasAnyVarUncertainty(st) && lineIsFormula.some(Boolean);
 
       const baseDetInfo = computeLineBaseDeterministicAll(lines, varMapDetRaw, varConv);
-      const baseDet = (baseDetInfo && Array.isArray(baseDetInfo.bases)) ? baseDetInfo.bases.map(b=> (Number.isFinite(Number(b)) ? Number(b) : 0)) : lines.map(()=>0);
+      const invalidBase = baseDetInfo.status.findIndex(s => !s.ok);
+      if(invalidBase !== -1){
+        throw new Error(`Line ${invalidBase + 1} (${lines[invalidBase].name}): ${baseDetInfo.status[invalidBase].msg}`);
+      }
+      const baseDet = baseDetInfo.bases;
 
       // Union FY keys
       const fySet = new Set();
@@ -13391,6 +13395,8 @@ async function copyTSV(lines){
       // Work vectors
       const z = new Float64Array(m);
       const y = new Float64Array(m);
+      const formulaFailures = new Map();
+      let invalidTrials = 0;
 
       for(let j=0;j<n;j++){
         // Base standard normals
@@ -13442,6 +13448,7 @@ async function copyTSV(lines){
 
         // Phase 4.2.2: If variable uncertainty is enabled, recompute formula bases per-iteration (supports LINE# refs).
         let basesIter = null;
+        let trialFailed = false;
         if(needsVarSampling){
           basesIter = new Float64Array(m);
           for(let ii=0; ii<m; ii++) basesIter[ii] = lineIsFormula[ii] ? 0 : baseDet[ii];
@@ -13449,7 +13456,6 @@ async function copyTSV(lines){
           for(const ii of _topoOrder){
             if(!lineIsFormula[ii]) continue;
             const expr = String(lines[ii].baseExpr||"").trim();
-            if(!expr){ basesIter[ii] = 0; continue; }
             const varL = makeVarLookup(varMapIterRaw, lines[ii].appn, varConv);
             const lookup = (name)=>{
               const k = String(name||"").trim().toUpperCase();
@@ -13462,8 +13468,27 @@ async function copyTSV(lines){
             };
             const r = tryEvalExpr(expr, lookup);
             const ok = r.ok && Number.isFinite(r.value) && r.value >= 0;
-            basesIter[ii] = ok ? r.value : 0;
+            if(ok){
+              basesIter[ii] = r.value;
+            }else{
+              basesIter[ii] = NaN;
+              trialFailed = true;
+              if(!formulaFailures.has(ii)){
+                const inputs = new Map();
+                const compiled = _exprCache.get(expr);
+                for(const token of compiled?.rpn || []){
+                  if(token.t === "var") inputs.set(token.v, lookup(token.v));
+                }
+                const example = Array.from(inputs, ([name, value]) => name + "=" + (Number.isFinite(value) ? Number(value.toPrecision(8)) : "undefined")).join(", ");
+                formulaFailures.set(ii, {count: 0, trial: j + 1, example, reason: r.msg || "Cost was negative"});
+              }
+              formulaFailures.get(ii).count++;
+            }
           }
+        }
+        if(trialFailed){
+          invalidTrials++;
+          continue;
         }
 
         for(let i=0;i<m;i++){
@@ -13528,6 +13553,14 @@ async function copyTSV(lines){
           conv.p80.push(qq.p80);
           convPtr++;
         }
+      }
+
+      if(invalidTrials){
+        const details = Array.from(formulaFailures, ([i, failure]) =>
+          `Line ${i + 1} (${lines[i].name}): ${failure.count} failures. Trial ${failure.trial}: ${failure.reason}. ${failure.example}`);
+        const error = new Error(`${invalidTrials} of ${n} trials had invalid formula costs (seed ${seed}). ${details.join(" | ")}. Edit the formula or its inputs and run again.`);
+        error.name = "SampledFormulaError";
+        throw error;
       }
 
       // Convergence evaluation (last 3 checkpoints) + recommended iterations
@@ -16211,7 +16244,9 @@ try{
         diag.lastRunOk = false;
         recordError(err, "run");
         renderDiagnostics(true);
-        setStatus("bad", "Run failed.", (err && err.message) ? err.message : String(err));
+        const title = err?.name === "SampledFormulaError" && state.lastSummary
+          ? "Run failed. Outputs show the previous successful run." : "Run failed.";
+        setStatus("bad", title, (err && err.message) ? err.message : String(err));
       }
     }
 
