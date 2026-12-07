@@ -2999,6 +2999,22 @@ body.layout-stack.layout-swap #cardInputs{ order: 2; }
      *********************/
 
     const $ = (sel, el=document) => el.querySelector(sel);
+    const diagnosticChild = parent !== window && window.name.startsWith("CASE-Diagnostic-");
+    let diagnosticDocument = "";
+    let diagnosticInProgress = false;
+
+    // The isolated page exercises the same import, save, and preference paths in its own storage.
+    if(diagnosticChild){
+      for(const name of ["localStorage","sessionStorage"]){
+        const items = new Map();
+        Object.defineProperty(window,name,{value:{
+          getItem(key){ return items.get(String(key)) ?? null; },
+          setItem(key,value){ items.set(String(key),String(value)); },
+          removeItem(key){ items.delete(String(key)); }
+        }});
+      }
+    }
+
 
     
 
@@ -3251,7 +3267,7 @@ body.layout-stack.layout-swap #cardInputs{ order: 2; }
 
       // Self-test status (regression harness)
       try{
-        const st = state && state.lastSelfTest;
+        const st = diag.lastSelfTest;
         if(st && typeof st.pass === "boolean"){
           lines.push(`Self-test: ${st.pass ? "PASS" : "FAIL"} @ ${st.ranAt || ""} (${st.ms || 0} ms)`);
         } else {
@@ -3310,13 +3326,13 @@ body.layout-stack.layout-swap #cardInputs{ order: 2; }
 
       lines.push("");
       if(diag.lastRunAt){
-        lines.push(`Last sim: ${diag.lastRunOk ? "OK" : "FAIL"} @ ${diag.lastRunAt}${diag.lastRunMs!=null ? " ("+diag.lastRunMs+" ms)" : ""}`);
+        lines.push(`Last sim: ${diag.lastRunOk == null ? "Pending" : diag.lastRunOk ? "OK" : "FAIL"} @ ${diag.lastRunAt}${diag.lastRunMs!=null ? " ("+diag.lastRunMs+" ms)" : ""}`);
       } else {
         lines.push("Last sim: —");
       }
       if(diag.lastSelfCheckAt){
         lines.push("");
-        lines.push(`Self-check: ${diag.lastSelfCheckOk ? "PASS" : "FAIL"} @ ${diag.lastSelfCheckAt}${diag.lastSelfCheckMsg ? " • " + diag.lastSelfCheckMsg : ""}`);
+        lines.push(`Self-check: ${diag.lastSelfCheckOk == null ? "Pending" : diag.lastSelfCheckOk ? "PASS" : "FAIL"} @ ${diag.lastSelfCheckAt}${diag.lastSelfCheckMsg ? " • " + diag.lastSelfCheckMsg : ""}`);
       }
 
       if(diag.lastError){
@@ -3360,31 +3376,7 @@ body.layout-stack.layout-swap #cardInputs{ order: 2; }
     // as a quick smoke/regression trigger. For simplicity and consistency, it runs
     // the same regression harness as the Self-test card.
     function runSelfCheck(){
-      try{
-        const card = document.getElementById("selfTestCard");
-        if(card){
-          // Ensure the user sees it.
-          try{ card.scrollIntoView({behavior:"smooth", block:"start"}); }catch{}
-        }
-        if(typeof runSelfTestUI === "function"){
-          // Mark that it was invoked; PASS/FAIL is tracked via state.lastSelfTest.
-          diag.lastSelfCheckAt = nowStamp();
-          diag.lastSelfCheckOk = null;
-          diag.lastSelfCheckMsg = "Launched self-test";
-          try{ renderDiagnostics(false); }catch{}
-          runSelfTestUI();
-          return true;
-        }
-        throw new Error("runSelfTestUI is not available");
-      }catch(err){
-        diag.lastSelfCheckAt = nowStamp();
-        diag.lastSelfCheckOk = false;
-        diag.lastSelfCheckMsg = (err && err.message) ? err.message : String(err);
-        recordError(err, "self-check");
-        setStatusFallback("bad","Self-check failed.", diag.lastSelfCheckMsg);
-        try{ renderDiagnostics(true); }catch{}
-        return false;
-      }
+      return runSelfTestUI();
     }
 
     // Expose for wiring/debugging (and to make it easy to verify in tests).
@@ -14774,6 +14766,7 @@ function exportCSV(){
     }
 
     function selfTestSuiteRun(){
+      if(!diagnosticChild) throw new Error("The full suite requires its private diagnostic frame.");
       const details = [];
       const started = (typeof performance !== 'undefined' && performance && typeof performance.now==='function') ? performance.now() : Date.now();
 
@@ -16114,25 +16107,83 @@ try{
       const ended = (typeof performance !== 'undefined' && performance && typeof performance.now==='function') ? performance.now() : Date.now();
       const ms = ended - started;
 
+      try{
+        const fixture = buildSelfTestState();
+        const line = { ...fixture.lines[0], id:"dollar-line", baseMode:"NUMBER",baseCost:100,baseExpr:"",
+          start:"2026-10-01",end:"2027-09-30",phase:"PARTIAL_FISCAL",dist:"DET",inflRule:"OFF",appn:"3400" };
+        line.phasing = sanitizePhasingDef(null,line);
+        const model = sanitizeScenarioPayload({...fixture, lines:[line], vars:[],
+          settings:{...fixture.settings,iterations:200,baseYearFY:2026,outputBasis:"TY"},
+          inflationTables:{"3400":{label:"Diagnostic",levels:{FY2026:1,FY2027:1.2}}}});
+        const check = (ok, label)=>details.push((ok ? "OK: " : "FAIL: ") + label);
+        check(Math.abs(simulate(model,model.settings.layers).summary.mean - 100) < 0.005, "Saved inflation override delivers $100 TY.");
+        model.lines[0].inflRule = "DEFAULT";
+        check(Math.abs(simulate(model,model.settings.layers).summary.mean - 120) < 0.005, "Applied 1.20 index delivers $120 TY.");
+        const frozen = snapshotEditableFromState(model);
+        model.lines[0].baseCost = 999;
+        check(frozen.lines[0].baseCost === 100, "Run input snapshot survives a later $999 edit.");
+        const lines = [{id:"old"},{id:"rate"},{id:"allowance"}];
+        check(formulaForOrder(bindLineReferences("LINE2 * 0.1",lines),lines.slice(1)) === "LINE1 * 0.1",
+          "Allowance keeps its rate reference when the first line is removed.");
+        check(Math.abs(pertBetaQuantile(0.5,1,5) - (1-Math.pow(0.5,0.2))) < 1e-8, "Beta(1,5) median agrees with its analytic quantile.");
+        model.vars = [newVar({name:"DRIVER",unit:"COUNT",value:10,dist:"UNIF",lowPct:-50,highPct:50})];
+        model.settings.layers.varUnc = true;
+        model.lines[0].baseMode = "FORMULA";
+        model.lines[0].baseExpr = "100 / MAX(0, DRIVER - 7.5)";
+        let rejected = false;
+        try{ simulate(model,model.settings.layers); }catch(e){ rejected = e.name === "SampledFormulaError"; }
+        check(rejected,"An undefined sampled formula withholds the estimate.");
+        const v = newVar({name:"RATE",unit:"RATE",basis:"BY",value:100,byFY:null});
+        check(newVar(v).byFY === null,"An inherited variable base year survives repeated normalization.");
+      }catch(e){ details.push("FAIL: Financial check: " + e.message); }
+
       const pass = !details.some(x=>String(x).startsWith('FAIL:'));
       return { pass, ms, details, res };
     }
 
-    function runSelfTestUI(){
-      setSelfTestUI('warn', 'Running self-test…', 'Executing seeded scenario and checks…', 'Running…', '—');
+    function isolatedSuite(){
+      return new Promise((resolve,reject)=>{
+        const frame = document.createElement("iframe");
+        frame.name = "CASE-Diagnostic-" + newId();
+        frame.title = "Private diagnostic model";
+        frame.setAttribute("sandbox","allow-scripts");
+        frame.setAttribute("aria-hidden","true");
+        frame.tabIndex = -1;
+        frame.style.cssText = "position:fixed;left:-20000px;top:0;width:1280px;height:900px;border:0;pointer-events:none";
+        const finish = ()=>{
+          clearTimeout(timer);
+          window.removeEventListener("message", receive);
+          frame.remove();
+        };
+        function receive(event){
+          if(event.source !== frame.contentWindow || event.data?.caseDiagnostic !== frame.name) return;
+          finish();
+          resolve(event.data.result);
+        }
+        const timer = setTimeout(()=>{ finish(); reject(new Error("Diagnostic frame timed out.")); },120000);
+        window.addEventListener("message", receive);
+        frame.srcdoc = diagnosticDocument;
+        document.body.appendChild(frame);
+      });
+    }
+
+    async function runSelfTestUI(){
+      if(diagnosticInProgress) return;
+      diagnosticInProgress = true;
+      diag.lastSelfCheckAt = nowStamp();
+      diag.lastSelfCheckOk = null;
+      diag.lastSelfCheckMsg = "Running isolated checks";
+      setSelfTestUI('warn','Running self-test…','Checking a private fictional estimate.','Running…','—');
       renderSelfTestOut('Running…');
-
-      setTimeout(()=>{
+      renderDiagnostics();
+      try{
         let r;
-        try{ r = selfTestSuiteRun(); }
-        catch(e){ r = { pass:false, ms:0, details:['FAIL: Self-test crashed: ' + (e?.message||String(e))] }; }
-
+        try{ r = await isolatedSuite(); }
+        catch(e){ r = {pass:false,ms:0,details:["FAIL: " + e.message]}; }
         const now = nowStamp();
-        try{
-          state.lastSelfTest = { ranAt: now, pass: !!r.pass, ms: Math.round(r.ms||0), details: (r.details||[]).slice(0, 200), build: DIAG_BUILD };
-          saveState();
-        }catch{}
-
+        diag.lastSelfCheckOk = !!r.pass;
+        diag.lastSelfCheckMsg = r.pass ? "Complete" : "See self-test details";
+        diag.lastSelfTest = {ranAt:now,pass:!!r.pass,ms:Math.round(r.ms||0),build:DIAG_BUILD};
         const topMsg = r.pass ? 'All checks passed.' : 'One or more checks failed.';
         setSelfTestUI(r.pass ? 'good' : 'bad', r.pass ? 'Self-test passed' : 'Self-test failed', topMsg, r.pass ? 'PASS' : 'FAIL', r.ms);
 
@@ -16144,8 +16195,8 @@ try{
         lines.push('');
         for(const d of (r.details||[])) lines.push(d);
 
-        if(r && r.res && r.res.summary){
-          const s = r.res.summary;
+        if(r.summary){
+          const s = r.summary;
           lines.push('');
           lines.push('Snapshot:');
           lines.push(`  PE   = ${fmtMoney(s.pe)}  (PE percentile ≈ ${(s.pePctl*100).toFixed(1)}%)`);
@@ -16156,12 +16207,13 @@ try{
         }
 
         renderSelfTestOut(lines);
-        try{ renderDiagnostics(false); }catch{}
-      }, 30);
+        renderDiagnostics();
+      }finally{ diagnosticInProgress = false; }
     }
 
     function renderSelfTestFromState(){
-      const st = state && state.lastSelfTest;
+      if(diagnosticInProgress) return;
+      const st = diag.lastSelfTest;
       const note = document.getElementById('selfTestNote');
       if(note){
         if(st && typeof st.pass === 'boolean') note.textContent = st.pass ? 'PASS' : 'FAIL';
@@ -16217,6 +16269,7 @@ try{
 
 
     function run(selfCheck=false){
+      if(selfCheck){ selfTest(); return; }
       // Pull from UI
       state.settings.iterations = clampInt($("#inIterations").value, 200, 200000);
       state.settings.seed = clampInt($("#inSeed").value, 0, 999999999);
@@ -16255,11 +16308,6 @@ try{
 
       if(errs.length){
         setStatus("bad", "Fix inputs before running.", errs[0] + (errs.length>1 ? ` (+${errs.length-1} more)` : ""));
-        return;
-      }
-
-      if(selfCheck){
-        selfTest();
         return;
       }
 
@@ -20619,6 +20667,8 @@ function initHelpCenter(){
 
 // -------- Init --------
     const boot = ()=>{ 
+      // Capture the static offline page before rendering analyst inputs or results.
+      if(!diagnosticChild) diagnosticDocument = "<!doctype html>\n" + document.documentElement.outerHTML;
       try{ 
         domCheck();
         try{ const hb = document.getElementById('helpBuildInfo'); if(hb) hb.textContent = `Build: ${DIAG_BUILD} — Runs locally in your browser (no data leaves your machine).`; }catch{}
@@ -20646,8 +20696,20 @@ function initHelpCenter(){
         renderDiagnostics(true);
       } 
     };
-    if(document.readyState === "loading") window.addEventListener("DOMContentLoaded", boot);
-    else boot();
+    function startPage(){
+      boot();
+      if(diagnosticChild){
+        let result;
+        try{
+          if(!diag.bootOk) throw new Error(diag.lastError?.msg || "Diagnostic page failed to start.");
+          const suite = selfTestSuiteRun();
+          result = {pass:suite.pass, ms:suite.ms, details:suite.details, summary:suite.res?.summary};
+        }catch(e){ result = {pass:false,ms:0,details:["FAIL: " + e.message]}; }
+        parent.postMessage({caseDiagnostic:window.name,result},"*");
+      }
+    }
+    if(document.readyState === "loading") window.addEventListener("DOMContentLoaded", startPage);
+    else startPage();
 
   </script>
 
