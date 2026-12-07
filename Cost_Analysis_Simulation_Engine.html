@@ -2065,7 +2065,7 @@ body.layout-stack.layout-swap #cardInputs{ order: 2; }
                 <label>
                   Scenario
                   <select id="scenarioSelect"></select>
-                  <div class="hint">Save/load named input sets for fast demos and reuse.</div>
+                  <div class="hint">Save and load the editable model, including line IDs, uncertainty layers, index tables, and input notes.</div>
                 </label>
 
                 <div style="display:flex; gap:8px; flex-wrap:wrap">
@@ -2338,6 +2338,7 @@ body.layout-stack.layout-swap #cardInputs{ order: 2; }
           </details>
 
           <div style="height:12px"></div>
+          <div hidden id="storageRecovery" role="alert">Browser storage failed. Download the current editable model before closing this page. <button class="btn" id="btnStorageRecovery">Download recovery package</button></div>
           <div class="status warn" id="statusBox" role="status" aria-live="polite">
             <div>
               <strong>Ready.</strong>
@@ -4959,6 +4960,14 @@ function fyStartUTC(fy){
     const UI_PREF_KEY = "case_v4_0_ui_prefs";
     const UI_PREF_KEY_OLD = "costtool_v1_0_ui_prefs";
 
+    function defaultModelSettings(){
+      return {
+        iterations:10000, seed:12345, sampling:"LHS", corrMode:"GLOBAL", rho:0, rhoA:0, rhoB:0, rhoC:0,
+        baseYearFY:fiscalYearOfUTC(new Date()), outputBasis:"BY", distPreview:false, corrRationale:"",
+        layers:{varUnc:true, costUnc:true, corr:true, scheduleUnc:false, riskReg:false}
+      };
+    }
+
     const defaultState = () => {
       const by = fiscalYearOfUTC(new Date());
       const fyStart = new Date(Date.UTC(by - 1, 9, 1)); // Oct 1 of the prior calendar year (FY start)
@@ -4987,20 +4996,7 @@ function fyStartUTC(fy){
           "3080": { label:"Other Procurement, AF", levels: { [fyKey(by)]:1.000, [fyKey(by+1)]:1.040, [fyKey(by+2)]:1.080, [fyKey(by+3)]:1.120 } },
           "3600": { label:"RDT&E, AF", levels: { [fyKey(by)]:1.000, [fyKey(by+1)]:1.025, [fyKey(by+2)]:1.050, [fyKey(by+3)]:1.075 } }
         },
-        settings: {
-          iterations: 10000,
-          seed: 12345,
-          sampling: "LHS",
-          corrMode: "GLOBAL",
-          rho: 0, rhoA: 0, rhoB: 0, rhoC: 0,
-          // Dollars: treat user inputs as Base Year (BY) in the selected base year.
-          baseYearFY: by,
-          outputBasis: "BY",
-          // UI / documentation
-          distPreview: false,
-          corrRationale: "",
-          layers: { varUnc:true, costUnc:true, corr:true, scheduleUnc:false, riskReg:false }
-        },
+        settings: defaultModelSettings(),
         runHistory: [],
         lines: [
           {
@@ -5230,6 +5226,7 @@ if(typeof s.layers.costUnc === "undefined") s.layers.costUnc = true;
       const s = st || state;
       return deepClone({
         wbsTemplateId: s.wbsTemplateId,
+        provenance: s.provenance ?? null,
         settings: s.settings,
         vars: s.vars,
         inflationTables: s.inflationTables,
@@ -5240,6 +5237,7 @@ if(typeof s.layers.costUnc === "undefined") s.layers.costUnc = true;
     function applySnapshotEditableToState(st, snap){
       if(!st || !snap) return;
       st.wbsTemplateId = snap.wbsTemplateId;
+      st.provenance = deepClone(snap.provenance ?? null);
       st.settings = deepClone(snap.settings || {});
       st.vars = (deepClone(snap.vars || []) || []).slice(0, 800).map(x=> newVar(x));
       st.inflationTables = deepClone(snap.inflationTables || {});
@@ -5416,25 +5414,7 @@ if(typeof s.layers.costUnc === "undefined") s.layers.costUnc = true;
       }
     }, true);
 
-    // If a saved state exists but has no lines/vars (common after schema upgrades or manual clearing),
-    // seed a small, capability-showcasing example so the tool is runnable immediately.
-    try{
-      const seed = defaultState();
-      if(!Array.isArray(state.lines) || state.lines.length===0){
-        state.lines = (seed.lines||[]).map(ln=>({ ...ln, id: ln.id || newId() }));
-      }
-      if(!Array.isArray(state.vars) || state.vars.length===0){
-        state.vars = (seed.vars||[]).slice(0,500).map(x=> newVar(x));
-      } else {
-        state.vars = (state.vars||[]).slice(0,500).map(x=> newVar(x));
-      }
-      if(!state.wbsTemplateId) state.wbsTemplateId = String(seed.wbsTemplateId||"");
-      if(!state.inflationTables || typeof state.inflationTables !== "object" || Object.keys(state.inflationTables).length===0){
-        state.inflationTables = (seed.inflationTables && typeof seed.inflationTables==="object") ? seed.inflationTables : {};
-      }
-    }catch{}
-
-
+    // An explicitly empty saved model is a valid draft. Only a new profile starts with demo data.
     state.settings = state.settings || {};
     state.uiPrefs = loadUiPrefs() || { activeStep:"setup", showAdvanced:false, focusMode:false, layoutMode:"split", swapPanes:false, density:"comfort", wideMode:false, rightCards:{}, gridSplitPct:58, compareColWidths:null };
     if(typeof state.settings.distPreview === "undefined") state.settings.distPreview = false;
@@ -5458,12 +5438,8 @@ if(typeof s.layers.costUnc === "undefined") s.layers.costUnc = true;
     function saveState(){
       try{
         const slim = {
-          wbsTemplateId: state.wbsTemplateId || "",
+          ...snapshotEditableFromState(state),
           meta: state.meta || null,
-          settings: state.settings,
-          vars: state.vars,
-          inflationTables: state.inflationTables,
-          lines: state.lines,
           lastMeta: state.lastMeta || null,
           lastSummary: state.lastSummary || null,
           lastFy: state.lastFy || null,
@@ -5474,7 +5450,8 @@ if(typeof s.layers.costUnc === "undefined") s.layers.costUnc = true;
           lastWbs: state.lastWbs || null
         };
         localStorage.setItem(LS_KEY, JSON.stringify(slim));
-      }catch{}
+        return true;
+      }catch{ showStorageFailure("Autosave failed."); return false; }
     }
 
     
@@ -5727,38 +5704,12 @@ if(typeof s.layers.costUnc === "undefined") s.layers.costUnc = true;
 
       const toolVersion = (document.title.match(/\(v([^)]+)\)/)?.[1] || "unknown");
       const createdAt = opts.createdAt || new Date().toISOString();
-      const name = String(opts.name||"").trim() || "Scenario Package";
-      const notes = String(opts.notes||"").trim();
+      const name = String(opts.name ?? st.provenance?.packageName ?? "").trim() || "Scenario Package";
+      const notes = String(opts.notes ?? st.provenance?.notes ?? "").trim();
 
-      const scenario = {
-        name,
-        wbsTemplateId: incWbs ? String(st.wbsTemplateId||"") : "",
-        settings: incSettings ? ({ ...(st.settings||{}) }) : undefined,
-        vars: incVars ? (Array.isArray(st.vars) ? st.vars : []) : undefined,
-        inflationTables: incInfl ? ((st.inflationTables && typeof st.inflationTables === "object") ? st.inflationTables : {}) : undefined,
-        lines: (st.lines||[]).map(l=>({
-          id: String(l.id||""),
-          name: String(l.name||""),
-          wbs: String(l.wbs||""),
-          appn: String(normalizeAppn(l.appn)||"3400"),
-          baseCost: Number(l.baseCost)||0,
-          baseMode: normalizeBaseMode(l.baseMode),
-          baseExpr: String(l.baseExpr||""),
-          dist: String(l.dist||"DET"),
-          lowPct: Number(l.lowPct)||0,
-          highPct: Number(l.highPct)||0,
-          start: String(l.start||""),
-          end: String(l.end||""),
-          phase: String(l.phase||"PARTIAL_FISCAL"),
-          phasing: (l.phasing && typeof l.phasing==="object") ? l.phasing : null,
-          rampPct: Number(l.rampPct),
-          skew: Number(l.skew),
-          corrGroup: String(l.corrGroup||""),
-          inflRule: normalizeInflRule(l.inflRule)
-        }))
-      };
-
-      // Remove undefined blocks (clean JSON)
+      const scenario = { ...snapshotEditableFromState(st), name };
+      if(scenario.provenance) delete scenario.provenance.notes; // Notes travel in the optional envelope field.
+      if(!incWbs) delete scenario.wbsTemplateId;
       if(!incSettings) delete scenario.settings;
       if(!incVars) delete scenario.vars;
       if(!incInfl) delete scenario.inflationTables;
@@ -5789,17 +5740,17 @@ if(typeof s.layers.costUnc === "undefined") s.layers.costUnc = true;
           errs.push({level:"bad", msg:"Scenario package missing 'scenario' object."});
           return null;
         }
-        const payload = {
-          wbsTemplateId: String(sc.wbsTemplateId||""),
-          settings: (sc.settings && typeof sc.settings==="object") ? sc.settings : null,
-          vars: Array.isArray(sc.vars) ? sc.vars : null,
-          inflationTables: (sc.inflationTables && typeof sc.inflationTables==="object") ? sc.inflationTables : null,
-          lines: Array.isArray(sc.lines) ? sc.lines : []
-        };
-        if(!Array.isArray(payload.lines) || payload.lines.length === 0){
-          errs.push({level:"bad", msg:"Scenario package has no lines."});
-          return null;
+        if(Number(obj.schemaVersion) !== SCENARIO_PKG_SCHEMA_VERSION){
+          throw new Error("Unsupported scenario package schema " + obj.schemaVersion + ".");
         }
+        const payload = { ...sc, provenance: {
+          packageName: String(sc.name ?? ""),
+          createdAt: String(sc.provenance?.createdAt ?? obj.createdAt ?? ""),
+          toolVersion: String(sc.provenance?.toolVersion ?? obj.toolVersion ?? ""),
+          notes: String(obj.notes ?? "")
+        } };
+        // Older exporters included an empty WBS selection even when it was excluded.
+        if(obj.includes?.wbsSelection === false) delete payload.wbsTemplateId;
         return payload;
       }catch(e){
         errs.push({level:"bad", msg:"Failed to parse scenario package: " + (e?.message||String(e))});
@@ -5817,19 +5768,9 @@ if(typeof s.layers.costUnc === "undefined") s.layers.costUnc = true;
       back.style.display = "flex";
       syncBodyScrollLock();
 
-      // Defaults
-      const nm = $("#pkgName");
-      if(nm && !String(nm.value||"").trim()){
-        // Prefer selected scenario name, else fallback
-        let scnName = "";
-        try{
-          const scnId = getSelectedScenarioId();
-          const list = getScenarios();
-          const scn = (scnId && Array.isArray(list)) ? (list.find(s=>s.id===scnId) || null) : null;
-          if(scn && scn.name) scnName = String(scn.name);
-        }catch(e){}
-        nm.value = scnName || "Scenario Package";
-      }
+      const selected = loadScenarios().find(s=>s.id === getSelectedScenarioId());
+      $("#pkgName").value = state.provenance?.packageName || selected?.name || "Scenario Package";
+      $("#pkgNotes").value = state.provenance?.notes || "";
       renderPkgExportJson();
     }
 
@@ -6011,8 +5952,8 @@ if(typeof s.layers.costUnc === "undefined") s.layers.costUnc = true;
         }
         addP(`<b>Includes settings:</b> No (CSV imports lines only)`);
       }else if(importPending.kind === "Scenario Package"){
-        addP(`<b>Pack schema:</b> ${escapeHtml(String(meta.schemaVersion||"unknown"))} • <b>Exported:</b> ${escapeHtml(String(meta.exportedAt||""))}`);
-        addP(`<b>Includes settings:</b> Yes`);
+        addP(`<b>Pack schema:</b> ${escapeHtml(String(meta.schemaVersion||"unknown"))} • <b>Exported:</b> ${escapeHtml(String(meta.createdAt||meta.exportedAt||""))}`);
+        addP(`<b>Includes settings:</b> ${importPending.settings ? "Yes" : "No"}`);
         addP(`<b>Variables:</b> ${escapeHtml(String((importPending.vars||[]).length))}`);
         addP(`<b>Active WBS template:</b> ${escapeHtml(String(importPending.wbsTemplateId||"(none)"))}`);
       }else{
@@ -6043,7 +5984,7 @@ if(typeof s.layers.costUnc === "undefined") s.layers.costUnc = true;
         }
       }
 
-      const hasBad = badCount > 0 || lines.length === 0;
+      const hasBad = badCount > 0 || (importPending.kind === "CSV" && lines.length === 0);
       $("#importSummaryPill").textContent = hasBad ? "Fix issues" : "Ready";
       $("#importSummaryPill").style.background = hasBad ? "rgba(255,107,107,.18)" : "rgba(88,209,139,.18)";
       $("#btnImportApply").disabled = hasBad;
@@ -6053,49 +5994,33 @@ if(typeof s.layers.costUnc === "undefined") s.layers.costUnc = true;
       const errs = [];
       let kind = "JSON";
       let payload = null;
-      let settings = null;
-      let wbsTemplateId = "";
-
-      if(obj && typeof obj === "object" && String(obj.type||"") === "CASE_SCENARIO_PACKAGE" && obj.schemaVersion && obj.scenario){
+      if(obj?.type === "CASE_SCENARIO_PACKAGE"){
         kind = "Scenario Package";
         payload = extractPayloadFromScenarioPackage(obj, errs);
-      }else if(obj && typeof obj === "object" && obj.schemaVersion && obj.payload){
+      }else if(obj?.schemaVersion && obj.payload){
         kind = "Scenario Pack";
-        payload = obj.payload;
-      }else if(obj && typeof obj === "object" && obj.payload && obj.name && obj.id){
-        // older scenario manager export format
+        if(!["1","1.0",PACK_SCHEMA_VERSION].includes(String(obj.schemaVersion))) errs.push({level:"bad", msg:"Unsupported scenario pack schema."});
+        else payload = obj.payload;
+      }else if(obj?.payload && typeof obj.name === "string"){
         kind = "Scenario (legacy)";
         payload = obj.payload;
-      }else if(obj && typeof obj === "object" && obj.settings && obj.lines){
+      }else if(obj && Array.isArray(obj.lines)){
         kind = "Payload";
         payload = obj;
       }else{
-        errs.push({level:"bad", msg:"Unrecognized JSON format. Expected a Scenario Package or payload with {settings, lines}."});
+        errs.push({level:"bad", msg:"Expected a CASE scenario package or a model with a lines array."});
       }
-
+      importPending = { kind, lines: [], errors: errs, rawMeta: obj };
       if(payload){
-        // sanitize settings
-        if(payload.settings && typeof payload.settings === "object"){
-          settings = {
-            iterations: clampInt(payload.settings.iterations, 200, 200000),
-            seed: clampInt(payload.settings.seed, 0, 999999999),
-            sampling: (payload.settings.sampling === "MC" ? "MC" : "LHS"),
-            corrMode: (String(payload.settings.corrMode||"GLOBAL").toUpperCase()==="GROUPS" ? "GROUPS" : "GLOBAL"),
-            rho: Number(payload.settings.rho) || 0,
-            rhoA: Number(payload.settings.rhoA) || 0,
-            rhoB: Number(payload.settings.rhoB) || 0,
-            rhoC: Number(payload.settings.rhoC) || 0,
-            baseYearFY: clampInt(payload.settings.baseYearFY, 1950, 2100),
-            outputBasis: (String(payload.settings.outputBasis||"BY").toUpperCase()==="TY") ? "TY" : "BY"
-          };
-        }
-        wbsTemplateId = validWbsTemplateId(String(payload.wbsTemplateId || ""));
-        const vars = Array.isArray(payload.vars) ? payload.vars : [];
-        const inflationTables = (payload.inflationTables && typeof payload.inflationTables === "object") ? payload.inflationTables : {};
-        const lines = sanitizeLinesForImport(payload.lines || [], errs);
-        importPending = { kind, lines, settings, wbsTemplateId, vars, inflationTables, errors: errs, rawMeta: obj };
-      }else{
-        importPending = { kind, lines: [], settings: null, wbsTemplateId:"", errors: errs, rawMeta: obj };
+        try{
+          const model = sanitizeScenarioPayload(payload);
+          importPending.lines = model.lines;
+          // With a partial package, absent blocks leave their destination values intact.
+          importPending.provenance = model.provenance;
+          for(const key of ["settings","vars","inflationTables","wbsTemplateId"]){
+            if(Object.hasOwn(payload,key)) importPending[key] = model[key];
+          }
+        }catch(e){ errs.push({level:"bad",msg:e.message}); }
       }
     }
 
@@ -6181,14 +6106,14 @@ if(typeof s.layers.costUnc === "undefined") s.layers.costUnc = true;
 
 
       // Ensure at least one line
-      if(!newLines.length){
+      if(!newLines.length && (importPending.kind === "CSV" || mode !== "REPLACE")){
         setStatus("bad","Import failed.","Resulting line set is empty.");
         return;
       }
 
       // Apply settings only on REPLACE mode and only if provided
       if(mode === "REPLACE" && importPending.settings){
-        state.settings = { ...state.settings, ...importPending.settings };
+        state.settings = deepClone(importPending.settings);
       }
 
       // Apply WBS template only on REPLACE mode and only if provided
@@ -6198,6 +6123,7 @@ if(typeof s.layers.costUnc === "undefined") s.layers.costUnc = true;
 
       // Apply variables/inflation tables only on REPLACE mode (packs/payloads)
       if(mode === "REPLACE"){
+        if(importPending.kind !== "CSV") state.provenance = importPending.provenance ?? null;
         if(Array.isArray(importPending.vars)) state.vars = importPending.vars.slice(0,500).map(x=> newVar(x));
         if(importPending.inflationTables && typeof importPending.inflationTables === "object") state.inflationTables = importPending.inflationTables;
       }
@@ -6615,7 +6541,7 @@ function wbsTitleFor(key){
     function importReviewPack(obj){
       const errs = [];
       try{
-        if(!obj || typeof obj !== "object" || String(obj.type||"")!=="CASE_REVIEW_PACK"){
+        if(!obj || Number(obj.schemaVersion) !== 1 || String(obj.type||"")!=="CASE_REVIEW_PACK"){
           errs.push("Not a CASE review pack.");
         }
         const arr = Array.isArray(obj.scenarios) ? obj.scenarios : [];
@@ -6630,7 +6556,7 @@ function wbsTitleFor(key){
           payload: sanitizeScenarioPayload(s.payload || {})
         })).filter(s=> s.id && s.name && s.payload);
 
-        if(!incoming.length) throw new Error("Review pack scenarios were invalid.");
+        if(incoming.length !== arr.length || new Set(incoming.map(s=>s.id)).size !== incoming.length) throw new Error("Review pack contains invalid or duplicate scenario entries.");
 
         const ids = new Set(incoming.map(s=> String(s.id)));
         const cur = loadScenarios();
@@ -6640,11 +6566,8 @@ function wbsTitleFor(key){
           if(!ok) return false;
         }
         const kept = cur.filter(s=> !ids.has(String(s.id||"")));
-        const now = scenarioNowIso();
-        for(const s of incoming){
-          kept.push({ ...s, createdAt: now, updatedAt: now, payload: sanitizeScenarioPayload(s.payload) });
-        }
-        saveScenarios(kept);
+        kept.push(...incoming);
+        if(!saveScenarios(kept)) return false;
 
         // Load the first scenario (Baseline)
         const base = incoming[0];
@@ -6685,15 +6608,8 @@ function openExampleModal(){
 
     function applyScenarioPayloadToState(payload){
       const p = sanitizeScenarioPayload(payload);
-      state.settings = { ...state.settings, ...p.settings };
-      state.wbsTemplateId = validWbsTemplateId(String(p.wbsTemplateId||""));
-      state.vars = Array.isArray(p.vars) ? p.vars : [];
-      state.inflationTables = (p.inflationTables && typeof p.inflationTables==="object") ? p.inflationTables : {};
-      state.lines = (p.lines||[]).map(ln=>({ ...ln, id:(crypto.randomUUID?.()||String(Math.random()).slice(2)) }));
+      Object.assign(state, p);
       migrateStateInPlace();
-
-      // Recommended layer defaults for this example (kept user-facing via checkboxes)
-      state.settings.layers = { ...(state.settings.layers||{}), varUnc:true, costUnc:true, corr:true, scheduleUnc:false, riskReg:false };
     }
 
     function loadFullLccExamplePack({forceOverwrite=false, loadBaseline=true, showOverview=true}={}){
@@ -6711,7 +6627,7 @@ function openExampleModal(){
         for(const s of ex){
           kept.push({ ...s, createdAt: now, updatedAt: now, payload: sanitizeScenarioPayload(s.payload) });
         }
-        saveScenarios(kept);
+        if(!saveScenarios(kept)) return false;
 
         // Select and load Baseline by default
         if(loadBaseline){
@@ -6745,14 +6661,26 @@ function safeParseJSON(raw){
       try{ return JSON.parse(raw); }catch{ return null; }
     }
 
+    let scenarioReadFailed = false;
     function loadScenarios(){
+      try{
+        scenarioReadFailed = false;
+        return readStoredScenarios();
+      }catch(e){
+        scenarioReadFailed = true;
+        showStorageFailure("Saved scenarios could not be read.");
+        return [];
+      }
+    }
+
+    function readStoredScenarios(){
       let raw = localStorage.getItem(SCN_KEY);
       if(!raw && typeof SCN_KEY_OLD !== "undefined") raw = localStorage.getItem(SCN_KEY_OLD);
       const parsed = safeParseJSON(raw || "[]");
-      if(!Array.isArray(parsed)) return [];
+      if(!Array.isArray(parsed)) throw new Error("Invalid saved scenario list.");
 
       // Seed a built-in example scenario on first run (so Scenarios isn't empty).
-      if(parsed.length === 0){
+      if(!raw){
         const seed = defaultState();
         const payload = sanitizeScenarioPayload({
           wbsTemplateId: seed.wbsTemplateId,
@@ -6768,85 +6696,74 @@ function safeParseJSON(raw){
         return list;
       }
 
-      return parsed
-        .filter(s => s && typeof s === "object" && typeof s.id === "string" && typeof s.name === "string" && s.payload)
-        .map(s => ({
-          id: s.id,
-          name: s.name,
-          createdAt: s.createdAt || s.updatedAt || null,
-          updatedAt: s.updatedAt || s.createdAt || null,
-          payload: sanitizeScenarioPayload(s.payload)
-        }));
+      let migrated = false;
+      const list = parsed.map(s=>{
+        if(typeof s?.id !== "string" || typeof s?.name !== "string") throw new Error("Invalid saved scenario.");
+        const payload = sanitizeScenarioPayload(s.payload);
+        if(s.payload.lines.some(l=>!l.id) || s.payload.vars?.some(v=>!v.id)) migrated = true;
+        return {...s, payload};
+      });
+      if(migrated) saveScenarios(list);
+      return list;
+    }
+
+    function showStorageFailure(title){
+      setStatus("bad", title, "Browser storage is unavailable or full. Download the current editable model to keep your work.");
+      const box = document.getElementById("storageRecovery");
+      if(box) box.hidden = false;
     }
 
     function saveScenarios(list){
+      if(scenarioReadFailed){ showStorageFailure("Scenario save failed."); return false; }
       try{
         localStorage.setItem(SCN_KEY, JSON.stringify(list));
+        return true;
       }catch(e){
-        setStatus("warn", "Scenario save failed.", "LocalStorage may be full. Try deleting old scenarios.");
+        showStorageFailure("Scenario save failed.");
+        return false;
       }
     }
 
     function sanitizeScenarioPayload(p){
-      // Only keep settings + lines (no results).
-      const out = { wbsTemplateId: "", settings: { ...defaultState().settings }, vars: [], inflationTables: {}, lines: [] };
-      if(p && typeof p === "object"){
-        out.wbsTemplateId = validWbsTemplateId(String(p.wbsTemplateId||""));
-
-        // Variables + inflation tables are introduced in v4 (safe placeholders for now)
-        if(Array.isArray(p.vars)) out.vars = p.vars.slice(0, 500);
-        if(p.inflationTables && typeof p.inflationTables === "object") out.inflationTables = p.inflationTables;
-
-        if(p.settings && typeof p.settings === "object"){
-          out.settings = {
-            iterations: clampInt(p.settings.iterations, 200, 200000),
-            seed: clampInt(p.settings.seed, 0, 999999999),
-            sampling: (p.settings.sampling === "MC" ? "MC" : "LHS"),
-            corrMode: (String(p.settings.corrMode||"GLOBAL").toUpperCase()==="GROUPS" ? "GROUPS" : "GLOBAL"),
-            rho: Number(p.settings.rho) || 0,
-            rhoA: Number(p.settings.rhoA) || 0,
-            rhoB: Number(p.settings.rhoB) || 0,
-            rhoC: Number(p.settings.rhoC) || 0,
-            baseYearFY: clampInt(p.settings.baseYearFY, 1950, 2100),
-            outputBasis: (String(p.settings.outputBasis||"BY").toUpperCase()==="TY") ? "TY" : "BY"
-          };
-        }
-        if(Array.isArray(p.lines)){
-          out.lines = p.lines.map(ln => ({
-            id: String(ln.id || newId()),
-            name: String(ln.name || "Line"),
-            wbs: String(ln.wbs || ""),
-            appn: (/^\d{4}$/.test(String(ln.appn||ln.APPN||"")) ? String(ln.appn||ln.APPN).trim() : "3400"),
-            baseCost: Number(ln.baseCost)||0,
-            baseMode: normalizeBaseMode(ln.baseMode),
-            baseExpr: String(ln.baseExpr||""),
-            dist: String(ln.dist || "TRI"),
-            lowPct: Number(ln.lowPct)||0,
-            highPct: Number(ln.highPct)||0,
-            start: String(ln.start || ln.phasing?.start || new Date().toISOString().slice(0,10)),
-            end: String(ln.end || ln.phasing?.end || new Date().toISOString().slice(0,10)),
-            phase: String(ln.phase || legacyPhaseFromPhasingDef(ln.phasing) || "PARTIAL_FISCAL"),
-            rampPct: Number(ln.rampPct ?? ln.phasing?.rampPct) || 0,
-            skew: Number(ln.skew ?? ln.phasing?.skew) || 0,
-            phasing: sanitizePhasingDef(ln.phasing, {
-              start: String(ln.start || ln.phasing?.start || new Date().toISOString().slice(0,10)),
-              end: String(ln.end || ln.phasing?.end || new Date().toISOString().slice(0,10)),
-              phase: String(ln.phase || legacyPhaseFromPhasingDef(ln.phasing) || "PARTIAL_FISCAL"),
-              rampPct: Number(ln.rampPct ?? ln.phasing?.rampPct) || 0,
-              skew: Number(ln.skew ?? ln.phasing?.skew) || 0
-            }),
-            corrGroup: (["A","B","C"].includes(String(ln.corrGroup||"").trim().toUpperCase()) ? String(ln.corrGroup||"").trim().toUpperCase() : "")
-          }));
-        }
+      const record = v => v !== null && typeof v === "object" && !Array.isArray(v);
+      if(!record(p) || !Array.isArray(p.lines)) throw new Error("A model must include a lines array.");
+      if(p.lines.length > 10000) throw new Error("Import supports up to 10,000 lines.");
+      for(const key of ["settings","inflationTables"]){
+        if(Object.hasOwn(p,key) && !record(p[key])) throw new Error(key + " must be an object when included.");
       }
-      if(out.lines.length === 0) out.lines = defaultState().lines;
-      return out;
+      if(Object.hasOwn(p,"vars") && (!Array.isArray(p.vars) || p.vars.length > 500 || p.vars.some(v=>!record(v)))){
+        throw new Error("Variables must be an array of up to 500 records.");
+      }
+      if(p.settings && Object.hasOwn(p.settings,"layers") && !record(p.settings.layers)) throw new Error("Invalid uncertainty layers.");
+      for(const [appn,table] of Object.entries(p.inflationTables || {})){
+        if(!record(table) || !record(table.levels)) throw new Error("Invalid inflation table for " + appn + ".");
+      }
+      if(p.provenance != null && !record(p.provenance)) throw new Error("Invalid model provenance.");
+      const defaults = defaultModelSettings();
+      const settings = { ...defaults, ...deepClone(p.settings || {}) };
+      settings.layers = { ...defaults.layers, ...settings.layers };
+      const vars = (p.vars || []).map(v=>({ ...deepClone(v), id:String(v.id || newId()) }));
+      if(new Set(vars.map(v=>v.id)).size !== vars.length) throw new Error("Duplicate variable ID in model.");
+      const errs = [];
+      if(p.lines.some(l=>!record(l))) throw new Error("Each line must be a cost-line record.");
+      const lines = p.lines.length ? sanitizeLinesForImport(p.lines, errs) : [];
+      if(lines.length !== p.lines.length || errs.some(e=>e.level==="bad" || e.msg.includes("duplicate lineId"))){
+        throw new Error(errs.map(e=>e.msg).join(" ") || "Invalid model lines.");
+      }
+      return {
+        wbsTemplateId: validWbsTemplateId(String(p.wbsTemplateId ?? "")),
+        settings,
+        provenance: deepClone(p.provenance ?? null),
+        vars,
+        inflationTables: deepClone(p.inflationTables || {}),
+        lines: lines.map((line, i) => ({ ...deepClone(p.lines[i]), ...line }))
+      };
     }
 
     function scenarioNowIso(){ return new Date().toISOString(); }
 
     function getSelectedScenarioId(){
-      return localStorage.getItem(SCN_SEL_KEY) || (typeof SCN_SEL_KEY_OLD !== "undefined" ? (localStorage.getItem(SCN_SEL_KEY_OLD) || "") : "");
+      try{ return localStorage.getItem(SCN_SEL_KEY) ?? localStorage.getItem(SCN_SEL_KEY_OLD) ?? ""; }catch{ return ""; }
     }
     function setSelectedScenarioId(id){
       try{ localStorage.setItem(SCN_SEL_KEY, id || ""); }catch{}
@@ -6859,13 +6776,7 @@ function safeParseJSON(raw){
     }
 
     function currentPayload(){
-      return sanitizeScenarioPayload({
-        wbsTemplateId: state.wbsTemplateId||"",
-        settings: state.settings,
-        vars: state.vars,
-        inflationTables: state.inflationTables,
-        lines: state.lines
-      });
+      return snapshotEditableFromState(state);
     }
 
     function clearResultsForNewInputs(){
@@ -6939,12 +6850,7 @@ function safeParseJSON(raw){
         try{ window.__caseLastScenarioLoad = { id, at: Date.now() }; }catch{}
 return;
       }
-      state.settings = { ...state.settings, ...s.payload.settings };
-      state.wbsTemplateId = validWbsTemplateId(String(s.payload.wbsTemplateId||""));
-      state.vars = Array.isArray(s.payload.vars) ? s.payload.vars : [];
-      state.inflationTables = (s.payload.inflationTables && typeof s.payload.inflationTables === "object") ? s.payload.inflationTables : {};
-      state.lines = s.payload.lines.map(ln=>({ ...ln, id:(crypto.randomUUID?.()||String(Math.random()).slice(2)) }));
-      migrateStateInPlace();
+      applyScenarioPayloadToState(s.payload);
       saveState();
       render();
       clearResultsForNewInputs();
@@ -6966,7 +6872,7 @@ return;
         return;
       }
       scenarios[idx] = { ...scenarios[idx], updatedAt: scenarioNowIso(), payload: currentPayload() };
-      saveScenarios(scenarios);
+      if(!saveScenarios(scenarios)) return;
       setSelectedScenarioId(id);
       refreshScenarioUI();
       setStatus("good", "Scenario saved.", "Selected scenario overwritten with current inputs.");
@@ -6978,7 +6884,7 @@ return;
       const scenarios = loadScenarios();
       const id = (crypto.randomUUID?.() || String(Math.random()).slice(2));
       scenarios.push({ id, name: String(name).slice(0,80), createdAt: scenarioNowIso(), updatedAt: scenarioNowIso(), payload: currentPayload() });
-      saveScenarios(scenarios);
+      if(!saveScenarios(scenarios)) return;
       setSelectedScenarioId(id);
       refreshScenarioUI();
       $("#scenarioSelect").value = id;
@@ -6995,7 +6901,7 @@ return;
       if(!name) return;
       s.name = String(name).slice(0,80);
       s.updatedAt = scenarioNowIso();
-      saveScenarios(scenarios);
+      if(!saveScenarios(scenarios)) return;
       refreshScenarioUI();
       $("#scenarioSelect").value = id;
       setStatus("good","Renamed.","Scenario name updated.");
@@ -7009,7 +6915,7 @@ return;
       if(!s){ setStatus("warn","Scenario not found.",""); return; }
       const nid = (crypto.randomUUID?.() || String(Math.random()).slice(2));
       scenarios.push({ id: nid, name: (s.name + " (copy)").slice(0,80), createdAt: scenarioNowIso(), updatedAt: scenarioNowIso(), payload: s.payload });
-      saveScenarios(scenarios);
+      if(!saveScenarios(scenarios)) return;
       setSelectedScenarioId(nid);
       refreshScenarioUI();
       $("#scenarioSelect").value = nid;
@@ -7021,7 +6927,7 @@ return;
       if(!id){ setStatus("warn","No scenario selected.","Choose a scenario to delete."); return; }
       if(!confirm("Delete this scenario? This cannot be undone.")) return;
       let scenarios = loadScenarios().filter(s=>s.id!==id);
-      saveScenarios(scenarios);
+      if(!saveScenarios(scenarios)) return;
       setSelectedScenarioId("");
       refreshScenarioUI();
       $("#scenarioSelect").value = "";
@@ -7052,22 +6958,24 @@ return;
         const parsed = safeParseJSON(reader.result);
         if(!parsed){ setStatus("bad","Import failed.","Invalid JSON."); return; }
 
-        const scenarios = loadScenarios();
-
-        const addScenarioObj = (obj)=>{
-          const payload = obj.payload ? obj.payload : obj;
-          const name = String(obj.name || "Imported Scenario").slice(0,80);
-          const id = (crypto.randomUUID?.() || String(Math.random()).slice(2));
-          scenarios.push({ id, name, createdAt: scenarioNowIso(), updatedAt: scenarioNowIso(), payload: sanitizeScenarioPayload(payload) });
-          setSelectedScenarioId(id);
-        };
-
-        if(Array.isArray(parsed)) parsed.forEach(o=>{ if(o) addScenarioObj(o); });
-        else addScenarioObj(parsed);
-
-        saveScenarios(scenarios);
-        refreshScenarioUI();
-        setStatus("good","Imported.","Scenario(s) added. Use Load to apply.");
+        try{
+          const list = Array.isArray(parsed) ? parsed : [parsed];
+          if(!list.length) throw new Error("No scenarios in file.");
+          const scenarios = loadScenarios();
+          const incoming = list.map(obj=>{
+            const payload = sanitizeScenarioPayload(obj?.payload ?? obj);
+            const originalId = String(obj.id || "");
+            const id = originalId && !scenarios.some(s=>s.id===originalId) ? originalId : newId();
+            const name = String(obj.name || "Imported Scenario").slice(0,80);
+            const scenario = { id, name, createdAt: obj.createdAt || scenarioNowIso(), updatedAt: obj.updatedAt || scenarioNowIso(), payload };
+            scenarios.push(scenario);
+            return scenario;
+          });
+          if(!saveScenarios(scenarios)) return;
+          setSelectedScenarioId(incoming[incoming.length-1].id);
+          refreshScenarioUI();
+          setStatus("good","Imported.","Scenario(s) added. Use Load to apply.");
+        }catch(e){ setStatus("bad","Import failed.",e.message); }
       };
       reader.readAsText(file);
     }
@@ -7203,7 +7111,7 @@ return;
 
       const missingBits = [];
       for(const appn of Array.from(used).sort()){
-        const t = ensureInflationTable(appn);
+        const t = st.inflationTables?.[appn];
         if(!t){ missingBits.push(`${appn}: no table`); continue; }
         if(typeof t.levels[byKey] === "undefined") missingBits.push(`${appn}: missing ${byKey}`);
 
@@ -7255,7 +7163,7 @@ return;
       wrap.innerHTML = "";
       const sorted = Array.from(used).filter(Boolean).sort();
       for(const appn of sorted){
-        const t = ensureInflationTable(appn);
+        const t = state.inflationTables?.[appn] || { levels: {} };
         const label = String(t.label || appnCommonLabel(appn)).trim() || appnCommonLabel(appn);
 
         const card = document.createElement("div");
@@ -7309,7 +7217,7 @@ return;
 
     function getIndexLevelForFY(st, appn, fyKey){
       const c = normalizeAppn(appn) || "3400";
-      const t = (st.inflationTables||{})[c] || ensureInflationTable(c);
+      const t = (st.inflationTables||{})[c];
       const levels = t?.levels || {};
       if(typeof levels[fyKey] === "number" && Number.isFinite(levels[fyKey])) return levels[fyKey];
 
@@ -8768,7 +8676,7 @@ function applyLineRowUI(tr, ln, varMap){
         unit,
         // FY series supports BY only for dollar-like units (values assumed in estimate BY dollars)
         basis: (type==="FY_SERIES" && varUsesBasis(unit)) ? "BY" : basis0,
-        byFY: (type==="SCALAR" && varUsesBasis(unit) && basis0==="BY" && Number.isFinite(Number(v.byFY))) ? clampInt(Number(v.byFY), 1950, 2100) : null,
+        byFY: (type==="SCALAR" && varUsesBasis(unit) && basis0==="BY" && v.byFY != null && String(v.byFY).trim() !== "" && Number.isFinite(Number(v.byFY))) ? clampInt(Number(v.byFY), 1950, 2100) : null,
         dist: (String(v.dist||"DET").toUpperCase()),
         lowPct: Number.isFinite(Number(v.lowPct)) ? Number(v.lowPct) : 0,
         highPct: Number.isFinite(Number(v.highPct)) ? Number(v.highPct) : 0,
@@ -11887,7 +11795,7 @@ function validateInflation(indices){
   const gapsBits = [];
 
   for(const appn of Array.from(used).filter(Boolean).sort()){
-    const t = ensureInflationTable(appn);
+    const t = st.inflationTables?.[appn];
     if(!t){ missingBits.push(`${appn}: no table`); continue; }
 
     // BY key must be positive (used as denominator).
@@ -17353,6 +17261,8 @@ if($("#scenarioSelect")){
       $("#btnExampleLoadLcc")?.addEventListener("click", ()=> loadFullLccExamplePack({forceOverwrite:false, loadBaseline:true, showOverview:true}));
 
 
+      $("#btnStorageRecovery")?.addEventListener("click", ()=>{ const pkg = buildScenarioPackageFromState(state, {name:"CASE recovery"}); downloadTextFile(JSON.stringify(pkg,null,2), "CASE-recovery.json", "application/json"); });
+
       // Scenario Package + Import
       if($("#btnPackExport")){
         $("#btnPackExport").addEventListener("click", ()=> exportScenarioPack());
@@ -20387,6 +20297,7 @@ function initHelpCenter(){
           document.getElementById("btnExampleClose2")?.addEventListener("click", closeExampleModal);
           document.getElementById("btnExampleReload")?.addEventListener("click", ()=>{
             loadFullLccExamplePack({forceOverwrite:true, loadBaseline:false, showOverview:false});
+          });
 
           // Reviewer walkthrough + Review Pack buttons
           document.getElementById("btnReviewPackExport")?.addEventListener("click", ()=> downloadReviewPackFromExample());
@@ -20404,7 +20315,6 @@ function initHelpCenter(){
               const sel = btn.getAttribute("data-jump") || "";
               if(sel) jumpToSelector(sel);
             });
-          });
           });
 
           // ESC to dismiss
@@ -21035,7 +20945,7 @@ function initHelpCenter(){
               <label class="chk" title="Include the active WBS template selection (template id)."><input type="checkbox" id="pkgIncWbs" checked /> WBS selection</label>
               <label class="chk" title="Include optional notes (free text)."><input type="checkbox" id="pkgIncNotes" checked /> Notes</label>
             </div>
-            <div class="hint">Lines are always included.</div>
+            <div class="hint">Lines are always included. In Replace mode, omitted sections keep their current values. Included empty sections clear those values.</div>
           </label>
         </div>
 
