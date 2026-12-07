@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <title>CASE — Cost Analysis &amp; Simulation Engine (v5.1.0-presenterDemo)</title>
+  <title>CASE — Cost Analysis &amp; Simulation Engine (v5.2.0-review)</title>
   <style>
     :root{
       --bg:#0b1220; --panel:#101a33; --panel2:#0f1930; --text:#e8eefc; --muted:#a9b6d6;
@@ -1766,7 +1766,7 @@ body.layout-stack.layout-swap #cardInputs{ order: 2; }
         <div class="logo" aria-hidden="true"></div>
         <div class="titleWrap">
           <h1>CASE</h1>
-          <div class="sub">Cost Analysis &amp; Simulation Engine • schedule phasing + risk simulation • <span class="pill">v5.1.0-presenterDemo</span></div>
+          <div class="sub">Cost Analysis &amp; Simulation Engine • schedule phasing + risk simulation • <span class="pill">v5.2.0-review</span></div>
         </div>
       </div>
 
@@ -2380,7 +2380,7 @@ body.layout-stack.layout-swap #cardInputs{ order: 2; }
         <div class="footerNote">
           <span>Autosaves locally in your browser (no data leaves the page).</span>
           <span class="pill">FY = Oct 1 – Sep 30</span>
-          <span class="pill" id="buildPill">v5.1.0-presenterDemo</span>
+          <span class="pill" id="buildPill">v5.2.0-review</span>
         </div>
       </div>
 
@@ -3024,7 +3024,7 @@ body.layout-stack.layout-swap #cardInputs{ order: 2; }
     }
 
 // ---------- Diagnostics (Pass 1: boot/run reliability) ----------
-    const DIAG_BUILD = "v5.1.0-presenterDemo";
+    const DIAG_BUILD = "v5.2.0-review";
     const diag = {
       build: DIAG_BUILD,
       lastSelfCheckAt: null,
@@ -7517,7 +7517,7 @@ return;
         case "UNIF": return { short:"Min/Max", long:"Uniform: Low/High define the min/max around the base cost." };
         case "TRI":  return { short:"Mode @ Base", long:"Triangular: base cost is the mode; Low/High define min/max." };
         case "PERT": return { short:"PERT (mode)", long:"PERT: base cost is the mode; Low/High define min/max. (λ=4)" };
-        case "NORM": return { short:"~±2σ bounds", long:"Normal: mean = base cost. σ is approximated as (max−min)/4 using Low/High as bounds." };
+        case "NORM": return { short:"~±2σ bounds", long:"Normal: the underlying mean is the base and σ = (max−min)/4. Negative cost-line draws are censored at zero. Variable draws can be negative." };
         case "LOGN_Q": return { short:"Fit P10 and P90", long:"The entered percentages define both percentiles. The implied median is their geometric mean. The point estimate uses the base." };
         case "LOGN": return { short:"Legacy: median = base", long:"Historical fit: base sets the median. Only the ratio of the two bounds determines spread." };
         default:     return { short:"Custom", long:"Distribution semantics not recognized." };
@@ -14481,6 +14481,9 @@ function exportCSV(){
             out.push([v.name, fy, v.series[fy]].map(csvSafe).join(","));
           }
         }
+        const distributions = new Set([...inputs.lines,...inputs.vars].map(item=>item.dist));
+        out.push("", "DistributionConventions", "Code,Interpretation");
+        for(const code of distributions) out.push([code,distSemantics(code).long].map(csvSafe).join(","));
         out.push("", "InflationIndices", "APPN,Label,FiscalYear,IndexLevel");
         for(const [appn, table] of Object.entries(inputs.inflationTables)){
           for(const fy of Object.keys(table.levels || {}).sort()){
@@ -14490,7 +14493,7 @@ function exportCSV(){
         // Preserve optional formula, phasing and provenance fields exactly as run.
         out.push("", "LineInputs", "LineName,WBS,APPN,BaseMode,BaseCost,BaseExpr,Dist,LowPct,HighPct,Start,End,Phasing,RampPct,Skew,CorrGroup,LineID,InflationRule,InputJSON");
         for(const ln of inputs.lines){
-          out.push([ln.name, ln.wbs, ln.appn, ln.baseMode, ln.baseCost, ln.baseExpr, ln.dist, ln.lowPct, ln.highPct,
+          out.push([ln.name, ln.wbs, ln.appn, ln.baseMode, ln.baseCost, formulaForOrder(ln.baseExpr, inputs.lines), ln.dist, ln.lowPct, ln.highPct,
             ln.start, ln.end, ln.phase, ln.rampPct, ln.skew, ln.corrGroup, ln.id, ln.inflRule, JSON.stringify(ln)].map(csvSafe).join(","));
         }
       }
@@ -16328,7 +16331,7 @@ try{
           inputs,
           modelFingerprint: modelFingerprint(inputs),
           engineVersion: DIAG_BUILD,
-          methodVersion: "CASE-MC-5.1 / WBS empirical v1",
+          methodVersion: "CASE-MC-5.2 / beta-PERT quantile / empirical WBS / lognormal fit v2",
           modelSchema: APP_SCHEMA,
           units: "USD",
           quantileConvention: "Ascending values, zero-based index round(p * (n - 1))",
