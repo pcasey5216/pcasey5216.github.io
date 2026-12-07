@@ -54,6 +54,19 @@ async function main(){
   assert.deepEqual((await run(q)).fy.mean,[120]);
   await click(q,'#chkLayerSchedUnc');
   assert.deepEqual((await run(q)).fy.mean,[120]);
+  // Register allocations have their own FY, independent of participating cost lines' schedule.
+  pkg.scenario.settings.outputBasis='BY';
+  pkg.scenario.lines=pkg.scenario.lines.filter(l=>l.id==='equipment');
+  pkg.scenario.settings.layers.riskReg=true;
+  pkg.scenario.settings.riskEvents=[{
+    id:'replacement',name:'Fixed FY replacement',activeCase:'untreated',
+    untreated:{probability:1,low:40,high:40},mitigated:{probability:0,low:0,high:0},
+    mitigation:'',overlap:'Separate FY commitment',allocations:[{id:'spares',wbs:'1.3',appn:'3400',fy:2028,percent:100}]
+  }];
+  await load(q,pkg);r=await run(q);
+  assert.deepEqual(r.fy.keys,['FY2026','FY2027','FY2028']);
+  assert.deepEqual(r.fy.mean,[0,100,40]);assert.equal(r.summary.mean,140);
+  assert.deepEqual(r.wbs.mean.slice(0,3),[0,100,40]);
   console.log('F08 PASS',b.version(),'BY $120 moves one FY plus $30 extension; TY $144/$45, joint endpoints $120/$189, seeded replay, p=0 and layer off');
  }finally{await b.close();}
 }
