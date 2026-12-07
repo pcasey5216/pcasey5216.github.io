@@ -2103,8 +2103,8 @@ body.layout-stack.layout-swap #cardInputs{ order: 2; }
                 <label class="chk" title="Not implemented yet — see Planned Features in Help." aria-disabled="true">
                   <input type="checkbox" id="chkLayerSchedUnc" disabled /> Schedule uncertainty <small class="muted">Not implemented yet — <a href="#" class="helpNavLink" data-help-nav="help-planned">Planned Features</a></small>
                 </label>
-                <label class="chk" title="Not implemented yet — see Planned Features in Help." aria-disabled="true">
-                  <input type="checkbox" id="chkLayerRiskReg" disabled /> Risk register <small class="muted">Not implemented yet — <a href="#" class="helpNavLink" data-help-nav="help-planned">Planned Features</a></small>
+                <label class="chk" title="Include the discrete events and allocations in the risk register.">
+                  <input type="checkbox" id="chkLayerRiskReg" /> Risk register
                 </label>
               </div>
               <div class="hint">Tip: Use layered runs to map incremental impacts (e.g., cost-only → +correlation) and keep uncertainty vs risk additive effects distinct.</div>
@@ -2113,6 +2113,16 @@ body.layout-stack.layout-swap #cardInputs{ order: 2; }
 
           <div style="height:10px"></div>
 
+          <details class="card" id="riskRegisterCard">
+            <summary>Discrete risk register</summary>
+            <div class="cardBody">
+              <label class="chk"><input type="checkbox" id="riskEnabled"> Include events in the estimate</label>
+              <p class="hint">Enter conditional costs in estimate base-year dollars. Equal bounds give a fixed impact. Each event occurs once per trial and its allocations must total 100%.</p>
+              <div id="riskEvents"></div>
+              <button type="button" class="btn sm" id="btnAddRisk">Add event</button>
+              <p class="hint" id="riskRunSummary"></p>
+            </div>
+          </details>
           <details class="card" id="scenarioCard" style="border-radius: 16px">
             <summary class="cardHeader" style="cursor:pointer; list-style:none">
               <h2 style="margin:0">Scenarios</h2>
@@ -6845,7 +6855,7 @@ function wbsTitleFor(key){
         "  3) Inspect a few line items and open Phasing to see fiscal allocation.",
         "  4) Use Top drivers for discussion and Export results for traceability.",
         "",
-        "Note: Schedule uncertainty and Risk register are planned features and are explicitly marked as not implemented yet."
+        "The discrete risk register supports separate before- and after-mitigation cases."
       ].join("\n");
 
       return {
@@ -7083,6 +7093,8 @@ function safeParseJSON(raw){
       for(const [appn,table] of Object.entries(p.inflationTables || {})){
         if(!record(table) || !record(table.levels)) throw new Error("Invalid inflation table for " + appn + ".");
       }
+      const riskError = riskInputError(p.settings?.riskEvents);
+      if(riskError) throw new Error(riskError);
       if(p.provenance != null && !record(p.provenance)) throw new Error("Invalid model provenance.");
       const defaults = defaultModelSettings();
       const settings = { ...defaults, ...deepClone(p.settings || {}) };
@@ -11130,6 +11142,7 @@ function _tokenizeExpr(expr){
       applyRightCardCollapseUI();
       applyAdvancedUI();
       applyLayerUI();
+      renderRiskRegister();
       applyStepUI({scroll:false});
       $("#inIterations").value = state.settings.iterations;
       $("#inSeed").value = state.settings.seed;
@@ -11304,6 +11317,7 @@ renderHealth();
           }
         }
 
+        $("#statPE .sub").textContent = state.lastMeta.riskOutcomes?.length ? "Line baselines + expected discrete risk" : "Sum of line baselines";
         $("#statPE .v").textContent = Number.isFinite(state.lastSummary.pe) ? fmtMoneyFull(state.lastSummary.pe) : "—";
         $("#statPEPct .v").textContent = Number.isFinite(state.lastSummary.pePctl) ? `P${Math.round(100*state.lastSummary.pePctl)}` : "—";
         $("#statMean .v").textContent = fmtMoneyFull(state.lastSummary.mean);
@@ -11923,6 +11937,149 @@ renderHealth();
 
     
     // -------- CSRUH: Layer toggles + run compare --------
+    function riskInputError(events){
+      if(events === undefined) return "";
+      if(!Array.isArray(events)) return "Risk events must be a list.";
+      const ids = new Set();
+      const numberIn = (n, a, b) => Number.isFinite(n) && n >= a && n <= b;
+      for(const [i, event] of events.entries()){
+        const label = "Risk " + (event?.name || (i+1)) + ". ";
+        if(!event || typeof event.id !== "string" || !event.id || ids.has(event.id)) return label + "Use a unique event ID.";
+        ids.add(event.id);
+        if(typeof event.name !== "string" || !event.name.trim()) return label + "Enter an event name.";
+        if(!["untreated","mitigated"].includes(event.activeCase)) return label + "Choose an active case.";
+        for(const key of ["untreated","mitigated"]){
+          const c = event[key];
+          if(!numberIn(c?.probability, 0, 1)) return label + "Enter a " + key + " probability between 0 and 1.";
+          if(!numberIn(c.low, 0, Number.MAX_VALUE) || !numberIn(c.high, c.low, Number.MAX_VALUE)) return label + "Use finite, ordered, nonnegative impact bounds for the " + key + " case.";
+        }
+        if(!Array.isArray(event.allocations) || !event.allocations.length) return label + "Add at least one allocation.";
+        const allocations = new Set();
+        let sum = 0;
+        for(const a of event.allocations){
+          if(!a || typeof a.id !== "string" || !a.id || allocations.has(a.id)) return label + "Use unique allocation IDs.";
+          allocations.add(a.id);
+          if(typeof a.wbs !== "string" || !a.wbs.trim() || typeof a.appn !== "string" || !a.appn.trim()) return label + "Each allocation needs a WBS and appropriation.";
+          if(!Number.isInteger(a.fy) || !numberIn(a.fy,1950,2100)) return label + "Enter an allocation FY from 1950 to 2100.";
+          if(!numberIn(a.percent,0,100)) return label + "Enter an allocation percentage from 0 to 100.";
+          sum += a.percent;
+        }
+        if(Math.abs(sum-100) > 1e-8) return label + "Allocation percentages total " + Number(sum.toFixed(6)) + "% and must total 100%.";
+      }
+      return "";
+    }
+
+    function buildRiskPlan(st, layers){
+      const rows = [], events = [];
+      if(!layers.riskReg) return {rows, events};
+      const invalid = riskInputError(st.settings.riskEvents);
+      if(invalid) throw new Error(invalid);
+      const used = new Set(st.lines.map(line=>line.id));
+      for(const event of st.settings.riskEvents || []){
+        const c = event[event.activeCase];
+        const allocs = [];
+        for(const a of event.allocations.filter(a=>a.percent>0)){
+          const fy = "FY"+a.fy;
+          let id = "risk/" + encodeURIComponent(event.id) + "/" + encodeURIComponent(a.id);
+          while(used.has(id)) id += "~";
+          used.add(id);
+          allocs.push({lineIndex:st.lines.length + rows.length, fy, fraction:a.percent/100});
+          rows.push({id, name:"Risk • "+event.name+" • "+a.wbs+" • "+fy, wbs:a.wbs, appn:a.appn,
+            phasingCalc:{fyKeys:[fy], fyWeights:new Map([[fy,1]])}});
+        }
+        events.push({id:event.id, probability:c.probability, low:c.low, high:c.high, allocs, occurrences:0, sumBY:0, sumOutput:0,
+          rng:mulberry32((Number(st.settings.seed) ^ hash32(event.id) ^ 0x94d049bb) >>> 0)});
+      }
+      return {rows, events};
+    }
+
+    function updateLineMoments(line, cost, keep){
+      const delta = cost - line.mean;
+      line.n++;
+      line.mean += delta / line.n;
+      line.m2 += delta * (cost-line.mean);
+      if(cost < line.min) line.min = cost;
+      if(cost > line.max) line.max = cost;
+      if(keep) line.samples.push(cost);
+    }
+
+    function newRiskAllocation(percent){
+      return {id:newId(), wbs:state.lines[0]?.wbs || "1", appn:state.lines[0]?.appn || "3400", fy:state.settings.baseYearFY, percent};
+    }
+
+    function renderRiskOutcomes(meta){
+      const el = $("#riskRunSummary");
+      if(!el) return;
+      const model = meta?.inputs?.settings?.riskEvents || [];
+      const n = meta?.iterations || 0;
+      el.textContent = (meta?.riskOutcomes || []).map(result=>{
+        const event = model.find(r=>r.id===result.id);
+        return (event?.name || result.id) + " occurred in " + result.occurrences.toLocaleString() + " of " +
+          n.toLocaleString() + " trials. Mean impact " + fmtMoneyFull(result.meanOutput) + " " + meta.outputBasis + ".";
+      }).join(" ");
+    }
+
+    function renderRiskRegister(){
+      const panel = $("#riskEvents");
+      if(!panel) return;
+      renderRiskOutcomes(state.lastMeta);
+      const events = Array.isArray(state.settings.riskEvents) ? state.settings.riskEvents : [];
+      const field = (label, key, value, type="text") => '<label>' + label + '<input data-risk-field="' + key +
+        '" type="' + type + '"' + (type === "number" ? ' step="any"' : '') + ' value="' + escapeHtml(String(value ?? "")) + '"></label>';
+      panel.innerHTML = events.map((event,i)=>{
+        const cases = ["untreated","mitigated"].map(name=>'<fieldset data-risk-case="' + name + '"><legend>' +
+          (name === "untreated" ? "Before mitigation" : "After mitigation") + '</legend><div class="row">' +
+          field("Probability (0–1)","probability",event[name]?.probability,"number") +
+          field("Minimum impact ($ BY)","low",event[name]?.low,"number") + field("Maximum impact ($ BY)","high",event[name]?.high,"number") + '</div></fieldset>').join("");
+        const shares = (event.allocations || []).map((a,j)=>'<div class="row" data-risk-allocation="' + j + '">' +
+          field("WBS","wbs",a.wbs) + field("Appropriation","appn",a.appn) + field("Fiscal year","fy",a.fy,"number") +
+          field("Share (%)","percent",a.percent,"number") + '<button class="btn sm" data-risk-action="dropAllocation">Remove allocation</button></div>').join("");
+        return '<fieldset data-risk-index="' + i + '"><legend>Event ' + (i+1) + '</legend><div class="row">' +
+          field("Event name","name",event.name) + '<label>Run case<select data-risk-field="activeCase">' +
+          '<option value="untreated"' + (event.activeCase==="untreated"?' selected':'') + '>Before mitigation</option>' +
+          '<option value="mitigated"' + (event.activeCase==="mitigated"?' selected':'') + '>After mitigation</option></select></label></div>' +
+          cases + '<div class="row">' + field("Mitigation action","mitigation",event.mitigation) +
+          field("Overlap with line or schedule uncertainty","overlap",event.overlap) + '</div>' + shares +
+          '<div class="row"><button class="btn sm" data-risk-action="addAllocation">Add allocation</button>' +
+          '<button class="btn sm" data-risk-action="dropEvent">Remove event</button></div></fieldset>';
+      }).join("");
+    }
+
+    function wireRiskRegister(){
+      const events = ()=> state.settings.riskEvents || (state.settings.riskEvents=[]);
+      const refresh = ()=>{saveState(); renderRiskRegister(); renderHealth();};
+      $("#btnAddRisk").addEventListener("click",()=>{
+        pushUndo("Add risk event");
+        events().push({id:newId(), name:"New event", activeCase:"untreated",
+          untreated:{probability:0.25,low:0,high:0}, mitigated:{probability:0.25,low:0,high:0},
+          mitigation:"", overlap:"", allocations:[newRiskAllocation(100)]});
+        refresh();
+        $("#riskEvents").lastElementChild?.querySelector("input")?.focus();
+      });
+      $("#riskEvents").addEventListener("change",e=>{
+        const el=e.target, field=el.dataset.riskField;
+        if(!field) return;
+        const event = events()[Number(el.closest("[data-risk-index]").dataset.riskIndex)];
+        const c = el.closest("[data-risk-case]"), a = el.closest("[data-risk-allocation]");
+        const target = c ? event[c.dataset.riskCase] : a ? event.allocations[Number(a.dataset.riskAllocation)] : event;
+        pushUndo("Edit risk event");
+        target[field] = el.type === "number" ? (el.value === "" ? null : Number(el.value)) : el.value;
+        saveState(); renderHealth();
+      });
+      $("#riskEvents").addEventListener("click",e=>{
+        const button=e.target.closest("[data-risk-action]");
+        if(!button) return;
+        const i=Number(button.closest("[data-risk-index]").dataset.riskIndex);
+        const a=button.closest("[data-risk-allocation]");
+        pushUndo("Edit risk allocations");
+        if(button.dataset.riskAction === "dropEvent") events().splice(i,1);
+        if(button.dataset.riskAction === "addAllocation") events()[i].allocations.push(newRiskAllocation(0));
+        if(button.dataset.riskAction === "dropAllocation") events()[i].allocations.splice(Number(a.dataset.riskAllocation),1);
+        refresh();
+        $("#btnAddRisk").focus();
+      });
+    }
+
     function normalizeLayers(l){
       const base = { varUnc:true, costUnc:true, corr:true, scheduleUnc:false, riskReg:false };
       if(!l || typeof l !== "object") return base;
@@ -11968,6 +12125,8 @@ renderHealth();
       if(c2){ c2.checked = !!L.scheduleUnc; }
       const c3 = $("#chkLayerRiskReg");
       if(c3){ c3.checked = !!L.riskReg; }
+      const riskEnabled = $("#riskEnabled");
+      if(riskEnabled) riskEnabled.checked = !!L.riskReg;
 
       const pill = $("#layersPill");
       if(pill) pill.textContent = layersLabel(L);
@@ -12667,6 +12826,10 @@ function validateInputs(){
   const baseInfo = computeLineBaseDeterministicAll((state.lines||[]), rawVar, conv);
 
   const items = [];
+  if(state.settings.layers?.riskReg){
+    const error = riskInputError(state.settings.riskEvents);
+    if(error){ errors.push(error); items.push({level:"error", text:error, target:null}); }
+  }
   let hasNormSem = false;
   let hasLognSem = false;
 
@@ -14095,13 +14258,16 @@ async function copyTSV(lines){
       }
       const baseDet = baseDetInfo.bases;
 
+      const risks = buildRiskPlan(st, layers);
+      const reportLines = lines.concat(risks.rows);
+
       // Union FY keys
       const fySet = new Set();
-      lines.forEach((ln,i)=>{ for(const k of (fiscalYears[i] || ln.phasingCalc.fyKeys)) fySet.add(k); });
+      reportLines.forEach((ln,i)=>{ for(const k of (fiscalYears[i] || ln.phasingCalc.fyKeys)) fySet.add(k); });
       const fyKeys = Array.from(fySet).sort((a,b)=>Number(a.slice(2))-Number(b.slice(2)));
 
       // Per-line FY weight vectors
-      const lineFyW = lines.map((ln,lineIndex)=>{
+      const lineFyW = reportLines.map((ln,lineIndex)=>{
         const v = new Float64Array(fyKeys.length);
         const annual = baseDetInfo.annual[lineIndex];
         for(let i=0;i<fyKeys.length;i++) v[i] = annual ? (annual[fyKeys[i]] || 0) / (baseDet[lineIndex] || 1) : ln.phasingCalc.fyWeights.get(fyKeys[i]) || 0;
@@ -14113,11 +14279,11 @@ async function copyTSV(lines){
       const onesFy = new Float64Array(fyKeys.length); onesFy.fill(1);
       const inflCache = (outputBasis==="TY") ? buildInflationFactorCache(st, fyKeys) : null;
       const lineInflF = (outputBasis==="TY")
-        ? lines.map(ln=> (normalizeInflRule(ln.inflRule)==="OFF") ? onesFy : (inflCache.get(normalizeAppn(ln.appn)||"3400") || onesFy))
+        ? reportLines.map(ln=> (normalizeInflRule(ln.inflRule)==="OFF") ? onesFy : (inflCache.get(normalizeAppn(ln.appn)||"3400") || onesFy))
         : null;
 
       // WBS roll-up model (hierarchy derived from each line's WBS code)
-      const wbsModel = buildWbsModel(lines, getWbsTemplate(validWbsTemplateId(String(st.wbsTemplateId||""))));
+      const wbsModel = buildWbsModel(reportLines, getWbsTemplate(validWbsTemplateId(String(st.wbsTemplateId||""))));
       const wn = wbsModel.nodes.length;
       const wN = new Int32Array(wn);
       const wMean = new Float64Array(wn);
@@ -14125,7 +14291,7 @@ async function copyTSV(lines){
       const wMin = new Float64Array(wn); wMin.fill(Infinity);
       const wMax = new Float64Array(wn); wMax.fill(-Infinity);
       const wAcc = new Float64Array(wn);
-      const wbsTrials = createWbsTrialSample(wbsModel.nodes, lines.length, n, seed32);
+      const wbsTrials = createWbsTrialSample(wbsModel.nodes, reportLines.length, n, seed32);
       let wbsSampleIndex = 0;
 
       const totals = new Float64Array(n);
@@ -14157,7 +14323,7 @@ async function copyTSV(lines){
       // Per-line stats (exact mean/std dev; percentiles may be sampled for very large iteration counts)
       const MAX_LINE_SAMPLES = 50000;
       const stride = Math.max(1, Math.ceil(n / MAX_LINE_SAMPLES));
-      const perLine = lines.map(ln=>({
+      const perLine = reportLines.map(ln=>({
         id: ln.id,
         name: ln.name || "Line",
         wbs: ln.wbs || "",
@@ -14169,6 +14335,14 @@ async function copyTSV(lines){
         samples: []
       }));
 
+      let expectedRisk = 0;
+      for(const risk of risks.events){
+        for(const a of risk.allocs){
+          a.fyIndex = fyKeys.indexOf(a.fy);
+          a.factor = lineInflF ? lineInflF[a.lineIndex][a.fyIndex] : 1;
+          expectedRisk += risk.probability * (risk.low/2 + risk.high/2) * a.fraction * a.factor;
+        }
+      }
       const totalSamples = [];
 
       const fyTotals = Array.from({length: fyKeys.length}, ()=> new Float64Array(n));
@@ -14364,16 +14538,30 @@ async function copyTSV(lines){
           for(let t=0;t<wIdxs.length;t++) wAcc[wIdxs[t]] += cOut;
 
           // update per-line stats — in output basis
-          const st = perLine[i];
-          st.n++;
-          const d = cOut - st.mean;
-          st.mean += d / st.n;
-          st.m2 += d * (cOut - st.mean);
-          if(cOut < st.min) st.min = cOut;
-          if(cOut > st.max) st.max = cOut;
-          if((j % stride) === 0) st.samples.push(cOut);
+          updateLineMoments(perLine[i], cOut, j % stride === 0);
 
           total += cOut;
+        }
+
+        // The same occurrence and impact feed every allocation. An independent
+        // event-specific stream preserves ordinary line draws and mitigation comparisons.
+        for(const risk of risks.events){
+          const occurs = risk.rng() < risk.probability;
+          const impactU = risk.rng();
+          const by = occurs ? risk.low + impactU * (risk.high - risk.low) : 0;
+          if(occurs) risk.occurrences++;
+          risk.sumBY += by;
+          let allocated = 0;
+          for(const [ai, a] of risk.allocs.entries()){
+            const portion = ai === risk.allocs.length-1 ? by-allocated : by*a.fraction;
+            allocated += portion;
+            const cost = portion * a.factor;
+            total += cost;
+            risk.sumOutput += cost;
+            fyAcc[a.fyIndex] += cost;
+            for(const wi of wbsModel.lineNodeIdx[a.lineIndex]) wAcc[wi] += cost;
+            updateLineMoments(perLine[a.lineIndex], cost, j % stride === 0);
+          }
         }
 
         const keepWbsTrial = !wbsTrials.selected || wbsTrials.selected[j];
@@ -14455,7 +14643,7 @@ async function copyTSV(lines){
       // CSRUH alignment: point estimate (sum of baselines) + its percentile in the simulated total distribution
       // PE is expressed in the selected output basis (BY or TY).
       const pe = (()=>{
-        let s=0;
+        let s=expectedRisk;
         for(let i=0;i<m;i++){
           const b = Number(baseDet[i])||0;
           if(outputBasis==="TY"){
@@ -14523,7 +14711,7 @@ async function copyTSV(lines){
           for(let t=0;t<sampN0;t+=step) totS.push(totalSamples[t]);
           const ry = rankify(totS);
 
-          for(let i=0;i<m;i++){
+          for(let i=0;i<reportLines.length;i++){
             if(needsPause()) yield {phase:"Ranking drivers", completed:n, total:n};
             const sArr0 = perLine[i].samples || [];
             if(sArr0.length !== sampN0) continue;
@@ -14533,9 +14721,9 @@ async function copyTSV(lines){
             const rhoRaw = pearsonRanks(rx, ry);
             const rho = (Number.isFinite(rhoRaw) ? rhoRaw : 0);
             rankDrivers.push({
-              id: lines[i].id,
-              name: lines[i].name || "Line",
-              wbs: lines[i].wbs || "",
+              id: reportLines[i].id,
+              name: reportLines[i].name || "Line",
+              wbs: reportLines[i].wbs || "",
               rho,
               abs: Math.abs(rho),
               mean: (lineSummaries[i] && Number.isFinite(lineSummaries[i].mean)) ? lineSummaries[i].mean : 0,
@@ -14573,7 +14761,7 @@ async function copyTSV(lines){
       const wbsStats = [];
       for(const [index, node] of wbsModel.nodes.entries()){
         if(needsPause()) yield {phase:"Summarizing WBS", completed:n, total:n};
-        if(node.key === "TOTAL" || node.nLines === lines.length){
+        if(node.key === "TOTAL" || node.nLines === reportLines.length){
           wbsStats.push({...summary, nLines:node.nLines});
           continue;
         }
@@ -14586,10 +14774,12 @@ async function copyTSV(lines){
           p10:quantile(0.10), p50:quantile(0.50), p80:quantile(0.80), p90:quantile(0.90)
         });
       }
-      const quantiles = {size:wbsTrials.size, trials:n, rankBound:wbsTrials.rankBound, lineCount:lines.length};
+      const quantiles = {size:wbsTrials.size, trials:n, rankBound:wbsTrials.rankBound, lineCount:reportLines.length};
 
       const wbsByFy = computeWbsByFyMeanFromSim(wbsModel, lineSummaries, fyKeys, lineFyW, outputBasis, lineInflF, onesFy);
-      return { summary, totals: sorted, fy: {keys: fyKeys, mean: fyMean, p80: fyP80}, conv, lines: lineSummaries, drivers, rankDrivers, rankMeta, wbs: { model: wbsModel, stats: wbsStats, approx:wbsTrials.size < n, quantiles, byFy: wbsByFy } };
+      const riskOutcomes = risks.events.map(r=>({id:r.id, occurrences:r.occurrences,
+        meanBY:r.sumBY/n, meanOutput:r.sumOutput/n}));
+      return { riskOutcomes, summary, totals: sorted, fy: {keys: fyKeys, mean: fyMean, p80: fyP80}, conv, lines: lineSummaries, drivers, rankDrivers, rankMeta, wbs: { model: wbsModel, stats: wbsStats, approx:wbsTrials.size < n, quantiles, byFy: wbsByFy } };
     }
 
     function redrawCharts(){
@@ -14692,7 +14882,7 @@ try{ renderConvergenceAdvisor(res.conv, res.meta ? res.meta.iterations : null); 
       $("#statP80 .sub").textContent = `Δ from P50: ${fmtMoney(res.summary.p80-res.summary.p50)}`;
       $("#statP90 .sub").textContent = `Tail buffer: ${fmtMoney(res.summary.p90-res.summary.p50)}`;
 
-      if($("#statPE .sub")) $("#statPE .sub").textContent = "Sum of line baselines";
+      if($("#statPE .sub")) $("#statPE .sub").textContent = res.riskOutcomes?.length ? "Line baselines + expected discrete risk" : "Sum of line baselines";
       if($("#statPEPct .sub")) $("#statPEPct .sub").textContent = "Where PE falls on the S‑curve";
 
 
@@ -14719,6 +14909,7 @@ try{ renderConvergenceAdvisor(res.conv, res.meta ? res.meta.iterations : null); 
 
       // persist slim results for quick reload
       state.lastMeta = res.meta;
+      renderRiskOutcomes(res.meta);
       state.lastSummary = res.summary;
       state.lastFy = res.fy;
       state.lastLines = res.lines;
@@ -14765,7 +14956,7 @@ try{ renderConvergenceAdvisor(res.conv, res.meta ? res.meta.iterations : null); 
         ["EngineVersion", meta.engineVersion], ["MethodVersion", meta.methodVersion],
         ["ModelSchema", meta.modelSchema], ["Units", meta.units],
         ["QuantileConvention", meta.quantileConvention], ["Execution", meta.execution],
-        ["SeparateReferenceIterations", meta.referenceIterations],
+        ["SeparateReferenceIterations", meta.referenceIterations], ["DiscreteRiskMethod", meta.riskMethod],
         ["Seed", meta.seed], ["Iterations", meta.iterations], ["Sampling", meta.sampling],
         ["BaseYearFY", meta.baseYearFY], ["OutputBasis", meta.outputBasis],
         ["CorrelationMode", meta.corrMode], ["GlobalRho", meta.rho],
@@ -15255,6 +15446,19 @@ function exportCSV(){
             out.push([appn, table.label || appnCommonLabel(appn), fy, table.levels[fy]].map(csvSafe).join(","));
           }
         }
+        if(inputs.settings.riskEvents?.length){
+          out.push("", "DiscreteRiskEvents", "ID,Name,RunCase,UntreatedProbability,UntreatedMinBY,UntreatedMaxBY,MitigatedProbability,MitigatedMinBY,MitigatedMaxBY,Mitigation,Overlap,Occurrences,MeanBY,MeanOutput");
+          for(const event of inputs.settings.riskEvents){
+            const actual = res.meta.riskOutcomes?.find(r=>r.id === event.id);
+            out.push([event.id,event.name,event.activeCase,event.untreated.probability,event.untreated.low,event.untreated.high,
+              event.mitigated.probability,event.mitigated.low,event.mitigated.high,event.mitigation,event.overlap,
+              actual?.occurrences,actual?.meanBY,actual?.meanOutput].map(csvSafe).join(","));
+          }
+          out.push("", "RiskAllocations", "EventID,AllocationID,WBS,Appropriation,FiscalYear,Percent");
+          for(const event of inputs.settings.riskEvents){
+            for(const a of event.allocations) out.push([event.id,a.id,a.wbs,a.appn,a.fy,a.percent].map(csvSafe).join(","));
+          }
+        }
         // Preserve optional formula, phasing and provenance fields exactly as run.
         out.push("", "LineInputs", "LineName,WBS,APPN,BaseMode,BaseCost,BaseExpr,Dist,LowPct,HighPct,Start,End,Phasing,RampPct,Skew,CorrGroup,LineID,InflationRule,InputJSON");
         for(const ln of inputs.lines){
@@ -15616,13 +15820,12 @@ function exportCSV(){
         const sched = document.querySelector('label.chk input#chkLayerSchedUnc')?.closest('label.chk');
         const risk = document.querySelector('label.chk input#chkLayerRiskReg')?.closest('label.chk');
         const t1 = (sched ? (sched.textContent||"") : "");
-        const t2 = (risk ? (risk.textContent||"") : "");
         const ok1 = /Not implemented yet/i.test(t1) && /Planned Features/i.test(t1);
-        const ok2 = /Not implemented yet/i.test(t2) && /Planned Features/i.test(t2);
+        const ok2 = !!risk && !document.getElementById("chkLayerRiskReg").disabled && !!document.getElementById("riskRegisterCard");
         if(!ok1) details.push("FAIL: Schedule uncertainty label is missing 'Not implemented yet' / Planned Features link.");
         else details.push("OK: Schedule uncertainty label explicitly marked Not implemented yet");
-        if(!ok2) details.push("FAIL: Risk register label is missing 'Not implemented yet' / Planned Features link.");
-        else details.push("OK: Risk register label explicitly marked Not implemented yet");
+        if(!ok2) details.push("FAIL: Risk register control or editor unavailable.");
+        else details.push("OK: Risk register available");
       }catch(e){
         details.push("FAIL: Planned feature label check threw: " + (e?.message||String(e)));
       }
@@ -17070,7 +17273,8 @@ try{
         formulaForOrder, parseLineRefIndex, extractLineRefIndices, friendlyFormulaMessage,
         computeLineBaseDeterministicAll, computeLineRefTopoOrder, _tokenizeExpr, _compileExprToRpn,
         evalExpr, tryEvalExpr, normalizeLayers, rankify, pearsonRanks, simulationSteps,
-        fiscalFormulaYears, evaluateFiscalFormula, simulationWorkerMain
+        fiscalFormulaYears, evaluateFiscalFormula, riskInputError, hash32, buildRiskPlan, updateLineMoments,
+        simulationWorkerMain
       ];
       const source = functions.map(fn => fn.toString()).join("\n") +
         "\nconst gammaCoefficients=" + JSON.stringify(gammaCoefficients) + ";" +
@@ -17302,6 +17506,8 @@ try{
         res.meta = {
           execution:job.execution,
           referenceIterations:res.conv?.bench?.baseN || 0,
+          riskOutcomes:res.riskOutcomes || [],
+          riskMethod:inputs.settings.layers.riskReg ? "Bernoulli event, conditional uniform BY impact, fixed FY allocation v1" : "",
           runId,
           inputs,
           modelFingerprint: modelFingerprint(inputs),
@@ -18141,6 +18347,9 @@ $("#btnCopySummary").addEventListener("click", async ()=>{
       bindLayer("#chkLayerVarUnc", "varUnc");
       bindLayer("#chkLayerCostUnc", "costUnc");
       bindLayer("#chkLayerCorr", "corr");
+      bindLayer("#chkLayerRiskReg", "riskReg");
+      bindLayer("#riskEnabled", "riskReg");
+      wireRiskRegister();
 
 
       $("#inIterations").addEventListener("change", ()=> {
@@ -20591,7 +20800,7 @@ const CASE_GLOSSARY = {
   quantity: { label:"Quantity (QTY)", short:"Number of items.", definition:"Beginner: Number of items.\n\nAnalyst: Put quantities in Variables for transparency.\n\nSME: If quantity is uncertain, model it via variable uncertainty or scenarios." },
   rate: { label:"Rate", short:"Price per unit time/unit.", definition:"Beginner: Dollars per hour or per unit.\n\nAnalyst: Rate × hours = labor cost.\n\nSME: Rates often correlate across labor lines." },
   hours: { label:"Hours", short:"Effort in hours.", definition:"Beginner: Work effort.\n\nAnalyst: Hours × rate = labor dollars.\n\nSME: Hours often uncertain due to requirements churn." },
-  mitigation: { label:"Mitigation", short:"Actions to reduce risk.", definition:"Beginner: A plan to reduce risk.\n\nAnalyst: Not explicitly modeled as a discrete risk register yet; document planned mitigations.\n\nSME: Could be represented by narrower uncertainty or a scenario." },
+  mitigation: { label:"Mitigation", short:"Actions to reduce risk.", definition:"Beginner: A plan to reduce risk.\n\nAnalyst: The discrete risk register stores before- and after-mitigation probability and impact assumptions.\n\nSME: Document any overlap between an event impact and line or schedule uncertainty." },
   overrun: { label:"Overrun probability", short:"Chance of exceeding budget.", definition:"Beginner: Chance the cost exceeds a budget.\n\nAnalyst: Overrun prob = 1 − Budget Probability.\n\nSME: 1 − F̂(budget)." },
   reproducibility: { label:"Reproducibility", short:"Same inputs/seed ⇒ same results.", definition:"Beginner: Ability to re-run and get the same results.\n\nAnalyst: Export scenario package + record seed.\n\nSME: Deterministic PRNG + seeded sampling." },
   by_ty: { label:"BY vs TY", short:"Constant vs inflated dollars.", definition:"Beginner: BY removes inflation; TY includes it.\n\nAnalyst: BY for analysis; TY for budgets.\n\nSME: TY applies index factors by FY and APPN." },
@@ -22978,7 +23187,7 @@ function initHelpCenter(){
     <li><strong>+ Cost uncertainty</strong> (distributions on lines, still no correlation).</li>
     <li><strong>+ Correlation</strong> (Global ρ or Groups A/B/C).</li>
     <li><strong>+ Schedule uncertainty / phasing sensitivity</strong> (if applicable).</li>
-    <li><strong>+ Risk register</strong> (when modeled as discrete risks; if/when enabled).</li>
+    <li><strong>Risk register.</strong> Choose before- or after-mitigation assumptions for each event. CASE draws one independent occurrence and a conditional uniform BY-dollar cost between the entered bounds. Equal bounds give a fixed impact. Each realized cost is split across WBS and fiscal years, with appropriation-specific escalation for TY reports. Event timing is the assigned fiscal year. The point estimate includes the probability-weighted midpoint. Record potential overlap with existing cost or schedule assumptions.</li>
   </ol>
   <h4>Run Compare metrics</h4>
   <ul>
@@ -23421,11 +23630,6 @@ function initHelpCenter(){
                         <td><b>Schedule uncertainty</b></td>
                         <td><span class="badge warn">Not implemented</span></td>
                         <td>Model cost impacts caused by schedule slip or duration variability and propagate the effect through fiscal phasing.</td>
-                      </tr>
-                      <tr>
-                        <td><b>Risk register</b></td>
-                        <td><span class="badge warn">Not implemented</span></td>
-                        <td>Discrete risk events (probability × impact) with optional mitigation and allocation across fiscal years.</td>
                       </tr>
                       <tr>
                         <td><b>FY‑series drivers in formulas</b></td>
