@@ -5178,6 +5178,11 @@ if(typeof s.layers.costUnc === "undefined") s.layers.costUnc = true;
         })(ln.inflRule);
       }
 
+      // Resolve legacy row numbers in the saved order, after all IDs exist.
+      for(const line of state.lines){
+        if(line) line.baseExpr = bindLineReferences(line.baseExpr, state.lines);
+      }
+
       // variable defaults (v4.0.x: scalar-only)
       const cleanName = (raw)=>{
         let s = String(raw||"").trim().toUpperCase();
@@ -5631,6 +5636,7 @@ if(typeof s.layers.costUnc === "undefined") s.layers.costUnc = true;
     function sanitizeLinesForImport(lines, errs){
       const out = [];
       const usedIds = new Set();
+      const sourceOrder = [];
       const today = new Date().toISOString().slice(0,10);
       const dfltEnd = new Date(Date.now()+1000*60*60*24*180).toISOString().slice(0,10);
 
@@ -5643,10 +5649,11 @@ if(typeof s.layers.costUnc === "undefined") s.layers.costUnc = true;
         let id = String(ln?.id ?? ln?.lineId ?? ln?.LineId ?? ln?.lineid ?? "").trim();
         if(!id) id = newId();
         if(usedIds.has(id)){
-          errs.push({level:"warn", msg:`Row ${row}: duplicate lineId "${id}" replaced with a new id.`});
+          errs.push({level:"bad", msg:`Row ${row}: duplicate line ID "${id}". Give each input row a unique ID before importing.`});
           id = newId();
         }
         usedIds.add(id);
+        sourceOrder[i] = {id};
 
         // Base cost (required)
         const baseRaw = (ln?.baseCost ?? ln?.BaseCost ?? ln?.base_cost ?? ln?.base ?? ln?.cost);
@@ -5741,6 +5748,7 @@ if(typeof s.layers.costUnc === "undefined") s.layers.costUnc = true;
       if(out.length === 0){
         errs.push({level:"bad", msg:"No valid lines found to import."});
       }
+      for(const line of out) line.baseExpr = bindLineReferences(line.baseExpr, sourceOrder);
       return out;
     }
 
@@ -5982,6 +5990,10 @@ if(typeof s.layers.costUnc === "undefined") s.layers.costUnc = true;
       const addP = (html)=>{ const p=document.createElement("div"); p.innerHTML=html; p.style.margin="6px 0"; div.appendChild(p); };
 
       addP(`<b>Import type:</b> ${escapeHtml(importPending.kind)} • <b>Lines (ready):</b> ${lines.length}`);
+      if($("#importMode").value === "MERGE_WBS"){
+        const {ambiguous} = matchImportedLines(state.lines, lines);
+        if(ambiguous.length) addP("<b>Shared WBS:</b> These rows have no unique match and will be added as new lines: " + ambiguous.map(l=>escapeHtml(l.name)).join(", "));
+      }
 
       if(importPending.kind === "CSV"){
         const rc = Number(meta.rowCount||0);
@@ -6100,6 +6112,44 @@ if(typeof s.layers.costUnc === "undefined") s.layers.costUnc = true;
       openImportModal();
     }
 
+    function matchImportedLines(existing, incoming){
+      const byId = new Map(existing.map(l=>[l.id, l]));
+      const wbsKey = l=>String(l.wbs || "").trim();
+      const byWbs = new Map();
+      for(const line of existing){
+        const key = wbsKey(line);
+        if(!byWbs.has(key)) byWbs.set(key, []);
+        byWbs.get(key).push(line);
+      }
+      const counts = new Map();
+      for(const line of incoming){
+        const key = wbsKey(line);
+        counts.set(key, (counts.get(key) || 0) + 1);
+      }
+      const matches = new Map();
+      const claimed = new Set();
+      const ambiguous = [];
+      // Reserve exact identities before considering WBS, even if a row has moved.
+      for(const line of incoming){
+        if(byId.has(line.id)){
+          matches.set(line.id, line.id);
+          claimed.add(line.id);
+        }
+      }
+      for(const line of incoming){
+        if(matches.has(line.id)) continue;
+        const key = wbsKey(line);
+        const candidates = key && byWbs.get(key);
+        if(!candidates?.length) continue;
+        if(counts.get(key) === 1 && candidates.length === 1 && !claimed.has(candidates[0].id)){
+          matches.set(line.id, candidates[0].id);
+        }else{
+          ambiguous.push(line);
+        }
+      }
+      return {matches, ambiguous};
+    }
+
     function applyImport(){
       if(!importPending) return;
       const mode = $("#importMode").value;
@@ -6112,47 +6162,21 @@ if(typeof s.layers.costUnc === "undefined") s.layers.costUnc = true;
 
       const prevSnap = snapshotEditableFromState(state);
 
-      // Build new lines set
-      let newLines = [];
-      if(mode === "REPLACE"){
-        newLines = linesIn;
-      }else if(mode === "APPEND"){
-        newLines = [...state.lines, ...linesIn];
-      }else if(mode === "MERGE_WBS"){
-        const existing = [...state.lines];
-        const byWbs = new Map();
-        existing.forEach(l=>{
-          const key = String(l.wbs||"").trim();
-          if(key) byWbs.set(key, l);
-        });
-        linesIn.forEach(l=>{
-          const key = String(l.wbs||"").trim();
-          if(key && byWbs.has(key)){
-            const tgt = byWbs.get(key);
-            Object.assign(tgt, { ...l, id: tgt.id }); // preserve id
-          }else{
-            existing.push(l);
-          }
-        });
-        newLines = existing;
+      const newLines = mode === "REPLACE" ? [] : [...state.lines];
+      const existingPositions = new Map(newLines.map((l, i)=>[l.id, i]));
+      const {matches} = mode === "MERGE_WBS" ? matchImportedLines(newLines, linesIn) : {matches:new Map()};
+      const destinations = new Map();
+      for(const line of linesIn){
+        const id = matches.get(line.id) || (existingPositions.has(line.id) ? newId() : line.id);
+        destinations.set(line.id, id);
       }
-
-      // Ensure unique line IDs (robust import/append; avoids selection/edit collisions)
-      try{
-        const seen = new Set();
-        for(const ln of (newLines||[])){
-          let id = String(ln?.id||"").trim();
-          if(!id || seen.has(id)){
-            const old = id || "(missing)";
-            id = newId();
-            ln.id = id;
-            errs.push({level:"warn", msg:`Duplicate/missing lineId ${old} replaced with ${id}.`});
-          }
-          seen.add(id);
-        }
-      }catch(e){}
-
-
+      for(const line of linesIn){
+        const id = destinations.get(line.id);
+        const expr = bindLineReferences(line.baseExpr, linesIn);
+        const imported = {...line, id, baseExpr: remapFormulaIds(expr, destinations)};
+        if(matches.has(line.id)) newLines[existingPositions.get(id)] = imported;
+        else newLines.push(imported);
+      }
 
       // Ensure at least one line
       if(!newLines.length && (importPending.kind === "CSV" || mode !== "REPLACE")){
@@ -6178,6 +6202,7 @@ if(typeof s.layers.costUnc === "undefined") s.layers.costUnc = true;
       }
 
       state.lines = newLines.map(l=>({ ...l, id: l.id || (crypto.randomUUID?.() || String(Math.random()).slice(2)) }));
+      pushUndoSnapshot("Import lines", prevSnap);
       migrateStateInPlace();
       saveState();
       render();
@@ -7587,11 +7612,14 @@ function setStatus(kind, title, msg){
 
       const newLines = [];
       const newSelected = [];
+      pushUndo("Duplicate selected lines");
+      const copies = new Map(Array.from(ids, id=>[id, newId()]));
       for(const ln of (state.lines||[])){
         newLines.push(ln);
         if(ids.has(ln.id)){
           const copy = JSON.parse(JSON.stringify(ln));
-          copy.id = (crypto.randomUUID?.() || String(Math.random()).slice(2));
+          copy.id = copies.get(ln.id);
+          copy.baseExpr = remapFormulaIds(copy.baseExpr, copies);
           copy.name = (copy.name||"Line") + " (copy)";
           newLines.push(copy);
           newSelected.push(copy.id);
@@ -7615,13 +7643,16 @@ function setStatus(kind, title, msg){
         setStatus("warn","Need at least one line.","Deselect one line (or add another) before bulk delete.");
         return;
       }
-      if(!confirm(`Delete ${ids.size} selected line(s)? This cannot be undone.`)) return;
+      const affected = affectedByRemoval(state.lines, ids);
+      const detail = affected.length ? "\nThe following formulas will need repair: " + affected.join(", ") : "";
+      if(!confirm(`Delete ${ids.size} selected line(s)?` + detail)) return;
+      pushUndo("Delete selected lines");
 
       state.lines = (state.lines||[]).filter(ln=>!ids.has(ln.id));
       clearSelection();
       saveState();
       render();
-      setStatus("good","Deleted.", `Removed ${ids.size} line(s).`);
+      showRemovalResult(ids.size, affected);
     }
 
     function bulkApplyDist(){
@@ -8333,7 +8364,7 @@ function setStatus(kind, title, msg){
       const mode = normalizeBaseMode(ln.baseMode);
       let base = NaN;
       if(mode === "FORMULA"){
-        const expr = String(ln.baseExpr||"").trim();
+        const expr = formulaForOrder(ln.baseExpr, context?.lines || state.lines).trim();
         if(!expr){
           errors.push(`${tag}: formula is blank.`);
           setField("baseExpr","error","Formula is blank.");
@@ -9108,6 +9139,49 @@ function applyLineRowUI(tr, ln, varMap){
     // -------- Phase 4.2.2: Formula engine hardening v1 (friendly errors + line refs + cycle detection) --------
     // Line references: use LINE1, LINE2, ... to reference the *deterministic base* of another line.
     // Example: LINE2 * 0.15
+    // The stored expression carries the target ID. The formula editor and evaluator
+    // use the current row numbers. Missing targets stay broken until repaired.
+    function bindLineReferences(expr, lines){
+      return String(expr || "").replace(/@\??\{[^}]*\}|\bLINE_?(\d+)\b/gi, (token, ordinal)=>{
+        if(ordinal === undefined) return token;
+        const target = lines[Number(ordinal) - 1];
+        return target?.id ? "@{" + encodeURIComponent(target.id) + "}" : "@?{" + ordinal + "}";
+      });
+    }
+
+    function formulaForOrder(expr, lines){
+      const text = String(expr || "");
+      if(!text.includes("@")) return text;
+      const positions = new Map(lines.map((line, i)=>[encodeURIComponent(line.id), i + 1]));
+      return text.replace(/@(\??)\{([^}]*)\}/g, (_, missing, id)=>{
+        const ordinal = !missing && positions.get(id);
+        return ordinal ? "LINE" + ordinal : "#REF!";
+      });
+    }
+
+    function remapFormulaIds(expr, ids){
+      return String(expr || "").replace(/@\{([^}]*)\}/g, (token, encoded)=>{
+        let id;
+        try{ id = decodeURIComponent(encoded); }catch{ return token; }
+        return ids.has(id) ? "@{" + encodeURIComponent(ids.get(id)) + "}" : token;
+      });
+    }
+
+    function affectedByRemoval(lines, removedIds){
+      const tokens = new Set(Array.from(removedIds, id=>"@{" + encodeURIComponent(id) + "}"));
+      return lines.filter(line=>!removedIds.has(line.id) && normalizeBaseMode(line.baseMode) === "FORMULA"
+        && (String(line.baseExpr || "").match(/@\{[^}]*\}/g) || []).some(token=>tokens.has(token)))
+        .map(line=>line.name || line.id);
+    }
+
+    function showRemovalResult(count, affected){
+      if(affected.length){
+        setStatus("warn", "Referenced line removed.", "Edit the formulas for " + affected.join(", ") + " or use Undo before running.");
+      }else{
+        setStatus("good", "Deleted.", `Removed ${count} line(s).`);
+      }
+    }
+
     function parseLineRefIndex(name){
       const k = String(name||"").trim().toUpperCase();
       const m = /^LINE_?(\d+)$/.exec(k);
@@ -9211,7 +9285,7 @@ function applyLineRowUI(tr, ln, varMap){
           return status[i];
         }
 
-        const expr = String(ln.baseExpr||"").trim();
+        const expr = formulaForOrder(ln.baseExpr, lines).trim();
         if(!expr){
           bases[i] = 0;
           status[i] = {ok:false, msg:"Formula is blank."};
@@ -9243,7 +9317,11 @@ function applyLineRowUI(tr, ln, varMap){
         };
 
         const r = tryEvalExpr(expr, lookup);
-        if(!r.ok){
+        if(status[i]){
+          // A recursive visit has already marked the cycle and its members.
+          stack.pop();
+          return status[i];
+        }else if(!r.ok){
           bases[i] = 0;
           status[i] = {ok:false, msg:friendlyFormulaMessage(r.msg)};
         }else if(!Number.isFinite(r.value) || r.value < 0){
@@ -9263,7 +9341,7 @@ function applyLineRowUI(tr, ln, varMap){
       // Ensure all statuses are non-null
       for(let i=0;i<m;i++) if(!status[i]) status[i] = {ok:true, msg:""};
 
-      return { bases, status, cycle };
+      return { bases: bases.map((value, i)=>status[i].ok ? value : NaN), status, cycle };
     }
 
     // Topological order based on LINE# dependencies (for per-iteration evaluation).
@@ -9277,7 +9355,7 @@ function applyLineRowUI(tr, ln, varMap){
       for(let i=0;i<m;i++){
         const ln = lines[i] || {};
         if(normalizeBaseMode(ln.baseMode) !== "FORMULA") continue;
-        const deps = extractLineRefIndices(String(ln.baseExpr||""));
+        const deps = extractLineRefIndices(formulaForOrder(ln.baseExpr, lines));
         for(const d of deps){
           if(d < 0 || d >= m) continue;
           hasRefs = true;
@@ -9477,6 +9555,7 @@ function _tokenizeExpr(expr){
     }
 
     function evalExpr(expr, varMap){
+      if(String(expr).includes("#REF!")) throw new Error("Unknown line reference: a source line is missing. Choose a replacement in the formula editor.");
       const key = String(expr||"").trim();
       if(!key) throw new Error("Formula is blank");
       let compiled = _exprCache.get(key);
@@ -9553,7 +9632,7 @@ function _tokenizeExpr(expr){
     function getLineBaseDeterministic(ln, varMap){
       const mode = normalizeBaseMode(ln?.baseMode);
       if(mode === "FORMULA"){
-        const r = tryEvalExpr(String(ln?.baseExpr||""), varMap || buildVarValueMap(state));
+        const r = tryEvalExpr(formulaForOrder(ln?.baseExpr, state.lines), varMap || buildVarValueMap(state));
         return r.ok ? r.value : NaN;
       }
       return Number(ln?.baseCost);
@@ -9562,7 +9641,7 @@ function _tokenizeExpr(expr){
     function renderBaseCell(line, varMap){
       const mode = normalizeBaseMode(line?.baseMode);
       if(mode === "FORMULA"){
-        const expr = String(line?.baseExpr||"");
+        const expr = formulaForOrder(line?.baseExpr, state.lines);
         const r = tryEvalExpr(expr, varMap);
         const ok = r.ok && Number.isFinite(r.value) && r.value >= 0;
         const evalText = ok ? (`= ${fmtMoney(r.value)}`) : "⚠";
@@ -9592,7 +9671,7 @@ function _tokenizeExpr(expr){
       const mode = normalizeBaseMode(line.baseMode);
       const span = tr.querySelector(".baseEval");
       if(mode !== "FORMULA" || !span) return;
-      const r = tryEvalExpr(String(line.baseExpr||""), varMap);
+      const r = tryEvalExpr(formulaForOrder(line.baseExpr, state.lines), varMap);
       const ok = r.ok && Number.isFinite(r.value) && r.value >= 0;
       span.textContent = ok ? (`= ${fmtMoney(r.value)}`) : "⚠";
       span.classList.toggle("bad", !ok);
@@ -9647,7 +9726,7 @@ function _tokenizeExpr(expr){
       if(typeof ln.baseExpr === "undefined" || ln.baseExpr == null) ln.baseExpr = "";
 
       _fxEditLineId = lineId;
-      _fxDraftExpr = String(ln.baseExpr||"");
+      _fxDraftExpr = formulaForOrder(ln.baseExpr, state.lines);
 
       const ta = $("#fxText");
       if(ta) ta.value = _fxDraftExpr;
@@ -9695,7 +9774,7 @@ function _tokenizeExpr(expr){
       const abs = Math.abs(x);
       if(abs >= 1e9) return x.toExponential(4);
       if(abs >= 1000) return x.toLocaleString(undefined, {maximumFractionDigits: 4});
-      return String(Number(x.toFixed(6))).replace(/\.?0+$/,"");
+      return String(Number(x.toFixed(6)));
     }
 
     function deriveFxVarRows(draftLines){
@@ -10483,9 +10562,10 @@ function _tokenizeExpr(expr){
       const conv = buildVarConversionFactorMap(state, usedAppns);
 
       tbody.innerHTML = "";
+      const rowBases = computeLineBaseDeterministicAll(state.lines, rawVar, conv);
       for(let i=0;i<(state.lines||[]).length;i++){
         const line = state.lines[i];
-        const varLookup = makeVarLookup(rawVar, line.appn, conv);
+        const varLookup = makeFormulaLookup(rawVar, line.appn, conv, rowBases.bases);
         const tr = document.createElement("tr");
         tr.dataset.id = line.id;
         tr.dataset.idx = String(i);
@@ -10826,16 +10906,9 @@ renderHealth();
         st.lines = "warn";
       }else{
         const varMap = buildVarValueMap(state);
-        const ok = lines.every(l => {
-          if(String(l.name||"").trim().length===0) return false;
-          const mode = normalizeBaseMode(l.baseMode);
-          if(mode === "FORMULA"){
-            const r = tryEvalExpr(String(l.baseExpr||""), varMap);
-            return r.ok && Number.isFinite(r.value) && r.value >= 0;
-          }
-          const b = Number(l.baseCost);
-          return Number.isFinite(b) && b >= 0;
-        });
+        const conv = buildVarConversionFactorMap(state, Array.from(new Set(lines.map(l=>normalizeAppn(l.appn)))));
+        const {status} = computeLineBaseDeterministicAll(lines, varMap, conv);
+        const ok = lines.every((l, i)=>String(l.name || "").trim() && status[i].ok);
         st.lines = ok ? "done" : "warn";
       }
 
@@ -11972,21 +12045,12 @@ function validateInputs(){
     }
 
 
-  // Formula engine hardening (Phase 4.2.2): detect circular LINE# references and invalid line references.
-  try{
-    const lines = (state.lines||[]);
-    for(let i=0;i<lines.length;i++){
-      const ln = lines[i];
-      if(normalizeBaseMode(ln.baseMode)!=="FORMULA") continue;
-      const st0 = baseInfo?.status?.[i];
-      const msg0 = String(st0?.msg||"");
-      if(st0 && !st0.ok && (msg0.includes("Circular reference") || msg0.includes("Unknown line reference"))){
-        const msg = `Line ${i+1}: ${msg0}`;
-        errors.push(msg);
-        items.push({ level:"error", text: msg, target:{type:"line", lineId: ln.id, field: "baseExpr"} });
-      }
+    const formula = baseInfo.status[i];
+    if(!formula.ok && normalizeBaseMode(ln.baseMode) === "FORMULA" && !v.errors.some(error=>error.includes(formula.msg))){
+      const msg = `${ln.name || "Line " + (i+1)}: ${formula.msg}`;
+      errors.push(msg);
+      items.push({ level:"error", text: msg, target:{type:"line", lineId:ln.id, field:"baseExpr"} });
     }
-  }catch{}
   });
 
   // Variable checks (existing validation reused)
@@ -13189,6 +13253,7 @@ async function copyTSV(lines){
       const enableCorr = !!layers.corr;
       const lines = st.lines.map(ln=>({
         ...ln,
+        baseExpr: formulaForOrder(ln.baseExpr, st.lines),
         phasingCalc: buildLinePhasingCalc(ln)
       }));
 
@@ -13916,7 +13981,7 @@ try{ renderConvergenceAdvisor(res.conv, res.meta ? res.meta.iterations : null); 
 
           csvSafe(String(ln.baseMode||"NUMBER")),
           (ln.baseCost ?? ""),
-          csvSafe(String(ln.baseExpr||"")),
+          csvSafe(formulaForOrder(ln.baseExpr, lines)),
 
           csvSafe(String(ln.dist||"DET")),
           (ln.lowPct ?? ""),
@@ -16988,7 +17053,7 @@ $("#btnCopySummary").addEventListener("click", async ()=>{
         if(!k) return;
 
         if(k === "baseExpr"){
-          line.baseExpr = e.target.value;
+          line.baseExpr = bindLineReferences(e.target.value, state.lines);
           line.baseMode = "FORMULA";
         }else if(k === "baseCost"){
           line.baseCost = Number(e.target.value);
@@ -17038,6 +17103,7 @@ $("#btnCopySummary").addEventListener("click", async ()=>{
         applyLineRowUI(tr, line, varLookup);
         updateBaseEvalInRow(tr, line, varLookup);
         saveState();
+        if(k === "baseCost" || k === "baseExpr" || k === "appn") scheduleFormulaPreviewRefresh();
         renderHealth();
       });
 
@@ -17063,7 +17129,7 @@ $("#btnCopySummary").addEventListener("click", async ()=>{
           if(!line) return;
 
           if(k === "baseExpr"){
-            line.baseExpr = e.target.value;
+            line.baseExpr = bindLineReferences(e.target.value, state.lines);
             line.baseMode = "FORMULA";
           }else if(k === "baseCost"){
             line.baseCost = Number(e.target.value);
@@ -17156,12 +17222,13 @@ $("#btnCopySummary").addEventListener("click", async ()=>{
             return;
           }
           pushUndo("Delete line");
+          const affected = affectedByRemoval(state.lines, new Set([id]));
           ensureUi();
           state.ui.selectedLineIds = (state.ui.selectedLineIds||[]).filter(x=>x!==id);
 
           state.lines.splice(idx,1);
           saveState(); render();
-          setStatus("good", "Line removed.", "Press Run to refresh outputs.");
+          showRemovalResult(1, affected);
 
         }else if(act==="fx"){
           const ln = state.lines[idx];
@@ -17319,7 +17386,7 @@ if($("#scenarioSelect")){
           // Commit
           const ln = linesNow[idx];
           ln.baseMode = "FORMULA";
-          ln.baseExpr = expr;
+          ln.baseExpr = bindLineReferences(expr, linesNow);
           saveState();
           render();
 
@@ -20977,7 +21044,7 @@ function initHelpCenter(){
                   <option value="APPEND">Append lines</option>
                   <option value="MERGE_WBS">Merge by WBS (update matching WBS, add missing)</option>
                 </select>
-                <div class="hint">Tip: Use <b>Merge by WBS</b> when you’re updating an estimate structure over time.</div>
+                <div class="hint">Merge matches line IDs first, then unique WBS codes. Shared WBS rows without a unique match are imported as new lines.</div>
               </label>
 
               <div style="display:flex; gap:8px; flex-wrap:wrap; justify-content:flex-end">
@@ -22066,7 +22133,7 @@ function initHelpCenter(){
   <li>Operators: <span class="helpCode">+ − * / ^</span> and parentheses.</li>
   <li>Functions: <span class="helpCode">MIN, MAX, ABS, ROUND, CEIL, FLOOR</span>.</li>
   <li>FY series variables are referenced as <span class="helpCode">VAR_FY2028</span>; <span class="helpCode">VAR</span> returns the sum across FYs.</li>
-  <li>Line references: <span class="helpCode">LINE1</span>, <span class="helpCode">LINE2</span>, … reference other line base values (cycle detection included).</li>
+  <li>Use <span class="helpCode">LINE1</span>, <span class="helpCode">LINE2</span>, … for another line’s base. The editor shows current row numbers and remembers the source line when rows move. A deleted source shows <b>#REF!</b>. Edit the formula or undo the deletion before running. Duplicating a selection links copied formulas to sources within that copy and keeps references to sources outside it.</li>
 </ul>
 <div class="helpCallout"><b>Advanced modeling pattern:</b> If you need complex logic, split it into intermediate variables/lines. That improves readability and peer review.</div>
 
