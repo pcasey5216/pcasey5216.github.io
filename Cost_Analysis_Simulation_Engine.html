@@ -5977,6 +5977,7 @@ if(typeof s.layers.costUnc === "undefined") s.layers.costUnc = true;
           baseCost: base,
           baseMode,
           baseExpr,
+          ...(ln?.fyDriver ? {fyDriver:cleanVarName(ln.fyDriver)} : {}),
           dist,
           lowPct,
           highPct,
@@ -7621,6 +7622,11 @@ return;
       const fySet = new Set();
       // from schedule phasing
       for(const ln of (st.lines||[])){
+        if(ln.fyDriver && ln.baseMode === "FORMULA"){
+          const driver = st.vars?.find(v=>v.name === ln.fyDriver && v.type === "FY_SERIES");
+          for(const fy of Object.keys(driver?.series || {})) fySet.add(fy);
+          continue;
+        }
         try{
           const ph = buildPhasingWeights({
             start: ln.start, end: ln.end,
@@ -8638,7 +8644,9 @@ function setStatus(kind, title, msg){
           const w = lineFyW[i];
           if(!w) continue;
 
-          if(String(outputBasis||"BY").toUpperCase()!=="TY"){
+          if(lineSummaries[i]?.fyMean){
+            tmp.set(lineSummaries[i].fyMean);
+          }else if(String(outputBasis||"BY").toUpperCase()!=="TY"){
             for(let k=0;k<K;k++) tmp[k] = meanOut * (w[k]||0);
           }else{
             const f = (lineInflF && lineInflF[i]) ? lineInflF[i] : onesFy;
@@ -8861,7 +8869,7 @@ function setStatus(kind, title, msg){
           errors.push(`${tag}: formula is blank.`);
           setField("baseExpr","error","Formula is blank.");
         }else{
-          const r = tryEvalExpr(expr, (typeof varLookup === "function" ? varLookup : (varLookup || buildVarValueMap(state))));
+          const r = evaluateEditorFormula(ln,expr,varLookup || buildVarValueMap(state));
           if(!r.ok){
             const fm = friendlyFormulaMessage(r.msg);
             errors.push(`${tag}: formula error (${fm}).`);
@@ -8916,6 +8924,8 @@ function setStatus(kind, title, msg){
         }
       }
 
+      // Annual formulas take their fiscal years from the selected series.
+      if(!(mode === "FORMULA" && ln.fyDriver)){
       // Dates
       const start = parseDateUTC(ln.start);
       const end = parseDateUTC(ln.end);
@@ -9016,6 +9026,7 @@ function setStatus(kind, title, msg){
         setField("phase","warn","Phasing calculation failed (see diagnostics).");
       }
 
+      }
       // WBS (warning)
       const wbs = String(ln.wbs||"").trim();
       if(!wbs){
@@ -9758,12 +9769,38 @@ function applyLineRowUI(tr, ln, varMap){
 
     // Computes deterministic base values for ALL lines with support for LINE# references.
     // Returns { bases:[...], status:[{ok,msg}], cycle:[idx,...] | null }
+    function fiscalFormulaYears(line, rawMap){
+      if(!line?.fyDriver || normalizeBaseMode(line.baseMode) !== "FORMULA") return null;
+      const prefix = String(line.fyDriver).toUpperCase() + "_";
+      return Object.keys(rawMap).filter(k=>k.startsWith(prefix) && /^FY\d{4}$/.test(k.slice(prefix.length)))
+        .map(k=>k.slice(prefix.length)).sort();
+    }
+
+    function evaluateFiscalFormula(line, expr, lookup, years){
+      if(!years) return tryEvalExpr(expr,lookup);
+      const driver = String(line.fyDriver).toUpperCase();
+      if(!years.length) return {ok:false,msg:"Fiscal driver " + driver + " has no FY values."};
+      const get = typeof lookup === "function" ? lookup : k=>lookup[k];
+      const annual = {};
+      let total = 0;
+      for(const year of years){
+        const r = tryEvalExpr(expr,k=>get(k === driver ? driver + "_" + year : k));
+        if(!r.ok || !Number.isFinite(r.value) || r.value < 0){
+          return {ok:false,msg:year + ": " + (r.msg || "FY cost must be finite and nonnegative.")};
+        }
+        annual[year] = r.value;
+        total += r.value;
+      }
+      return {ok:Number.isFinite(total),value:total,annual,msg:Number.isFinite(total) ? "" : "Fiscal total is nonfinite."};
+    }
+
     function computeLineBaseDeterministicAll(linesIn, rawVarMap, convMap){
       const lines = Array.isArray(linesIn) ? linesIn : [];
       const m = lines.length;
 
       const bases = new Array(m).fill(0);
       const status = new Array(m).fill(null);
+      const annual = new Array(m).fill(null);
 
       const baseVarLookups = lines.map(ln=> makeVarLookup(rawVarMap||Object.create(null), ln?.appn, convMap||null));
 
@@ -9840,7 +9877,8 @@ function applyLineRowUI(tr, ln, varMap){
           return varLookup(k);
         };
 
-        const r = tryEvalExpr(expr, lookup);
+        const r = evaluateFiscalFormula(ln,expr,lookup,fiscalFormulaYears(ln,rawVarMap));
+        annual[i] = r.annual || null;
         if(status[i]){
           // A recursive visit has already marked the cycle and its members.
           stack.pop();
@@ -9865,7 +9903,7 @@ function applyLineRowUI(tr, ln, varMap){
       // Ensure all statuses are non-null
       for(let i=0;i<m;i++) if(!status[i]) status[i] = {ok:true, msg:""};
 
-      return { bases: bases.map((value, i)=>status[i].ok ? value : NaN), status, cycle };
+      return { bases: bases.map((value, i)=>status[i].ok ? value : NaN), status, cycle, annual };
     }
 
     // Topological order based on LINE# dependencies (for per-iteration evaluation).
@@ -10153,10 +10191,15 @@ function _tokenizeExpr(expr){
       }
     }
 
+    function evaluateEditorFormula(ln,expr,lookup){
+      const years = ln.fyDriver ? fiscalFormulaYears(ln,buildVarValueMap(state)) : null;
+      return evaluateFiscalFormula(ln,expr,lookup,years);
+    }
+
     function getLineBaseDeterministic(ln, varMap){
       const mode = normalizeBaseMode(ln?.baseMode);
       if(mode === "FORMULA"){
-        const r = tryEvalExpr(formulaForOrder(ln?.baseExpr, state.lines), varMap || buildVarValueMap(state));
+        const r = evaluateEditorFormula(ln,formulaForOrder(ln?.baseExpr, state.lines), varMap || buildVarValueMap(state));
         return r.ok ? r.value : NaN;
       }
       return Number(ln?.baseCost);
@@ -10166,7 +10209,7 @@ function _tokenizeExpr(expr){
       const mode = normalizeBaseMode(line?.baseMode);
       if(mode === "FORMULA"){
         const expr = formulaForOrder(line?.baseExpr, state.lines);
-        const r = tryEvalExpr(expr, varMap);
+        const r = evaluateEditorFormula(line,expr,varMap);
         const ok = r.ok && Number.isFinite(r.value) && r.value >= 0;
         const evalText = ok ? (`= ${fmtMoney(r.value)}`) : "⚠";
         const title = ok ? `Evaluated base: ${r.value}` : `Formula error: ${r.msg}`;
@@ -10195,7 +10238,7 @@ function _tokenizeExpr(expr){
       const mode = normalizeBaseMode(line.baseMode);
       const span = tr.querySelector(".baseEval");
       if(mode !== "FORMULA" || !span) return;
-      const r = tryEvalExpr(formulaForOrder(line.baseExpr, state.lines), varMap);
+      const r = evaluateEditorFormula(line,formulaForOrder(line.baseExpr, state.lines), varMap);
       const ok = r.ok && Number.isFinite(r.value) && r.value >= 0;
       span.textContent = ok ? (`= ${fmtMoney(r.value)}`) : "⚠";
       span.classList.toggle("bad", !ok);
@@ -10254,6 +10297,12 @@ function _tokenizeExpr(expr){
 
       const ta = $("#fxText");
       if(ta) ta.value = _fxDraftExpr;
+      const driverSelect = $("#fxFiscalDriver");
+      driverSelect.replaceChildren(new Option("Single total, then phase",""));
+      const series = (state.vars||[]).filter(v=>v.type === "FY_SERIES").map(v=>v.name);
+      if(ln.fyDriver && !series.includes(ln.fyDriver)) series.push(ln.fyDriver);
+      for(const name of series) driverSelect.add(new Option("Evaluate by FY using " + name,name));
+      driverSelect.value = ln.fyDriver || "";
 
       const nm = $("#fxLineName"); if(nm) nm.textContent = String(ln.name||"").trim() || "Untitled line";
       const ap = $("#fxLineAppn"); if(ap) ap.textContent = String(normalizeAppn(ln.appn)||"3400");
@@ -10410,6 +10459,7 @@ function _tokenizeExpr(expr){
         const draftLines = linesNow.map(x=> ({...x}));
         draftLines[idx].baseMode = "FORMULA";
         draftLines[idx].baseExpr = exprDraft;
+        draftLines[idx].fyDriver = $("#fxFiscalDriver").value;
 
         rebuildFxVarLookupForLine(draftLines[idx], draftLines);
         renderFxVarTable(draftLines[idx], draftLines);
@@ -10448,6 +10498,9 @@ function _tokenizeExpr(expr){
       if(st.ok){
         const v = Number(baseInfo.bases[i]);
         box.textContent = `OK  \u2192  ${fmtFxValue(v)}   (evaluated base; used as the point estimate for this line)`;
+        if(baseInfo.annual?.[i]){
+          box.textContent = Object.entries(baseInfo.annual[i]).map(([fy,value])=>fy + " " + fmtMoney(value)).join(" · ") + " · BY total " + fmtMoney(v);
+        }
         box.classList.remove("bad");
         if(saveBtn) saveBtn.disabled = false;
       }else{
@@ -11137,8 +11190,8 @@ function _tokenizeExpr(expr){
           <td><input data-k="end" type="date" value="${escapeHtml(line.end||"")}" style="width:100%"></td>
           <td>
             <div class="phCell" data-k="phase" tabindex="-1">
-              <button class="btn xs" data-act="phaseEdit" title="Edit schedule phasing for this line">Phasing…</button>
-              <div class="small muted phSummary">${escapeHtml(phasingSummary(line))}</div>
+              <button class="btn xs" data-act="phaseEdit" ${line.fyDriver && line.baseMode === "FORMULA" ? "disabled" : ""} title="Edit schedule phasing for this line">Phasing…</button>
+              <div class="small muted phSummary">${escapeHtml(line.fyDriver && line.baseMode === "FORMULA" ? "FY costs from " + line.fyDriver : phasingSummary(line))}</div>
             </div>
           </td>
           <td><input data-k="rampPct" type="number" min="0" max="45" step="1" value="${Number(line.rampPct||0)}" title="Only used for Trapezoid. Typical 10–30."></td>
@@ -13959,6 +14012,7 @@ async function copyTSV(lines){
       const usedAppns = Array.from(new Set(lines.map(ln=> normalizeAppn(ln.appn)||"3400")));
       const varConv = buildVarConversionFactorMap(st, usedAppns);
 
+      const fiscalYears = lines.map(ln=>fiscalFormulaYears(ln,varMapDetRaw));
       const lineIsFormula = lines.map(ln=> normalizeBaseMode(ln.baseMode)==="FORMULA");
       const needsVarSampling = enableVarUnc && hasAnyVarUncertainty(st) && lineIsFormula.some(Boolean);
 
@@ -13971,13 +14025,14 @@ async function copyTSV(lines){
 
       // Union FY keys
       const fySet = new Set();
-      for(const ln of lines) for(const k of ln.phasingCalc.fyKeys) fySet.add(k);
+      lines.forEach((ln,i)=>{ for(const k of (fiscalYears[i] || ln.phasingCalc.fyKeys)) fySet.add(k); });
       const fyKeys = Array.from(fySet).sort((a,b)=>Number(a.slice(2))-Number(b.slice(2)));
 
       // Per-line FY weight vectors
-      const lineFyW = lines.map(ln=>{
+      const lineFyW = lines.map((ln,lineIndex)=>{
         const v = new Float64Array(fyKeys.length);
-        for(let i=0;i<fyKeys.length;i++) v[i] = ln.phasingCalc.fyWeights.get(fyKeys[i]) || 0;
+        const annual = baseDetInfo.annual[lineIndex];
+        for(let i=0;i<fyKeys.length;i++) v[i] = annual ? (annual[fyKeys[i]] || 0) / (baseDet[lineIndex] || 1) : ln.phasingCalc.fyWeights.get(fyKeys[i]) || 0;
         return v;
       });
 
@@ -14045,6 +14100,7 @@ async function copyTSV(lines){
       const totalSamples = [];
 
       const fyTotals = Array.from({length: fyKeys.length}, ()=> new Float64Array(n));
+      const directFySums = fiscalYears.map(years=>years ? new Float64Array(fyKeys.length) : null);
 
       const corrMode = (enableCorr && (String(st.settings.corrMode||"GLOBAL").toUpperCase()==="GROUPS")) ? "GROUPS" : (enableCorr ? "GLOBAL" : "NONE");
       const sampling = (st.settings.sampling === "MC") ? "MC" : "LHS";
@@ -14152,6 +14208,7 @@ async function copyTSV(lines){
 
         // Phase 4.2.2: If variable uncertainty is enabled, recompute formula bases per-iteration (supports LINE# refs).
         let basesIter = null;
+        const annualIter = needsVarSampling ? baseDetInfo.annual.slice() : baseDetInfo.annual;
         let trialFailed = false;
         if(needsVarSampling){
           basesIter = new Float64Array(m);
@@ -14170,7 +14227,8 @@ async function copyTSV(lines){
               }
               return varL(k);
             };
-            const r = tryEvalExpr(expr, lookup);
+            const r = evaluateFiscalFormula(lines[ii],expr,lookup,fiscalYears[ii]);
+            if(r.annual) annualIter[ii] = r.annual;
             const ok = r.ok && Number.isFinite(r.value) && r.value >= 0;
             if(ok){
               basesIter[ii] = r.value;
@@ -14207,7 +14265,17 @@ async function copyTSV(lines){
           // Convert to output basis (BY or TY) and accumulate fiscal-year buckets.
           const w = lineFyW[i];
           let cOut = cBy;
-          if(outputBasis==="TY"){
+          if(annualIter[i]){
+            cOut = 0;
+            const multiplier = base > 0 ? cBy/base : 0;
+            const inflation = lineInflF?.[i] || onesFy;
+            for(let k=0;k<fyKeys.length;k++){
+              const amount = (annualIter[i][fyKeys[k]] || 0) * multiplier * inflation[k];
+              fyAcc[k] += amount;
+              directFySums[i][k] += amount;
+              cOut += amount;
+            }
+          }else if(outputBasis==="TY"){
             cOut = 0;
             const f = lineInflF[i] || onesFy;
             for(let k=0;k<fyKeys.length;k++){
@@ -14348,7 +14416,7 @@ async function copyTSV(lines){
 
       // Build per-line percentiles (exact if stride==1, otherwise sampled)
       const lineSummaries = [];
-      for(const st of perLine){
+      for(const [i, st] of perLine.entries()){
         if(needsPause()) yield {phase:"Summarizing lines", completed:n, total:n};
         const mean = st.mean;
         const stdev = Math.sqrt(st.m2 / Math.max(1, st.n-1));
@@ -14362,7 +14430,9 @@ async function copyTSV(lines){
           };
           p10=q(0.10); p50=q(0.50); p80=q(0.80); p90=q(0.90);
         }
-        lineSummaries.push({id:st.id, name:st.name, wbs:st.wbs||"", mean, stdev, min:st.min, max:st.max, p10, p50, p80, p90, _approx:approx});
+        lineSummaries.push({id:st.id, name:st.name, wbs:st.wbs||"",
+          ...(directFySums[i] ? {fyMean:Array.from(directFySums[i], v=>v/n)} : {}),
+          mean, stdev, min:st.min, max:st.max, p10, p50, p80, p90, _approx:approx});
       }
 
 
@@ -14715,7 +14785,7 @@ try{ renderConvergenceAdvisor(res.conv, res.meta ? res.meta.iterations : null); 
           try{ ln.id = id; }catch{}
         }
 
-        const fx = { baseMode: String(ln.baseMode||"NUMBER").trim().toUpperCase(), baseExpr: String(ln.baseExpr||"") };
+        const fx = { baseMode: String(ln.baseMode||"NUMBER").trim().toUpperCase(), baseExpr: String(ln.baseExpr||""), ...(ln.fyDriver ? {fyDriver:ln.fyDriver} : {}) };
         const ph = (ln.phasing && typeof ln.phasing === "object" && !Array.isArray(ln.phasing)) ? ln.phasing : null;
         const corr = { corrGroup: String(ln.corrGroup||"").trim().toUpperCase() };
 
@@ -14850,6 +14920,7 @@ try{ renderConvergenceAdvisor(res.conv, res.meta ? res.meta.iterations : null); 
             _row: rowNum,
             id: lineId,
             name,
+            ...(fxJ?.fyDriver ? {fyDriver:String(fxJ.fyDriver)} : {}),
             wbs: get("wbs"),
             appn: get("appn"),
             baseMode,
@@ -16927,7 +16998,7 @@ try{
         formulaForOrder, parseLineRefIndex, extractLineRefIndices, friendlyFormulaMessage,
         computeLineBaseDeterministicAll, computeLineRefTopoOrder, _tokenizeExpr, _compileExprToRpn,
         evalExpr, tryEvalExpr, normalizeLayers, rankify, pearsonRanks, simulationSteps,
-        simulationWorkerMain
+        fiscalFormulaYears, evaluateFiscalFormula, simulationWorkerMain
       ];
       const source = functions.map(fn => fn.toString()).join("\n") +
         "\nconst gammaCoefficients=" + JSON.stringify(gammaCoefficients) + ";" +
@@ -18368,6 +18439,7 @@ if($("#scenarioSelect")){
           const draftLines = linesNow.map(x=> ({...x}));
           draftLines[idx].baseMode = "FORMULA";
           draftLines[idx].baseExpr = expr;
+          draftLines[idx].fyDriver = $("#fxFiscalDriver").value;
 
           let baseInfo = null;
           try{
@@ -18391,6 +18463,8 @@ if($("#scenarioSelect")){
           const ln = linesNow[idx];
           ln.baseMode = "FORMULA";
           ln.baseExpr = bindLineReferences(expr, linesNow);
+          if(draftLines[idx].fyDriver) ln.fyDriver = draftLines[idx].fyDriver;
+          else delete ln.fyDriver;
           saveState();
           render();
 
@@ -18399,6 +18473,7 @@ if($("#scenarioSelect")){
         });
 
         $("#fxText")?.addEventListener("input", ()=> scheduleFxPreviewRefresh());
+        $("#fxFiscalDriver")?.addEventListener("change", ()=> scheduleFxPreviewRefresh());
         $("#fxVarSearch")?.addEventListener("input", ()=>{
           const ln = (state.lines||[]).find(x=>x.id===_fxEditLineId);
           if(!ln) return;
@@ -21775,6 +21850,8 @@ function initHelpCenter(){
               Tip: FY series variables can be used as <span class="kbd">NAME</span> (sum) or <span class="kbd">NAME_FY2026</span> (specific year). Line references are available as <span class="kbd">LINE1</span>, <span class="kbd">LINE2</span>, … (deterministic base of another line).
             </div>
 
+            <label>Fiscal evaluation <select id="fxFiscalDriver"></select></label>
+            <div class="hint">For annual evaluation, the selected series supplies its value for each fiscal year. Other inputs and line references retain their usual values. Annual costs replace schedule weights. Each trial shares its input draws and line multiplier across years.</div>
             <div class="fxChips" id="fxFnChips" aria-label="Insert function chips"></div>
 
             <div class="fxPreview" id="fxPreview">—</div>
@@ -22672,7 +22749,7 @@ function initHelpCenter(){
                     <li>FY series variables store one value per fiscal year (e.g., installs per FY, license counts, or constant-dollar amounts by FY).</li>
                     <li>Reference a specific year in formulas using <span class="helpCode">NAME_FY2027</span>.</li>
                     <li>Reference the total across the series using <span class="helpCode">NAME</span> (sum).</li>
-                    <li>FY series values do not automatically override schedule phasing (that can be added later if desired).</li>
+                    <li>In the formula editor, select a fiscal driver to evaluate the equation once per entry in that series. Each annual cost goes to its own FY. The standard formula mode uses the series total and the line schedule.</li>
                   </ul>
 <h4>Units and basis</h4>
                   <ul>
