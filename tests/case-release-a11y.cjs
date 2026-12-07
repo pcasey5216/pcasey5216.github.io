@@ -25,11 +25,22 @@ const selected = (process.env.CASE_SURFACES || "inspector,risk,schedule,comparis
         await el.focus(); await page.keyboard.press("Enter");
       };
       const check = async(view, name, container)=>{
+        // Layout transitions and Firefox scroll anchoring can still be moving the
+        // controls directly after a jump or resize. Measure settled targets.
+        await view.evaluate(async()=>{
+          let last = "", stable = 0;
+          const started = performance.now();
+          while(stable < 4 && performance.now()-started < 1800){
+            await new Promise(resolve=>requestAnimationFrame(resolve));
+            const current = [innerWidth, innerHeight, scrollX, scrollY, document.documentElement.scrollHeight].join(",");
+            stable = current === last ? stable+1 : 0; last = current;
+          }
+        });
         await view.addScriptTag({path:axePath});
         const results = await view.evaluate(async()=> (await axe.run(document,{
           runOnly:{type:"tag",values:["wcag2a","wcag2aa","wcag21a","wcag21aa","wcag22aa"]},
           resultTypes:["violations"]
-        })).violations.map(v=>({rule:v.id,nodes:v.nodes.map(n=>n.target)})));
+        })).violations.map(v=>({rule:v.id,nodes:v.nodes.map(n=>({target:n.target,detail:n.failureSummary}))})));
         if(results.length) issues.push([name,results]);
         const viewport = await view.evaluate(selector=>{
           const root = selector ? document.querySelector(selector) : document.body;
@@ -71,6 +82,9 @@ const selected = (process.env.CASE_SURFACES || "inspector,risk,schedule,comparis
         await input.fill("Integration delay"); await input.press("Tab");
         await check(page,"populated risk register desktop","#riskRegisterCard");
         await checkWidths(page,"populated risk register","#riskRegisterCard");
+        // When the panes stack, a sticky header can cover the Advanced button
+        // after the input focus scrolls. Keep the header in the document flow.
+        assert.equal(await page.locator(".workspaceBar").evaluate(e=>getComputedStyle(e).position),"static");
       }else if(surface === "schedule"){
         await enter("#step_risk");
         await page.locator("#chkLayerSchedUnc").focus(); await page.keyboard.press("Space");
