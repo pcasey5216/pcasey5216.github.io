@@ -3587,43 +3587,29 @@ function clamp(x, a, b){ return Math.max(a, Math.min(b, x)); }
       return num;
     }
     function readMoneyInput(el){
-      if(!el) return NaN;
-      const v = parseMoneyInput(el.value);
-      if(Number.isFinite(v)){
-        el.dataset.num = String(v);
-        return v;
-      }
-      const d = Number(el.dataset.num);
-      return Number.isFinite(d) ? d : NaN;
+      return el ? parseMoneyInput(el.value) : NaN;
     }
     function setMoneyInput(el, n){
       if(!el) return;
       if(!Number.isFinite(n)){
         el.value = '';
-        el.dataset.num = '';
         return;
       }
-      el.dataset.num = String(n);
-      // Show raw while editing; show formatted when not focused.
-      if(document.activeElement === el) el.value = String(Math.round(n));
-      else el.value = fmtMoneyFull(n);
+      const cents=Math.round(n*100)/100;
+      if(document.activeElement === el) el.value = String(cents);
+      else el.value = cents.toLocaleString("en-US",{style:"currency",currency:"USD",minimumFractionDigits:0,maximumFractionDigits:2});
     }
     function wireMoneyInput(el, onChange){
       if(!el) return;
       const fire = ()=>{ if(typeof onChange === 'function') onChange(); };
-      el.addEventListener('input', ()=>{
-        // keep dataset updated as user types; don't force formatting mid-typing
-        const v = parseMoneyInput(el.value);
-        if(Number.isFinite(v)) el.dataset.num = String(v);
-        fire();
-      });
+      el.addEventListener('input', fire);
       el.addEventListener('focus', ()=>{
         const n = readMoneyInput(el);
-        if(Number.isFinite(n)) el.value = String(Math.round(n));
+        if(Number.isFinite(n)) el.value = String(n);
       });
       el.addEventListener('blur', ()=>{
         const n = readMoneyInput(el);
-        if(Number.isFinite(n)) el.value = fmtMoneyFull(n);
+        if(Number.isFinite(n)){ setMoneyInput(el,n); fire(); }
       });
     }
 
@@ -13406,6 +13392,7 @@ function renderResultsTables(summary, fy){
       if(!qty.existing) state.vars.push(quantity);
       if(!rate.existing) state.vars.push(unitRate);
       line.baseMode="FORMULA"; line.baseExpr=quantity.name+" * "+unitRate.name;
+      delete line.fyDriver;
       line.boe={...line.boe,method:"Quantity × rate",units:units+" × USD/"+units,dollarBasis:"Base-year USD",
         buildUp:{quantityId:quantity.id,rateId:unitRate.id,units,burden:$("#buildBurden").value,equation:line.baseExpr}};
       saveState(); render(); renderEstimateInspector();
@@ -15054,7 +15041,7 @@ try{ renderConvergenceAdvisor(res.conv, res.meta ? res.meta.iterations : null); 
       renderWbsFy(res.wbs, res.wbs?.byFy, res.summary);
       // default budget (first run): set to P80 if empty
       const bEl = $("#inBudget");
-      if(bEl){ const cur = readMoneyInput(bEl); if(!(Number.isFinite(cur) && cur>0)) setMoneyInput(bEl, Math.round(res.summary.p80||0)); }
+      if(bEl && !Number.isFinite(readMoneyInput(bEl))) setMoneyInput(bEl,res.summary.p80);
       updateBudgetProbability();
 
       // CSRUH: keep a short compare history
@@ -15154,12 +15141,24 @@ try{ renderConvergenceAdvisor(res.conv, res.meta ? res.meta.iterations : null); 
       const modelPackage=buildScenarioPackageFromState(inputs,{name:"Decision report "+m.runId});
       const companion=encodeURIComponent(JSON.stringify(modelPackage,null,2));
       const fy=(res.fy?.keys||[]).map((key,i)=>[key,decisionMoney(res.fy.mean[i]),decisionMoney(res.fy.p80[i])]);
+      let exposure="";
+      if(m.layers?.riskReg && inputs.settings.riskEvents?.length){
+        const rows=inputs.settings.riskEvents.map(event=>{
+          const c=event[event.activeCase];
+          return [event.name,event.activeCase,c.probability,decisionMoney(c.low)+" to "+decisionMoney(c.high),event.mitigation,event.overlap];
+        });
+        exposure+='<h2>Discrete events</h2><section>'+table(["Event","Case","Probability","Conditional BY cost","Mitigation","Overlap assumption"],rows)+'</section>';
+      }
+      if(m.layers?.scheduleUnc){
+        const sc=scheduleCaseSettings(inputs.settings);
+        exposure+='<h2>Schedule case</h2>'+table(["Assumption","Run input"],[["Probability",sc.probability],["Slip in fiscal years",sc.slipYears],["Additional fiscal years",sc.extraYears],["Rationale",sc.rationale]]);
+      }
       const html='<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>CASE funding decision</title>'+
         '<style>body{font:16px/1.5 system-ui;color:#17202b;max-width:65rem;margin:2rem auto;padding:0 1rem}table{border-collapse:collapse;width:100%;margin:1rem 0}th,td{text-align:left;vertical-align:top;border-bottom:1px solid #ccc;padding:.4rem;overflow-wrap:anywhere}h2{margin:1.8rem 0 .5rem}section{overflow:auto}a{color:#204d88}</style>'+
         '<main><h1>CASE funding decision</h1><p>'+escapeHtml(m.outputBasis+' USD · Base FY'+m.baseYearFY+' · '+m.ranAt)+'</p>'+
         table(["Decision measure","Value"],facts)+'<h2>Fiscal-year profile</h2><p>Each FY P80 describes that year’s own distribution. Program funding uses the distribution of total cost.</p>'+
         table(["Fiscal year","Mean","Marginal FY P80"],fy)+'<h2>Cost drivers</h2><section>'+table(["Cost line","WBS","Spearman ρ with total","Distribution","Assumption","Source"],top)+'</section>'+
-        '<h2>Reproduce the run</h2>'+table(["Setting","Recorded value"],[["Run ID",m.runId],["Model fingerprint",m.modelFingerprint],["Engine",m.engineVersion],["Methods",m.methodVersion],
+        exposure+'<h2>Reproduce the run</h2>'+table(["Setting","Recorded value"],[["Estimate",inputs.workspaceIdentity?.name || inputs.provenance?.packageName || "Working estimate"],["Run ID",m.runId],["Model fingerprint",m.modelFingerprint],["Engine",m.engineVersion],["Methods",m.methodVersion],
           ["Quantile convention",m.quantileConvention],["Seed",m.seed],["Iterations",m.iterations],["Sampling",m.sampling],["Uncertainty layers",JSON.stringify(m.layers)],
           ["Latent correlation",m.corrMode+" · global "+m.rho+" · A "+m.rhoA+" · B "+m.rhoB+" · C "+m.rhoC],["Correlation rationale",m.corrRationale]])+
         '<p><a download="CASE-run-model.json" href="data:application/json;charset=utf-8,'+companion+'">Download the editable model captured for this run</a></p></main></html>';
@@ -18491,13 +18490,13 @@ $("#btnCopySummary").addEventListener("click", async ()=>{
       // Budget probability wiring
       wireMoneyInput($("#inBudget"), ()=> updateBudgetProbability());
       $("#btnUseP50").addEventListener("click", ()=>{
-        if(state.lastSummary){ setMoneyInput($("#inBudget"), Math.round(state.lastSummary.p50||0)); updateBudgetProbability(); }
+        if(state.lastSummary){ setMoneyInput($("#inBudget"), state.lastSummary.p50); updateBudgetProbability(); }
       });
       $("#btnUseP80").addEventListener("click", ()=>{
-        if(state.lastSummary){ setMoneyInput($("#inBudget"), Math.round(state.lastSummary.p80||0)); updateBudgetProbability(); }
+        if(state.lastSummary){ setMoneyInput($("#inBudget"), state.lastSummary.p80); updateBudgetProbability(); }
       });
       $("#btnUseP90").addEventListener("click", ()=>{
-        if(state.lastSummary){ setMoneyInput($("#inBudget"), Math.round(state.lastSummary.p90||0)); updateBudgetProbability(); }
+        if(state.lastSummary){ setMoneyInput($("#inBudget"), state.lastSummary.p90); updateBudgetProbability(); }
       });
 
       // Phase 4.4.2: Rank drivers (Spearman) wiring

@@ -17,6 +17,16 @@ async function main(){
     const ties=await p.evaluate(()=>[79,100,121].map(b=>fundingDecision({totals:[80,100,100,120],summary:{pe:100,mean:100}},80,'pe',b).probability));
     assert.deepEqual(ties,[0,.75,1]);
     await run(p);
+    const budget=await p.evaluate(()=>{
+      const input=document.querySelector('#inBudget');
+      input.value='100.01';input.dispatchEvent(new Event('input'));input.dispatchEvent(new Event('blur'));
+      const cents=readMoneyInput(input);
+      input.value='';input.dispatchEvent(new Event('input'));
+      const cleared=selectedDecision(getLastResultsForExport());
+      input.value='0';input.dispatchEvent(new Event('input'));
+      return [cents,cleared.budget,cleared.probability,readMoneyInput(input)];
+    });
+    assert.deepEqual(budget,[100.01,null,null,0]);
     const original=await p.evaluate(()=>({runId:state.lastMeta.runId,mean:state.lastSummary.mean,inputs:state.lastMeta.inputs}));
     await click('#btnAddRow');
     await p.locator('#decisionPercentile').evaluate(el=>{el.value='75';el.dispatchEvent(new Event('input'));});
