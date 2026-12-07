@@ -70,6 +70,10 @@ async function main(){
     assert.deepEqual(exact.meta.inputs.settings.riskEvents,model.settings.riskEvents);
     const csv=await download(page,'#btnExport');
     for(const term of ['RiskAllocations','FY2030','9999','ScheduleCaseProbability,1','Rework','QTY']) assert.ok(csv.includes(term),term);
+    const decision=await download(page,'#decisionDownload');
+    for(const term of ['<h2>Discrete events</h2>','Additional parts only','<h2>Schedule case</h2>','Shared supplier slip']){
+      assert.ok(decision.includes(term),'Funding report should display '+term);
+    }
     await click(page,'#btnPackExport');
     const pkg=JSON.parse(await download(page,'#btnPkgExportDownload'));
     pkg.scenario.settings.scheduleCase.probability=0.5;
