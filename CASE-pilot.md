@@ -2,7 +2,7 @@
 
 All 24 automated analyst tasks passed on Windows. Each task imported a scenario package, ran 10,000 Monte Carlo trials, entered a budget, downloaded the results CSV, and reconciled the displayed estimate, FY amounts, WBS total, seed, and percentiles. A clean browser profile opened each copy. The six matrix entries cover Chrome, Edge, and Firefox through both offline file access and loopback HTTP.
 
-The pilot used source revision `d3d0d94eeaa52f2693d1fba22d917453e03e2b50`. The standalone HTML had SHA-256 `2cb35ec7b9e0ee31a1dcde03bd2d90e8f99d7e104ac9713e584132dccadeac14`. The fixtures and independent assertions are in [tests/case-f10.cjs](tests/case-f10.cjs).
+The release pilot used source revision `f4e81cd98420dd221accb24c65f9f7537a72abd8`. The standalone HTML had SHA-256 `8499b91e5fa02ddc24551c0430544551c55ff983a04eafc2ddc2f47288895da3`. The fixtures and independent assertions are in [tests/case-f10.cjs](tests/case-f10.cjs).
 
 ## Deterministic assembly estimate
 
@@ -37,12 +37,12 @@ Values below are elapsed milliseconds from uploading the fixture to reading the 
 
 | Browser and engine | Delivery | Assembly ms | Repair median ms | Tasks passed |
 |---|---|---:|---:|---:|
-| Chrome 158.0.8127.108, Chromium | Offline file | 781 | 464 | 4/4 |
-| Chrome 158.0.8127.108, Chromium | Loopback HTTP | 588 | 406 | 4/4 |
-| Edge 158.0.4370.61, Chromium | Offline file | 535 | 389 | 4/4 |
-| Edge 158.0.4370.61, Chromium | Loopback HTTP | 544 | 435 | 4/4 |
-| Firefox 153.0, Gecko | Offline file | 678 | 347 | 4/4 |
-| Firefox 153.0, Gecko | Loopback HTTP | 613 | 412 | 4/4 |
+| Chrome 158.0.8127.108, Chromium | Offline file | 597 | 450 | 4/4 |
+| Chrome 158.0.8127.108, Chromium | Loopback HTTP | 793 | 528 | 4/4 |
+| Edge 158.0.4370.61, Chromium | Offline file | 1,069 | 594 | 4/4 |
+| Edge 158.0.4370.61, Chromium | Loopback HTTP | 784 | 450 | 4/4 |
+| Firefox 153.0, Gecko | Offline file | 818 | 437 | 4/4 |
+| Firefox 153.0, Gecko | Loopback HTTP | 1,095 | 534 | 4/4 |
 
 **Disposition.** The deterministic reference reconciles. The observed stochastic differences fall within the specified sampling tolerance. Offline runs issued zero HTTP requests. The recorded dispositions are automated fixture checks. An analyst review and a matched ACE comparison remain open pending a shareable reference case and authorized outputs.
 
