@@ -7645,8 +7645,8 @@ return;
     }
     function appnCommonLabel(code){
       const c = normalizeAppn(code);
-      if(c==="3400") return "RDT&E, AF";
-      if(c==="3600") return "O&M, AF";
+      if(c==="3400") return "O&M, AF";
+      if(c==="3600") return "RDT&E, AF";
       if(c==="3080") return "Other Procurement, AF";
       const t = (state.inflationTables||{})[c];
       return String(t?.label||"Custom / other service").trim() || "Custom / other service";
@@ -7668,6 +7668,11 @@ return;
       return state.inflationTables[c];
     }
 
+    function activeRiskAllocations(st){
+      if(!st.settings?.layers?.riskReg || !Array.isArray(st.settings.riskEvents)) return [];
+      return st.settings.riskEvents.flatMap(event=>Array.isArray(event?.allocations) ? event.allocations.filter(Boolean) : []);
+    }
+
     function getGlobalFyKeysForInflation(st){
       const fySet = new Set();
       const lines = st.lines || [];
@@ -7682,6 +7687,9 @@ return;
       if(st.settings?.layers?.scheduleUnc){
         // Incomplete schedule drafts still show the baseline FYs while the user edits.
         try{ for(const fy of compileScheduleCase(st.settings,lines,baseYears).years) fySet.add(fy); }catch{}
+      }
+      for(const a of activeRiskAllocations(st)){
+        if(Number.isInteger(a.fy) && a.fy >= 1950 && a.fy <= 2100) fySet.add("FY" + a.fy);
       }
       // always include BY key
       const byFY = clampInt(st.settings?.baseYearFY ?? fiscalYearOfUTC(new Date()), 1950, 2100);
@@ -7701,7 +7709,7 @@ return;
 
       const byKey = `FY${clampInt(s.baseYearFY ?? fiscalYearOfUTC(new Date()), 1950, 2100)}`;
       const used = new Set();
-      for(const ln of (st.lines||[])){
+      for(const ln of [...(st.lines||[]), ...activeRiskAllocations(st)]){
         const c = normalizeAppn(ln.appn) || "3400";
         used.add(c);
       }
@@ -7764,7 +7772,7 @@ return;
       const fyKeys = getGlobalFyKeysForInflation(state);
       // Ensure tables exist for any used APPN (and seed BY)
       const used = new Set();
-      for(const ln of (state.lines||[])){
+      for(const ln of [...(state.lines||[]), ...activeRiskAllocations(state)]){
         used.add(normalizeAppn(ln.appn) || "3400");
       }
       // Also include tables already configured
@@ -7968,7 +7976,7 @@ return;
       const byFY = clampInt(st.settings?.baseYearFY ?? fiscalYearOfUTC(new Date()), 1950, 2100);
       const byKey = `FY${byFY}`;
       const used = new Set();
-      for(const ln of (st.lines||[])) used.add(normalizeAppn(ln.appn) || "3400");
+      for(const ln of [...(st.lines||[]), ...activeRiskAllocations(st)]) used.add(normalizeAppn(ln.appn) || "3400");
       // include configured tables too
       for(const k of Object.keys(st.inflationTables||{})) used.add(normalizeAppn(k));
       const out = new Map();
@@ -12069,7 +12077,7 @@ renderHealth();
 
     function wireRiskRegister(){
       const events = ()=> state.settings.riskEvents || (state.settings.riskEvents=[]);
-      const refresh = ()=>{saveState(); renderRiskRegister(); renderHealth();};
+      const refresh = ()=>{saveState(); renderRiskRegister(); renderInflationEditor(); renderHealth();};
       $("#btnAddRisk").addEventListener("click",()=>{
         pushUndo("Add risk event");
         events().push({id:newId(), name:"New event", activeCase:"untreated",
@@ -12086,7 +12094,9 @@ renderHealth();
         const target = c ? event[c.dataset.riskCase] : a ? event.allocations[Number(a.dataset.riskAllocation)] : event;
         pushUndo("Edit risk event");
         target[field] = el.type === "number" ? (el.value === "" ? null : Number(el.value)) : el.value;
-        saveState(); renderHealth();
+        saveState();
+        if(a) renderInflationEditor();
+        renderHealth();
       });
       $("#riskEvents").addEventListener("click",e=>{
         const button=e.target.closest("[data-risk-action]");
@@ -17414,7 +17424,7 @@ try{
         computeLineBaseDeterministicAll, computeLineRefTopoOrder, _tokenizeExpr, _compileExprToRpn,
         evalExpr, tryEvalExpr, normalizeLayers, rankify, pearsonRanks, simulationSteps,
         fiscalFormulaYears, evaluateFiscalFormula, riskInputError, hash32, buildRiskPlan, updateLineMoments,
-        scheduleCaseSettings, compileScheduleCase, simulationWorkerMain
+        activeRiskAllocations, scheduleCaseSettings, compileScheduleCase, simulationWorkerMain
       ];
       const source = functions.map(fn => fn.toString()).join("\n") +
         "\nconst gammaCoefficients=" + JSON.stringify(gammaCoefficients) + ";" +
@@ -18490,6 +18500,8 @@ $("#btnCopySummary").addEventListener("click", async ()=>{
       bindLayer("#chkLayerCorr", "corr");
       bindLayer("#chkLayerRiskReg", "riskReg");
       bindLayer("#riskEnabled", "riskReg");
+      $("#chkLayerRiskReg").addEventListener("change",renderInflationEditor);
+      $("#riskEnabled").addEventListener("change",renderInflationEditor);
       wireRiskRegister();
       bindLayer("#chkLayerSchedUnc", "scheduleUnc");
       $("#chkLayerSchedUnc").addEventListener("change",renderInflationEditor);
