@@ -1784,6 +1784,16 @@ body.layout-stack.layout-swap #cardInputs{ order: 2; }
     [tabindex="0"]:focus-visible, summary:focus-visible, button:focus-visible { outline: 2px solid var(--accent, #75b5ff); outline-offset: 2px; }
 
   </style>
+  <style>
+    #estimateInspector{width:min(46rem,94vw);max-height:86vh;overflow:auto;color:var(--text);background:var(--panel,#182134);border:1px solid var(--border,#667085);border-radius:14px;padding:1.25rem}
+    #estimateInspector::backdrop{background:rgba(0,0,0,.55)}
+    #estimateInspector header,.traceLinks{display:flex;align-items:center;justify-content:space-between;gap:.6rem;flex-wrap:wrap}
+    #estimateInspector h2,#estimateInspector h3{margin:.4rem 0}
+    #estimateInspector label{display:grid;gap:.25rem;min-width:0}
+    #estimateInspector select,#estimateInspector input,#estimateInspector textarea{width:100%;max-width:100%;box-sizing:border-box}
+    .traceFields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,15rem),1fr));gap:.7rem}
+    .traceLinks{justify-content:flex-start}.traceEquation{overflow-wrap:anywhere;font-family:var(--mono)}
+  </style>
 </head>
 <body>
   <div class="app">
@@ -2676,6 +2686,7 @@ body.layout-stack.layout-swap #cardInputs{ order: 2; }
                 <h2>Per-line results</h2>
                 <div class="row" style="justify-content:flex-end; gap:8px">
                   <div class="pill" id="lineNote">—</div>
+                  <button class="btn" id="btnTraceRun" type="button">Trace this run</button>
                   <button class="btn" id="btnCopyLines" title="Copy per-line results as tab-separated text.">Copy lines</button>
                 </div>
               </div>
@@ -3037,6 +3048,17 @@ body.layout-stack.layout-swap #cardInputs{ order: 2; }
     </div>
   </div>
 
+  <dialog id="estimateInspector" aria-labelledby="traceHeading">
+    <header><h2 id="traceHeading">Estimate trace</h2><button class="btn" id="traceClose" type="button">Close</button></header>
+    <p id="traceContext" class="small muted"></p>
+    <label>Cost line<select id="traceLine"></select></label>
+    <p id="traceEquation" class="traceEquation"></p>
+    <p id="traceValue"></p>
+    <h3>Referenced inputs</h3><div class="traceLinks" id="traceInputs"></div>
+    <div id="traceVariable" aria-live="polite"></div>
+    <h3>Lines using this base</h3><div class="traceLinks" id="traceConsumers"></div>
+    <h3>Basis of estimate</h3><div class="traceFields" id="traceFields"></div>
+  </dialog>
   <script>
 
     /*********************
@@ -6589,6 +6611,7 @@ function wbsTitleFor(key){
           baseCost: Number(o.baseCost)||0,
           baseMode: normalizeBaseMode(o.baseMode||"NUMBER"),
           baseExpr: String(o.baseExpr||""),
+          ...(o.boe ? {boe:{...o.boe}} : {}),
           dist: String(o.dist||"TRI").toUpperCase(),
           lowPct: Number(o.lowPct)||0,
           highPct: Number(o.highPct)||0,
@@ -6614,7 +6637,8 @@ function wbsTitleFor(key){
         mkLine({ name:"OT&E", wbs:"1.5.2.2", appn:"3600", baseMode:"NUMBER", baseCost: 8000000, dist:"NORM", lowPct:-20, highPct:25, start:d(30+365*3), end:d(30+365*4-1), phase:"FISCAL_ROUND", corrGroup:"C" }),
 
         // Procurement (3080) — production and installs (trapezoid)
-        mkLine({ name:"Production Kits (ƒx)", wbs:"1.1.2.2", appn:"3080", baseMode:"FORMULA", baseExpr:"KITS * KIT_UNIT_COST", dist:"TRI", lowPct:-10, highPct:15, start:prodStart, end:prodEnd, phase:"TRAP", phType:"TRAPEZOID", rampPct:30, skew:0.20, corrGroup:"B" }),
+        mkLine({ name:"Production Kits (ƒx)", wbs:"1.1.2.2", appn:"3080", baseMode:"FORMULA", baseExpr:"KITS * KIT_UNIT_COST", dist:"TRI", lowPct:-10, highPct:15, start:prodStart, end:prodEnd, phase:"TRAP", phType:"TRAPEZOID", rampPct:30, skew:0.20, corrGroup:"B",
+          boe:{method:"Quantity × unit cost",source:"Fictional RAVENSHIELD production plan and unit-cost assumption",units:"kits × USD/kit",dollarBasis:"Estimate base year",assumptions:"Each production kit uses the shared unit cost. Spares are estimated on a separate line."} }),
         mkLine({ name:"Installation Labor (ƒx)", wbs:"1.10.1", appn:"3080", baseMode:"FORMULA", baseExpr:"KITS * INSTALL_HRS * SHOP_RATE", dist:"TRI", lowPct:-15, highPct:25, start:prodStart, end:prodEnd, phase:"TRAP", phType:"TRAPEZOID", rampPct:30, skew:0.20, corrGroup:"B" }),
         mkLine({ name:"Spares (ƒx)", wbs:"1.1.2.2", appn:"3080", baseMode:"FORMULA", baseExpr:"KITS * SPARES_PCT * KIT_UNIT_COST", dist:"TRI", lowPct:-10, highPct:20, start:prodStart, end:prodEnd, phase:"TRAP", phType:"TRAPEZOID", rampPct:30, skew:0.10, corrGroup:"B" }),
         mkLine({ name:"Support Equipment", wbs:"1.8.2.3", appn:"3080", baseMode:"NUMBER", baseCost: 4000000, dist:"PERT", lowPct:-15, highPct:25, start:d(30+365*3), end:d(30+365*4-1), phase:"FISCAL_ROUND", corrGroup:"B" }),
@@ -10873,6 +10897,7 @@ function _tokenizeExpr(expr){
           <td><input data-k="skew" type="number" min="-1" max="1" step="0.1" value="${Number(line.skew||0)}" title="-1 front-loads, +1 back-loads. Only used for Trapezoid."></td>
           <td class="cellActions">
             <button class="iconBtn" data-act="dup" title="Duplicate line">⧉</button>
+            <button class="btn xs" data-act="trace" type="button">Inspect</button>
             <button class="iconBtn" data-act="del" title="Delete line">🗑</button>
           </td>
           <td class="statusCol"><span class="statusDot" title="OK"></span></td>
@@ -12648,7 +12673,104 @@ function renderResultsTables(summary, fy){
     }
 
 
-    function renderLineResults(linesSummary, totalSummary){
+    const estimateBasisFields = [
+      ["method","Estimating method"], ["source","Source or reference"], ["sourceDate","Source date"],
+      ["units","Source units"], ["dollarBasis","Source dollar basis"], ["assumptions","Assumptions"], ["reviewNotes","Reviewer notes"]
+    ];
+    let traceRunMode = false;
+    function traceTokens(line, lines){
+      if(normalizeBaseMode(line.baseMode) !== "FORMULA") return [];
+      try{
+        const expr = formulaForOrder(line.baseExpr,lines);
+        return [...new Set(_compileExprToRpn(expr).filter(token=>token.t==="var").map(token=>token.v))];
+      }catch{ return []; }
+    }
+    function traceButton(parent, text, action){
+      const button = document.createElement("button");
+      button.type = "button"; button.className = "btn xs"; button.textContent = text;
+      button.addEventListener("click",action);
+      parent.appendChild(button);
+    }
+    function openEstimateInspector(id, forRun=false){
+      const model = forRun ? state.lastMeta?.inputs : state;
+      if(!model?.lines?.length){ setStatus("warn","No model available to trace.","Run the estimate to capture its inputs."); return; }
+      traceRunMode = forRun;
+      const select = $("#traceLine");
+      select.replaceChildren(...model.lines.map(line=>new Option((line.wbs || "Unassigned") + " · " + line.name,line.id)));
+      if(model.lines.some(line=>line.id===id)) select.value = id;
+      renderEstimateInspector();
+      const dialog = $("#estimateInspector");
+      if(!dialog.open) dialog.showModal();
+    }
+    function renderEstimateInspector(){
+      const model = traceRunMode ? state.lastMeta?.inputs : state;
+      if(!model) return;
+      const lines = model.lines;
+      const index = lines.findIndex(line=>line.id===$("#traceLine").value);
+      const line = lines[index];
+      if(!line) return;
+      const raw = buildVarValueMap(model);
+      const conversion = buildVarConversionFactorMap(model,[...new Set(lines.map(l=>normalizeAppn(l.appn)||"3400"))]);
+      const info = computeLineBaseDeterministicAll(lines,raw,conversion);
+      const lookup = makeVarLookup(raw,line.appn,conversion);
+      const base = info.bases[index];
+      const expression = formulaForOrder(line.baseExpr,lines);
+      $("#traceContext").textContent = traceRunMode ? "Captured inputs · Run " + state.lastMeta.runId : "Working estimate · Edits are saved when you leave a field.";
+      $("#traceEquation").textContent = normalizeBaseMode(line.baseMode)==="FORMULA" ? expression : "Entered cost";
+      const result = traceRunMode && state.lastLines?.find(row=>row.id===line.id);
+      $("#traceValue").textContent = info.status[index].ok
+        ? "Deterministic base " + fmtMoneyFull(base) + " · BY FY" + model.settings.baseYearFY + (result ? " · Run mean " + fmtMoneyFull(result.mean) + " " + model.settings.outputBasis : "")
+        : info.status[index].msg;
+
+      const inputs = $("#traceInputs"), consumers = $("#traceConsumers"), variable = $("#traceVariable");
+      inputs.replaceChildren(); consumers.replaceChildren(); variable.replaceChildren();
+      const selectLine = id=>{ $("#traceLine").value=id; renderEstimateInspector(); };
+      const dependencies = lines.map(l=>traceTokens(l,lines));
+      for(const token of dependencies[index]){
+        const pos = parseLineRefIndex(token);
+        if(pos != null && lines[pos]){
+          traceButton(inputs,token + " · " + lines[pos].name + " · " + fmtMoneyFull(info.bases[pos]),()=>selectLine(lines[pos].id));
+          continue;
+        }
+        const input = model.vars.find(v=>v.name===token) || model.vars.find(v=>v.type==="FY_SERIES" && token.startsWith(v.name+"_FY"));
+        traceButton(inputs,token + " = " + String(lookup(token)),()=>{
+          variable.replaceChildren();
+          const note = document.createElement("p");
+          note.textContent = input ? [input.name,input.unit,input.basis==="BY" ? "BY FY"+(input.byFY ?? model.settings.baseYearFY) : input.basis,input.notes].filter(Boolean).join(" · ") : token;
+          variable.appendChild(note);
+          const heading = document.createElement("strong"); heading.textContent="Lines using this input"; variable.appendChild(heading);
+          const links = document.createElement("div"); links.className="traceLinks"; variable.appendChild(links);
+          dependencies.forEach((tokens,i)=>{
+            if(tokens.some(t=>t===input?.name || (input?.type==="FY_SERIES" && t.startsWith(input.name+"_FY")))) traceButton(links,lines[i].name,()=>selectLine(lines[i].id));
+          });
+        });
+      }
+      if(!inputs.childElementCount) inputs.textContent="None";
+      dependencies.forEach((tokens,i)=>{
+        if(tokens.some(t=>parseLineRefIndex(t)===index)) traceButton(consumers,lines[i].name,()=>selectLine(lines[i].id));
+      });
+      if(!consumers.childElementCount) consumers.textContent="None";
+
+      const fields = $("#traceFields"); fields.replaceChildren();
+      for(const [key,labelText] of estimateBasisFields){
+        const label = document.createElement("label");
+        label.textContent = labelText;
+        const field = document.createElement(["assumptions","reviewNotes"].includes(key)?"textarea":"input");
+        if(key==="sourceDate") field.type="date";
+        field.maxLength=2000; field.dataset.boe=key;
+        field.value=String(line.boe?.[key] || "");
+        field.readOnly=traceRunMode;
+        field.addEventListener("change",()=>{
+          if(traceRunMode || !state.lines.includes(line)) return;
+          pushUndo("Edit basis of estimate");
+          line.boe={...line.boe,[key]:field.value.trim()};
+          saveState();
+        });
+        label.appendChild(field); fields.appendChild(label);
+      }
+    }
+
+    function renderLineResults(linesSummary, totalSummary, inputs=state.lastMeta?.inputs){
       const body = $("#lineTbody");
       const note = $("#lineNote");
       if(!body) return;
@@ -12667,7 +12789,7 @@ function renderResultsTables(summary, fy){
         const share = totalMean>0 ? (ln.mean/totalMean) : 0;
         const tr=document.createElement("tr");
         tr.innerHTML = `
-          <td>${escapeHtml(ln.name)}</td><td>${escapeHtml(ln.wbs||"")}</td>
+          <td>${inputs ? '<button type="button" class="btn xs" data-result-trace="'+escapeHtml(ln.id)+'">'+escapeHtml(ln.name)+'</button>' : escapeHtml(ln.name)}</td><td>${escapeHtml(ln.wbs||"")}</td>
           <td style="font-family:var(--mono)">${escapeHtml(fmtMoneyFull(ln.mean))}</td>
           <td style="font-family:var(--mono)">${escapeHtml(fmtMoneyFull(ln.p50))}</td>
           <td style="font-family:var(--mono)">${escapeHtml(fmtMoneyFull(ln.p80))}</td>
@@ -14187,7 +14309,7 @@ try{ renderConvergenceAdvisor(res.conv, res.meta ? res.meta.iterations : null); 
       drawFyProfile($("#fyCanvas"), res.fy.keys, res.fy.mean, res.fy.p80, {titleNote:`FY profile (${(String(res.meta.outputBasis||"BY").toUpperCase()==="TY")?"TY":`BY (FY${res.meta.baseYearFY})`}) — mean (bars) and marginal FY P80 (line)`});
       if($("#convCanvas")) drawConvergence($("#convCanvas"), res.conv, {titleNote:"Checkpoints track percentile stability", currentN: (res.meta ? res.meta.iterations : null)});
       renderResultsTables(res.summary, res.fy);
-      renderLineResults(res.lines, res.summary);
+      renderLineResults(res.lines, res.summary, res.meta.inputs);
       renderDrivers(res.drivers);
       renderRankDrivers(res.rankDrivers, res.summary, res.rankMeta);
       renderWbs(res.wbs, res.summary);
@@ -16839,6 +16961,14 @@ try{
     function wire(){
       if(wire._didRun) return;
       wire._didRun = true;
+      $("#traceClose").addEventListener("click",()=>$("#estimateInspector").close());
+      $("#traceLine").addEventListener("change",renderEstimateInspector);
+      $("#btnTraceRun").addEventListener("click",()=>openEstimateInspector(null,true));
+      $("#lineTbody").addEventListener("click",event=>{
+        const button=event.target.closest("[data-result-trace]");
+        if(button) openEstimateInspector(button.dataset.resultTrace,true);
+      });
+      document.addEventListener("case-inspect-line",event=>openEstimateInspector(event.detail?.lineId));
       // Phase 4.5.3: Undo/Redo buttons + shortcuts
       $("#btnUndo")?.addEventListener("click", ()=> undoAction());
       $("#btnRedo")?.addEventListener("click", ()=> redoAction());
@@ -17815,6 +17945,7 @@ $("#btnCopySummary").addEventListener("click", async ()=>{
         const idx = state.lines.findIndex(x=>x.id===id);
         if(idx<0) return;
 
+        if(act==="trace"){ openEstimateInspector(id); return; }
         if(act==="fxedit"){
           openFxModal(id);
           return;
