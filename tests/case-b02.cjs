@@ -12,6 +12,13 @@ async function exercise() {
   });
   try {
     const page = await browser.newPage({ acceptDownloads: true });
+    await page.addInitScript(() => {
+      const seed = sessionStorage.getItem('case-b02-next-model');
+      if (seed) {
+        localStorage.setItem('case_v4_0_state', seed);
+        sessionStorage.removeItem('case-b02-next-model');
+      }
+    });
     const html = process.env.CASE_HTML || path.resolve(__dirname, '../Cost_Analysis_Simulation_Engine.html');
     await page.goto(pathToFileURL(html).href);
     const click = selector => page.locator(selector).dispatchEvent('click');
@@ -35,7 +42,7 @@ async function exercise() {
       });
       st.lines = ['Owned input', 'Second input', 'Third input', 'Fourth input']
         .map((name, index) => makeLine(name, index === 0 ? 100 : 0, index + 1));
-      localStorage.setItem(key, JSON.stringify(st));
+      sessionStorage.setItem('case-b02-next-model', JSON.stringify(st));
     }, stateKey);
     await page.reload();
     await run();
@@ -87,7 +94,7 @@ async function exercise() {
       const st = JSON.parse(localStorage.getItem(key));
       for (const k of ['inputs','runId','seed','engineVersion','methodVersion','modelFingerprint']) delete st.lastMeta[k];
       delete st.lastWbs.byFy;
-      localStorage.setItem(key, JSON.stringify(st));
+      sessionStorage.setItem('case-b02-next-model', JSON.stringify(st));
     }, stateKey);
     await page.reload();
     assert.match(await stamp(), /legacy run.*summary only.*input snapshot unavailable/i);

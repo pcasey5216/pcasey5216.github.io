@@ -2666,12 +2666,12 @@ body.layout-stack.layout-swap #cardInputs{ order: 2; }
                     Value column
                     <select id="wbsMetric">
                       <option value="mean">Mean</option>
-                      <option value="p50">P50 (approx)</option>
-                      <option value="p80" selected>P80 (approx)</option>
-                      <option value="p90">P90 (approx)</option>
+                      <option value="p50">P50</option>
+                      <option value="p80" selected>P80</option>
+                      <option value="p90">P90</option>
                       <option value="stdev">Std dev</option>
                     </select>
-                    <div class="hint">Percentiles are approximated from simulated mean/std dev for each WBS node (Total uses exact).</div>
+                    <div class="hint">Each WBS percentile comes from the sum of its lines within each trial. Child and fiscal-year percentiles are marginal and may sum to a different amount from the program percentile.</div>
                   </label>
 
                   <label style="min-width:240px">
@@ -3801,13 +3801,48 @@ function nowStamp(){
       return title ? `${key} — ${title}` : key;
     }
 
-    function zFor(p){
-      // Fixed z values for common quantiles (normal approximation).
-      if(Math.abs(p-0.5)<1e-9) return 0;
-      if(Math.abs(p-0.8)<1e-9) return 0.841621233;
-      if(Math.abs(p-0.9)<1e-9) return 1.281551566;
-      if(Math.abs(p-0.1)<1e-9) return -1.281551566;
-      return 0;
+    function empiricalQuantile(sorted, probability){
+      return sorted[Math.round(probability * (sorted.length - 1))];
+    }
+
+    // Store complete trial sums for populated subgroups up to a 32 MiB payload.
+    // Root-equivalent nodes reuse the program distribution. Empty nodes are zero.
+    function createWbsTrialSample(nodes, lineCount, trials, seed, byteLimit = 32 * 1024 * 1024){
+      const groups = nodes.filter(node => node.nLines > 0 && node.nLines < lineCount).length;
+      const size = groups ? Math.min(trials, Math.max(1, Math.floor(byteLimit / (8 * groups)))) : trials;
+      const samples = nodes.map(node => node.nLines > 0 && node.nLines < lineCount ? new Float64Array(size) : null);
+      const selected = size < trials ? new Uint8Array(trials) : null;
+      if(selected){
+        const rng = mulberry32((seed ^ 0x773b5935) >>> 0);
+        let remaining = size;
+        for(let j=0; j<trials && remaining>0; j++){
+          if(rng() * (trials - j) < remaining){
+            selected[j] = 1;
+            remaining--;
+          }
+        }
+      }
+      // Hoeffding for uniform sampling without replacement. Union bound over both
+      // tails at four quantiles for all sampled groups, plus order-index rounding.
+      const rankBound = selected
+        ? Math.min(1, Math.sqrt(Math.log(8 * groups / 0.01) / (2 * size)) + 1/size + 1/trials)
+        : 0;
+      return {samples, selected, size, rankBound};
+    }
+
+    function wbsQuantileLabel(wbs){
+      if(!wbs.quantiles) return wbs.approx ? "Historical normal approximation for subgroups" : "Historical WBS percentiles";
+      const {size, trials, rankBound} = wbs.quantiles;
+      if(size === trials) return `Empirical percentiles • All ${trials.toLocaleString()} trials`;
+      return `Total exact • Subgroups ${size.toLocaleString()} of ${trials.toLocaleString()} trials • 99% simultaneous rank bound ±${(rankBound*100).toFixed(2)} percentile points`;
+    }
+
+    function wbsReportQuantiles(wbs, index, meta){
+      const node = wbs.model.nodes[index];
+      const q = wbs.quantiles;
+      if(!q) return [node.key === "TOTAL" ? "Empirical" : "Historical normal approximation", meta?.iterations ?? "", ""];
+      const exact = !node.nLines || node.nLines === q.lineCount || q.size === q.trials;
+      return [exact ? "Empirical" : "Uniform trial subsample", exact ? q.trials : q.size, exact ? 0 : q.rankBound * 100];
     }
 
     
@@ -10686,7 +10721,7 @@ renderHealth();
         return `${it} iters • ${samp} • ${mode}${corr}${lay}`;
         })();
         $("#cdfNote").textContent = `P50 ${fmtMoney(state.lastSummary.p50)} • P80 ${fmtMoney(state.lastSummary.p80)}`;
-        $("#fyNote").textContent = `Bars: mean • Line: P80`;
+        $("#fyNote").textContent = `Bars: mean • Line: marginal FY P80`;
 
 
         const _hasFull = !!(typeof lastResultsFull !== "undefined" && lastResultsFull && Array.isArray(lastResultsFull.totals) && lastResultsFull.totals.length);
@@ -10748,11 +10783,11 @@ renderHealth();
           drawHistogram($("#histCanvas"), res.totals, {bins: 34, titleNote: `Histogram of total cost simulations (${(String(res.meta.outputBasis||"BY").toUpperCase()==="TY")?"TY":`BY (FY${res.meta.baseYearFY})`})`});
           drawCdf($("#cdfCanvas"), res.totals, {titleNote: `S‑curve from sorted simulation totals (${(String(res.meta.outputBasis||"BY").toUpperCase()==="TY")?"TY":`BY (FY${res.meta.baseYearFY})`})`});
           const fy = res.fy || state.lastFy;
-          if(fy && Array.isArray(fy.keys)) drawFyProfile($("#fyCanvas"), fy.keys, fy.mean, fy.p80, {titleNote:"FY profile: mean (bars) and P80 (line)"});
+          if(fy && Array.isArray(fy.keys)) drawFyProfile($("#fyCanvas"), fy.keys, fy.mean, fy.p80, {titleNote:"FY profile: mean (bars) and marginal FY P80 (line)"});
         } else {
           drawHistogram($("#histCanvas"), null);
           drawCdf($("#cdfCanvas"), null);
-          drawFyProfile($("#fyCanvas"), state.lastFy.keys, state.lastFy.mean, state.lastFy.p80, {titleNote:"FY profile: mean (bars) and P80 (line)"});
+          drawFyProfile($("#fyCanvas"), state.lastFy.keys, state.lastFy.mean, state.lastFy.p80, {titleNote:"FY profile: mean (bars) and marginal FY P80 (line)"});
         }
         renderResultsTables(state.lastSummary, state.lastFy);
         renderLineResults(state.lastLines, state.lastSummary);
@@ -11252,7 +11287,7 @@ renderHealth();
         } else {
           const fy = state && state.lastFy;
           if(fy && Array.isArray(fy.keys) && fy.keys.length){
-            drawFyProfile($("#fyCanvas"), fy.keys, fy.mean, fy.p80, {titleNote:"FY profile: mean (bars) and P80 (line)"});
+            drawFyProfile($("#fyCanvas"), fy.keys, fy.mean, fy.p80, {titleNote:"FY profile: mean (bars) and marginal FY P80 (line)"});
           }
         }
       }catch(e){ /* ignore */ }
@@ -12818,7 +12853,7 @@ function renderResultsTables(summary, fy){
       walk(rootIdx);
 
       if(note){
-        const base = wbs?.approx ? "Pxx: approx (normal)" : "Pxx: exact";
+        const base = wbsQuantileLabel(wbs);
         const tpl = activeTpl ? ` • Template: ${activeTpl.name}` : "";
         note.textContent = base + tpl;
       }
@@ -13335,6 +13370,8 @@ async function copyTSV(lines){
       const wMin = new Float64Array(wn); wMin.fill(Infinity);
       const wMax = new Float64Array(wn); wMax.fill(-Infinity);
       const wAcc = new Float64Array(wn);
+      const wbsTrials = createWbsTrialSample(wbsModel.nodes, lines.length, n, seed32);
+      let wbsSampleIndex = 0;
 
       const totals = new Float64Array(n);
 
@@ -13566,8 +13603,10 @@ async function copyTSV(lines){
           total += cOut;
         }
 
+        const keepWbsTrial = !wbsTrials.selected || wbsTrials.selected[j];
         for(let wi=0; wi<wn; wi++){
           const x = wAcc[wi];
+          if(keepWbsTrial && wbsTrials.samples[wi]) wbsTrials.samples[wi][wbsSampleIndex] = x;
           const n0 = (wN[wi] += 1);
           const d = x - wMean[wi];
           wMean[wi] += d / n0;
@@ -13576,6 +13615,7 @@ async function copyTSV(lines){
           if(x > wMax[wi]) wMax[wi] = x;
         }
 
+        if(keepWbsTrial) wbsSampleIndex++;
         totals[j]=total;
         if((j % stride) === 0) totalSamples.push(total);
         for(let k=0;k<fyKeys.length;k++) fyTotals[k][j]=fyAcc[k];
@@ -13632,10 +13672,7 @@ async function copyTSV(lines){
 
       const sorted = Array.from(totals).sort((a,b)=>a-b);
       const mean = sorted.reduce((a,b)=>a+b,0)/sorted.length;
-      const q = (p)=>{
-        const idx = clamp(Math.round(p*(sorted.length-1)), 0, sorted.length-1);
-        return sorted[idx];
-      };
+      const q = p => empiricalQuantile(sorted, p);
       const min = sorted[0];
       const max = sorted[sorted.length-1];
       let s2=0; for(const v of sorted){ const d=v-mean; s2 += d*d; }
@@ -13669,7 +13706,7 @@ async function copyTSV(lines){
       for(let k=0;k<fyKeys.length;k++){
         const arr = Array.from(fyTotals[k]).sort((a,b)=>a-b);
         const mval = arr.reduce((a,b)=>a+b,0)/arr.length;
-        const p80v = arr[clamp(Math.round(0.80*(arr.length-1)), 0, arr.length-1)];
+        const p80v = empiricalQuantile(arr, 0.80);
         fyMean.push(mval);
         fyP80.push(p80v);
       }
@@ -13753,19 +13790,21 @@ async function copyTSV(lines){
         .map(d=>({id:d.id, name:d.name, mean:d.mean, stdev:d.stdev, share:d.share}));
 
       
-      // WBS roll-up stats (mean/stdev exact from simulation; percentiles approx via normal)
-      const wbsStats = wbsModel.nodes.map((nd, idx)=>{
-        const mean = wMean[idx];
-        const stdev = Math.sqrt(wM2[idx] / Math.max(1, wN[idx]-1));
-        const p10 = mean + zFor(0.1) * stdev;
-        const p50 = mean + zFor(0.5) * stdev;
-        const p80 = mean + zFor(0.8) * stdev;
-        const p90 = mean + zFor(0.9) * stdev;
-        return {mean, stdev, min:wMin[idx], max:wMax[idx], p10, p50, p80, p90, nLines: nd.nLines};
+      const wbsStats = wbsModel.nodes.map((node, index)=>{
+        if(node.key === "TOTAL" || node.nLines === lines.length) return {...summary, nLines:node.nLines};
+        const values = wbsTrials.samples[index];
+        if(values) values.sort();
+        const quantile = p => values ? empiricalQuantile(values, p) : 0;
+        return {
+          mean:wMean[index], stdev:Math.sqrt(wM2[index] / Math.max(1, wN[index]-1)),
+          min:wMin[index], max:wMax[index], nLines:node.nLines,
+          p10:quantile(0.10), p50:quantile(0.50), p80:quantile(0.80), p90:quantile(0.90)
+        };
       });
+      const quantiles = {size:wbsTrials.size, trials:n, rankBound:wbsTrials.rankBound, lineCount:lines.length};
 
       const wbsByFy = computeWbsByFyMeanFromSim(wbsModel, lineSummaries, fyKeys, lineFyW, outputBasis, lineInflF, onesFy);
-      return { summary, totals: sorted, fy: {keys: fyKeys, mean: fyMean, p80: fyP80}, conv, lines: lineSummaries, drivers, rankDrivers, rankMeta, wbs: { model: wbsModel, stats: wbsStats, approx:true, byFy: wbsByFy } };
+      return { summary, totals: sorted, fy: {keys: fyKeys, mean: fyMean, p80: fyP80}, conv, lines: lineSummaries, drivers, rankDrivers, rankMeta, wbs: { model: wbsModel, stats: wbsStats, approx:wbsTrials.size < n, quantiles, byFy: wbsByFy } };
     }
 
     function redrawCharts(){
@@ -13774,7 +13813,7 @@ async function copyTSV(lines){
           const res = lastResultsFull;
           drawHistogram($("#histCanvas"), res.totals, {bins: 34, titleNote: `Histogram of total cost simulations (${(String(res.meta.outputBasis||"BY").toUpperCase()==="TY")?"TY":`BY (FY${res.meta.baseYearFY})`})`});
           drawCdf($("#cdfCanvas"), res.totals, {titleNote: `S‑curve from sorted simulation totals (${(String(res.meta.outputBasis||"BY").toUpperCase()==="TY")?"TY":`BY (FY${res.meta.baseYearFY})`})`});
-          drawFyProfile($("#fyCanvas"), res.fy.keys, res.fy.mean, res.fy.p80, {titleNote:`FY profile (${(String(res.meta.outputBasis||"BY").toUpperCase()==="TY")?"TY":`BY (FY${res.meta.baseYearFY})`}) — mean (bars) and P80 (line)`});
+          drawFyProfile($("#fyCanvas"), res.fy.keys, res.fy.mean, res.fy.p80, {titleNote:`FY profile (${(String(res.meta.outputBasis||"BY").toUpperCase()==="TY")?"TY":`BY (FY${res.meta.baseYearFY})`}) — mean (bars) and marginal FY P80 (line)`});
           const cc = $("#convCanvas");
           if(cc) drawConvergence(cc, res.conv, {titleNote:"Checkpoints track percentile stability", currentN: (res.meta ? res.meta.iterations : null)});
         } else {
@@ -13811,7 +13850,7 @@ function applyResults(res){
         return `${it} iters • ${samp} • ${mode}${corr} • ${(String(m.outputBasis||"BY").toUpperCase()==="TY")?"TY":`BY (FY${m.baseYearFY})`}`;
       })();
       $("#cdfNote").textContent = (()=>{ const b=(String(res.meta.outputBasis||"BY").toUpperCase()==="TY")?"TY":`BY (FY${res.meta.baseYearFY})`; return `P50 ${fmtMoney(res.summary.p50)} • P80 ${fmtMoney(res.summary.p80)} • ${b}`; })();
-      $("#fyNote").textContent = `Bars: mean • Line: P80`;
+      $("#fyNote").textContent = `Bars: mean • Line: marginal FY P80`;
 
       // Convergence summary
       if($("#convNote")){
@@ -13876,7 +13915,7 @@ try{ renderConvergenceAdvisor(res.conv, res.meta ? res.meta.iterations : null); 
 
       drawHistogram($("#histCanvas"), res.totals, {bins: 34, titleNote: `Histogram of total cost simulations (${(String(res.meta.outputBasis||"BY").toUpperCase()==="TY")?"TY":`BY (FY${res.meta.baseYearFY})`})`});
       drawCdf($("#cdfCanvas"), res.totals, {titleNote: `S‑curve from sorted simulation totals (${(String(res.meta.outputBasis||"BY").toUpperCase()==="TY")?"TY":`BY (FY${res.meta.baseYearFY})`})`});
-      drawFyProfile($("#fyCanvas"), res.fy.keys, res.fy.mean, res.fy.p80, {titleNote:`FY profile (${(String(res.meta.outputBasis||"BY").toUpperCase()==="TY")?"TY":`BY (FY${res.meta.baseYearFY})`}) — mean (bars) and P80 (line)`});
+      drawFyProfile($("#fyCanvas"), res.fy.keys, res.fy.mean, res.fy.p80, {titleNote:`FY profile (${(String(res.meta.outputBasis||"BY").toUpperCase()==="TY")?"TY":`BY (FY${res.meta.baseYearFY})`}) — mean (bars) and marginal FY P80 (line)`});
       if($("#convCanvas")) drawConvergence($("#convCanvas"), res.conv, {titleNote:"Checkpoints track percentile stability", currentN: (res.meta ? res.meta.iterations : null)});
       renderResultsTables(res.summary, res.fy);
       renderLineResults(res.lines, res.summary);
@@ -13940,6 +13979,7 @@ try{ renderConvergenceAdvisor(res.conv, res.meta ? res.meta.iterations : null); 
         ["RunID", meta.runId], ["ModelFingerprint", meta.modelFingerprint],
         ["EngineVersion", meta.engineVersion], ["MethodVersion", meta.methodVersion],
         ["ModelSchema", meta.modelSchema], ["Units", meta.units],
+        ["QuantileConvention", meta.quantileConvention],
         ["Seed", meta.seed], ["Iterations", meta.iterations], ["Sampling", meta.sampling],
         ["BaseYearFY", meta.baseYearFY], ["OutputBasis", meta.outputBasis],
         ["CorrelationMode", meta.corrMode], ["GlobalRho", meta.rho],
@@ -13982,7 +14022,7 @@ try{ renderConvergenceAdvisor(res.conv, res.meta ? res.meta.iterations : null); 
       const fy = state.lastFy;
       if(!fy || !fy.keys || fy.keys.length===0){ setStatus("warn","Nothing to download yet.","Run first, then download."); return; }
       const out = [];
-      out.push(["FiscalYear","Mean","P80"].join(","));
+      out.push(["FiscalYear","Mean","MarginalP80"].join(","));
       for(let i=0;i<fy.keys.length;i++){
         out.push([fy.keys[i], fy.mean[i], fy.p80[i]].join(","));
       }
@@ -14268,7 +14308,7 @@ try{ renderConvergenceAdvisor(res.conv, res.meta ? res.meta.iterations : null); 
       const s = state.lastSummary;
       if(!w || !w.model || !w.stats || !s){ setStatus("warn","Nothing to download yet.","Run first, then download."); return; }
       const out = [];
-      out.push(["WBS","Mean","P50_Approx","P80_Approx","P90_Approx","StdDev","Lines"].join(","));
+      out.push(["WBS","Mean","P50","P80","P90","StdDev","Lines","QuantileMethod","QuantileTrials","RankBound99PctPoints"].join(","));
       const model = w.model;
       const stats = w.stats;
       for(let i=0;i<model.nodes.length;i++){
@@ -14279,7 +14319,7 @@ try{ renderConvergenceAdvisor(res.conv, res.meta ? res.meta.iterations : null); 
         const p80 = (k==="TOTAL") ? s.p80 : st.p80;
         const p90 = (k==="TOTAL") ? s.p90 : st.p90;
         const sd = (k==="TOTAL") ? s.stdev : st.stdev;
-        out.push([csvSafe(wbsLabel(k)), mean, p50, p80, p90, sd, model.nodes[i].nLines||0].join(","));
+        out.push([csvSafe(wbsLabel(k)), mean, p50, p80, p90, sd, model.nodes[i].nLines||0, ...wbsReportQuantiles(w, i, state.lastMeta)].join(","));
       }
       downloadRunSection(out, "WBS");
       setStatus("good","Downloaded.","WBS roll-up CSV saved.");
@@ -14383,7 +14423,7 @@ function exportCSV(){
       out.push(...runProvenanceRows(res.meta));
       out.push("");
 
-      out.push(["FiscalYear","Mean","P80"].join(","));
+      out.push(["FiscalYear","Mean","MarginalP80"].join(","));
       for(let i=0;i<res.fy.keys.length;i++){
         out.push([res.fy.keys[i], res.fy.mean[i], res.fy.p80[i]].join(","));
       }
@@ -14420,7 +14460,7 @@ function exportCSV(){
       if(res.wbs && res.wbs.model && res.wbs.stats){
         out.push("");
         out.push("WBS Rollup");
-        out.push(["WBS","Mean","P50_Approx","P80_Approx","P90_Approx","StdDev","Lines"].join(","));
+        out.push(["WBS","Mean","P50","P80","P90","StdDev","Lines","QuantileMethod","QuantileTrials","RankBound99PctPoints"].join(","));
         const model = res.wbs.model;
         const stats = res.wbs.stats;
         for(let i=0;i<model.nodes.length;i++){
@@ -14431,7 +14471,7 @@ function exportCSV(){
           const p80 = (k==="TOTAL") ? res.summary.p80 : st.p80;
           const p90 = (k==="TOTAL") ? res.summary.p90 : st.p90;
           const sd = (k==="TOTAL") ? res.summary.stdev : st.stdev;
-          out.push([csvSafe(wbsLabel(k)), mean, p50, p80, p90, sd, model.nodes[i].nLines||0].join(","));
+          out.push([csvSafe(wbsLabel(k)), mean, p50, p80, p90, sd, model.nodes[i].nLines||0, ...wbsReportQuantiles(res.wbs, i, res.meta)].join(","));
         }
 
       // WBS roll-up by FY (mean)
@@ -16250,9 +16290,10 @@ try{
           inputs,
           modelFingerprint: modelFingerprint(inputs),
           engineVersion: DIAG_BUILD,
-          methodVersion: "CASE-MC-5.1",
+          methodVersion: "CASE-MC-5.1 / WBS empirical v1",
           modelSchema: APP_SCHEMA,
           units: "USD",
+          quantileConvention: "Ascending values, zero-based index round(p * (n - 1))",
           seed: inputs.settings.seed,
           corrRationale: String(inputs.settings.corrRationale || ""),
           ranAt: nowStamp(),
@@ -16831,7 +16872,7 @@ $("#btnCopySummary").addEventListener("click", async ()=>{
       $("#btnCopyFY").addEventListener("click", async ()=>{
         const fy = state.lastFy;
         if(!fy || !fy.keys || fy.keys.length===0){ setStatus("warn","Nothing to copy yet.","Run first, then copy."); return; }
-        const lines = [["FiscalYear","Mean","P80"].join("\t")];
+        const lines = [["FiscalYear","Mean","MarginalP80"].join("\t")];
         for(let i=0;i<fy.keys.length;i++){
           lines.push([fy.keys[i], fy.mean[i], fy.p80[i]].join("\t"));
         }
@@ -16861,7 +16902,7 @@ $("#btnCopySummary").addEventListener("click", async ()=>{
           return;
         }
         const out = [];
-        out.push(["WBS","Mean","P50_Approx","P80_Approx","P90_Approx","StdDev","Lines"].join("	"));
+        out.push(["WBS","Mean","P50","P80","P90","StdDev","Lines","QuantileMethod","QuantileTrials","RankBound99PctPoints"].join("	"));
         const model = w.model;
         const stats = w.stats;
         for(let i=0;i<model.nodes.length;i++){
@@ -16872,7 +16913,7 @@ $("#btnCopySummary").addEventListener("click", async ()=>{
           const p80  = (k==="TOTAL") ? s.p80  : st.p80;
           const p90  = (k==="TOTAL") ? s.p90  : st.p90;
           const sd   = (k==="TOTAL") ? s.stdev: st.stdev;
-          out.push([wbsLabel(k), mean, p50, p80, p90, sd, (model.nodes[i].nLines||0)].join("	"));
+          out.push([wbsLabel(k), mean, p50, p80, p90, sd, (model.nodes[i].nLines||0), ...wbsReportQuantiles(w, i, state.lastMeta)].join("	"));
         }
         await copyTSV(out);
       });
@@ -21567,7 +21608,8 @@ function initHelpCenter(){
 <!-- DOC_EXPAND_V5_0_5 -->
 <details class="helpDetails">
   <summary>Beginner: phasing = “when money is spent”</summary>
-  <p>Phasing changes annual funding needs. CASE lets each line have its own FY profile (dev often front-loaded; production ramps; O&S steady-state).</p>
+  <p>A fiscal-year P80 describes that year’s simulated cost. Summing annual P80s can give a different amount from the program P80. Phasing changes annual funding needs. CASE lets each line have its own FY profile (dev often front-loaded; production ramps; O&S steady-state).</p>
+  <p>WBS percentiles use each trial’s combined cost for the selected element. CASE sorts the trials and uses the zero-based index nearest to <span class="helpCode">p × (N − 1)</span>, with halves rounded up. The program total uses every trial. If subgroup arrays would exceed 32 MiB, CASE selects a common seeded uniform sample of trials without replacement. The WBS table and exports give the sample count and a 99% simultaneous rank-error bound across the reported subgroup percentiles, measured in percentile points of the full simulated distribution.</p>
 </details>
 
 <details class="helpDetails">
