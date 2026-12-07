@@ -2957,7 +2957,7 @@ body.layout-stack.layout-swap #cardInputs{ order: 2; }
           <strong>Tip:</strong> You can relaunch this tour anytime from <b>Help</b> or the <b>Tours</b> menu.
         </div>
         <div class="helpCallout" style="margin-top:10px">
-          <strong>Note:</strong> Some advanced layers are planned and are clearly labeled as <span class="helpCode">Not implemented yet</span>. See <a href="#" class="helpNavLink" data-help-nav="help-planned">Planned Features</a> in Help.
+          See <a href="#" class="helpNavLink" data-help-nav="help-planned">Modeling capabilities</a> for fiscal-year drivers, discrete risks, schedule changes and background runs.
         </div>
       </div>
       <div class="modalFooter" style="justify-content:space-between; flex-wrap:wrap">
@@ -16031,13 +16031,13 @@ function exportCSV(){
       }
 
 
-      // 0c) Planned Features are explicitly documented and linked
+      // 0c) Modeling capabilities are documented and linked.
       try{
         const sec = document.getElementById("help-planned");
-        if(!sec) details.push("FAIL: Help section missing: Planned Features.");
-        else details.push("OK: Help section present: Planned Features");
+        if(!sec) details.push("FAIL: Modeling capabilities section missing.");
+        else details.push("OK: Modeling capabilities section present.");
       }catch(e){
-        details.push("FAIL: Planned Features section check threw: " + (e?.message||String(e)));
+        details.push("FAIL: Modeling capabilities help check threw: " + (e?.message||String(e)));
       }
 
       try{
@@ -19686,7 +19686,7 @@ if($("#scenarioSelect")){
         ]},
         { el:"#chkLayerCostUnc", title:"Layer toggles", bullets:[
           "Use layers to isolate effects: cost uncertainty → variables → correlation.",
-          "Planned features are clearly marked as not implemented yet."
+          "The risk and schedule editors record the assumptions used by each enabled layer."
         ]},
         { el:"#btnRun", title:"Run the simulation", bullets:[
           "Runs the simulation and updates KPIs, charts, and tables.",
@@ -22873,7 +22873,7 @@ function initHelpCenter(){
                 <div class="helpTocGroup">Reference</div>
                 <button class="helpTocItem" data-help-nav="help-lineguide">Cost Line Field Guide</button>
                 <button class="helpTocItem" data-help-nav="help-mathref">Math Reference / Methods</button>
-                <button class="helpTocItem" data-help-nav="help-planned">Planned Features</button>
+                <button class="helpTocItem" data-help-nav="help-planned">Modeling capabilities</button>
                 <button class="helpTocItem" data-help-nav="help-glossary">Glossary</button>
                 <button class="helpTocItem" data-help-nav="help-troubleshooting">Troubleshooting</button>
                 <button class="helpTocItem" data-help-nav="help-whatsnew">What’s New</button>
@@ -23029,7 +23029,7 @@ function initHelpCenter(){
     <li><b>Why this distribution?</b> (bounded? skewed? most-likely?)</li>
     <li><b>Why this phasing?</b> (IMS/budget profile, production ramp, O&S steady-state)</li>
     <li><b>Why correlation?</b> (shared labor market, shared supplier, shared requirements churn)</li>
-    <li><b>What’s not modeled?</b> See Planned Features (explicitly listed).</li>
+    <li><b>What schedule and risk assumptions can I model?</b> See Modeling capabilities.</li>
   </ul>
 </details>
 
@@ -23866,18 +23866,13 @@ function initHelpCenter(){
 
 
                 <section class="helpSection" id="help-planned">
-                  <h3>Planned Features</h3>
-                  <p>CASE is evolving. The items below are <b>planned</b> but <b>not available</b> in this build. Anywhere you might expect to use them, the interface will say <span class="helpCode">Not implemented yet</span> and link here.</p>
-                  <div class="helpCallout">
-                    <strong>Note:</strong> This section is here so reviewers can clearly distinguish current capability from planned upgrades.
-                  </div>
-
-                  <table class="plannedTable" aria-label="Planned features list">
+                  <h3>Modeling capabilities</h3>
+                  <table class="plannedTable" aria-label="Modeling capabilities">
                     <thead>
                       <tr>
                         <th style="width:22%">Feature</th>
                         <th style="width:18%">Status</th>
-                        <th>What it will enable</th>
+                        <th>How to use it</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -23892,9 +23887,14 @@ function initHelpCenter(){
                         <td>Select a fiscal driver in the formula editor to evaluate recurring costs directly by year.</td>
                       </tr>
                       <tr>
-                        <td><b>Faster runs for very large models</b></td>
-                        <td><span class="badge info">Planned optimization</span></td>
-                        <td>Background simulation (keeps the UI responsive), progress + cancel, and better performance at high iteration counts.</td>
+                        <td><b>Discrete risk events</b></td>
+                        <td>Available</td>
+                        <td>Enter the probability and conditional cost for each mitigation case. Allocate the event across WBS elements and fiscal years. One occurrence draw controls all its allocations in each trial.</td>
+                      </tr>
+                      <tr>
+                        <td><b>Background simulation</b></td>
+                        <td>Available offline</td>
+                        <td>Run the selected trials and follow progress in the run panel. Cancel keeps the last completed result. Browsers that restrict workers use the same engine in short chunks.</td>
                       </tr>
                     </tbody>
                   </table>
