@@ -4,6 +4,8 @@ The portfolio serves the root `Cost_Analysis_Simulation_Engine.html`. The local 
 
 The local review build is v5.2.0-review. It uses application schema 3, review-pack format 1.1 and editable scenario-package schema 2. The importer also accepts version 1 editable packages. [Open the standalone application](Cost_Analysis_Simulation_Engine.html)
 
+The last application change is commit `e5309c569f3340e8a76227aa80289a0de1de1f75` on the local review branch. The Git blob is `4d5c02dfd14f01cc7a6a01be764a6e8c9f8712fb`. The Windows checkout uses CRLF line endings and its SHA-256 is `95f328fbc57b65dd6ff2ce1dc885bf3147fa6ea7dab73f17394f1dc726f973d9`. This identifies the standalone file independently of subsequent documentation commits.
+
 ## Reproducibility checkpoints
 
 | Batch | Observed behavior on the original build | Verified result on the local candidate |
@@ -69,6 +71,10 @@ node tests/case-release-a11y.cjs
 The first command runs all 21 named batches. Pass IDs such as `b01 b02 b03` to repeat a checkpoint. The second covers interactions across the engine. The third checks the inspector, risk register, schedule, comparison and funding surfaces. Use `CASE_ENGINE=firefox` and unset `CASE_BROWSER` for the Firefox accessibility runner. The performance fixture is available with `node tests/case-f01.cjs --benchmark`. [Cross-browser pilot instructions](CASE-pilot.md)
 
 ## Review limits and next comparison
+
+Regression checkpoints followed batches 3, 6, 9, 12, 15, 18 and 21. The checks led to fixes for legacy replay setup, the optional convergence control, risk-register targets, expected event allocations in baseline comparisons and currency precision in decision reports. A Firefox check then exposed a sticky workspace warning covering part of the Advanced button at 768 pixels. At stacked-pane widths the workspace bar now scrolls with the page.
+
+The final HTML passed all 21 batch regression suites, the combined engine regression, the 24 reference tasks in the pilot and 80 supplemental accessibility checks. Those 80 covered the inspector and build-up, populated risk register, schedule editor, baseline reconciliation and downloaded funding report at 320, 390, 768 and 1280 pixels in Chrome and Firefox. Both browsers exercised offline file access and local HTTP. All 80 recorded zero axe violations and zero page overflow or overhanging routine controls. The six original Chrome interface states also passed, including keyboard and zoom checks.
 
 All financial fixtures are fictional. Automated accessibility checks include axe-core 4.10.3, keyboard actions, browser accessibility-tree checks, four viewport widths and 200% browser zoom. A human screen-reader listening session and human analyst task timing remain open. Public-site network performance and field Core Web Vitals apply to a future deployment.
 
