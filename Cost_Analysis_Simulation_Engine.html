@@ -1764,6 +1764,23 @@ body.layout-stack.layout-swap #cardInputs{ order: 2; }
     .chartData > summary { cursor: pointer; }
     .chartData table { min-width: 0; width: 100%; }
     .chartData .tableWrap { max-height: 18rem; }
+    .workspaceBar { position:sticky; top:0; z-index:8; padding:8px 12px; display:flex; align-items:center; gap:8px 16px; flex-wrap:wrap; background:#101a2b; border-bottom:1px solid var(--line); }
+    .workspaceBar strong { overflow-wrap:anywhere; }
+    .workspaceBasis { color:var(--muted); font-size:var(--font-sm); }
+    .workspaceBar #runStamp { margin-left:auto; }
+    .workspaceWarning { color:#ffda83; }
+    #stepper { align-items:stretch; gap:8px 16px; }
+    .workflowGroup { flex:1 1 auto; display:flex; flex-wrap:wrap; align-items:center; gap:5px; }
+    .workflowGroup h2 { margin:0 6px 0 0; font-size:var(--font-md); }
+    .workspaceViews { margin-top:6px; }
+    .workspaceViews > summary { cursor:pointer; width:max-content; font-size:var(--font-sm); }
+    .workspaceViews .stepper { margin-top:8px; }
+    @media (max-width:720px) {
+      .workspaceBar { position:static; }
+      .workspaceBar #runStamp { margin-left:0; }
+      .workflowGroup { flex-basis:100%; }
+      .workflowGroup h2 { min-width:3.3rem; }
+    }
     [tabindex="0"]:focus-visible, summary:focus-visible, button:focus-visible { outline: 2px solid var(--accent, #75b5ff); outline-offset: 2px; }
 
   </style>
@@ -1807,10 +1824,6 @@ body.layout-stack.layout-swap #cardInputs{ order: 2; }
 
         <button class="btn ghost" id="btnDiag" title="Open diagnostics (DOM checks, wiring, last run).">Diagnostics</button>
         <button class="btn ghost" id="btnImport" title="Import a scenario pack (JSON) or lines (CSV).">Import</button>
-        <button class="btn ghost" id="btnExport" title="Download a CSV of results (available after running).">Export</button>
-        <span id="runProgress" class="small" role="status" hidden></span>
-        <button class="btn" id="btnCancelRun" hidden>Cancel run</button>
-        <button class="btn primary" id="btnRun" title="Run the Monte Carlo simulation and update outputs.">Run</button>
       </div>
     </div>
 
@@ -1828,27 +1841,50 @@ body.layout-stack.layout-swap #cardInputs{ order: 2; }
       </div>
     </div>
 
-<div class="stepperWrap" id="stepperWrap" aria-label="Workflow">
-      <div class="stepper" id="stepper" role="navigation" aria-label="Guided workflow">
-        <button class="stepBtn" id="step_setup" data-step="setup" title="Step 1: Setup">
-          <span class="stepNum">1</span><span class="stepName">Setup</span><span class="stepDot todo" id="dot_setup" aria-hidden="true"></span>
-        </button>
+    <section class="workspaceBar" aria-label="Current estimate">
+      <strong id="workspaceName">Working estimate</strong>
+      <span id="workspaceBasis" class="workspaceBasis"></span>
+      <button type="button" class="btn xs ghost" id="workspaceHealth" title="Open model validation">Model health</button>
+      <div class="pill" id="runStamp" role="status" style="white-space:normal">Not run yet</div>
+    </section>
+    <div class="stepperWrap" id="stepperWrap">
+      <nav class="stepper" id="stepper" aria-label="Estimate workspace">
+        <div class="workflowGroup" role="group" aria-labelledby="workspaceBuild">
+        <h2 id="workspaceBuild">Build</h2>
+        <button class="stepBtn" id="workspaceCases">Scenarios</button>
+        <button class="stepBtn" id="workspaceVars">Variables</button>
         <button class="stepBtn" id="step_lines" data-step="lines" title="Step 2: Cost Lines">
-          <span class="stepNum">2</span><span class="stepName">Lines</span><span class="stepDot todo" id="dot_lines" aria-hidden="true"></span>
+          <span class="stepName">Cost lines</span><span class="stepDot todo" id="dot_lines" aria-hidden="true"></span>
         </button>
         <button class="stepBtn" id="step_wbs" data-step="wbs" title="Step 3: WBS mapping">
-          <span class="stepNum">3</span><span class="stepName">WBS</span><span class="stepDot todo" id="dot_wbs" aria-hidden="true"></span>
+          <span class="stepName">WBS</span><span class="stepDot todo" id="dot_wbs" aria-hidden="true"></span>
         </button>
         <button class="stepBtn" id="step_schedule" data-step="schedule" title="Step 4: Schedule phasing">
-          <span class="stepNum">4</span><span class="stepName">Schedule</span><span class="stepDot todo" id="dot_schedule" aria-hidden="true"></span>
+          <span class="stepName">Schedule</span><span class="stepDot todo" id="dot_schedule" aria-hidden="true"></span>
         </button>
-        <button class="stepBtn" id="step_risk" data-step="risk" title="Step 5: Risk settings">
-          <span class="stepNum">5</span><span class="stepName">Risk</span><span class="stepDot todo" id="dot_risk" aria-hidden="true"></span>
+        </div>
+        <div class="workflowGroup" role="group" aria-labelledby="workspaceRun">
+        <h2 id="workspaceRun">Run</h2>
+        <button class="stepBtn" id="step_setup" data-step="setup" title="Sampling, iterations and dollar basis">
+          <span class="stepName">Settings</span><span class="stepDot todo" id="dot_setup" aria-hidden="true"></span>
         </button>
+        <button class="stepBtn" id="step_risk" data-step="risk" title="Uncertainty and correlation settings">
+          <span class="stepName">Risk</span><span class="stepDot todo" id="dot_risk" aria-hidden="true"></span>
+        </button>
+        <button class="btn primary" id="btnRun" title="Run the estimate. Shift+Run starts the self-check.">Run estimate</button>
+        <button class="btn" id="btnCancelRun" hidden>Cancel run</button>
+        <span id="runProgress" class="small" role="status" hidden></span>
+        </div>
+        <div class="workflowGroup" role="group" aria-labelledby="workspaceReview">
+        <h2 id="workspaceReview">Review</h2>
         <button class="stepBtn" id="step_results" data-step="results" title="Step 6: Results">
-          <span class="stepNum">6</span><span class="stepName">Results</span><span class="stepDot todo" id="dot_results" aria-hidden="true"></span>
+          <span class="stepName">Results</span><span class="stepDot todo" id="dot_results" aria-hidden="true"></span>
         </button>
-
+        <button class="stepBtn" id="workspaceBudget">Budget</button>
+        <button class="btn ghost" id="btnExport" title="Download the displayed run as CSV.">Export</button>
+        </div>
+      </nav>
+      <details class="workspaceViews"><summary>View options</summary><div class="stepper">
         <span class="advBadge" id="advBadge" title="UI-only: shows whether advanced estimation controls are visible">
           Advanced: <b id="advBadgeVal">Off</b>
         </span>
@@ -1877,8 +1913,8 @@ body.layout-stack.layout-swap #cardInputs{ order: 2; }
 
 </div>
       <div class="stepHint" id="stepHint">
-        <span>Use the steps to jump to sections. Optional Focus mode can hide unrelated panels.</span>
-      </div>
+        <span>Focus mode shows the panels for the current task.</span>
+      </div></details>
     </div>
 
 
@@ -2161,6 +2197,7 @@ body.layout-stack.layout-swap #cardInputs{ order: 2; }
               </select>
               <button class="btn sm ghost" id="bulkApplyDist" title="Apply the selected distribution to all selected lines">Apply</button>
               <button class="btn sm ghost" id="bulkClearSel" title="Clear selection">Clear</button>
+              <button class="btn sm" id="workspaceInspect" hidden>Inspect selected line</button>
             </div>
           </div>
 
@@ -2402,7 +2439,6 @@ body.layout-stack.layout-swap #cardInputs{ order: 2; }
             <h2 style="margin:0">Outputs</h2>
             <span class="mathQInline" role="button" tabindex="0" data-math-link="math-outputs" title="Math Reference: Outputs & percentiles">?</span>
           </div>
-          <div class="pill" id="runStamp" role="status" style="white-space:normal">Not run yet</div>
         </div>
         <div class="cardBody">
           <div class="summaryGrid" id="summaryGrid">
@@ -5364,6 +5400,7 @@ if(typeof s.layers.costUnc === "undefined") s.layers.costUnc = true;
       const s = st || state;
       return deepClone({
         wbsTemplateId: s.wbsTemplateId,
+        workspaceIdentity: s.workspaceIdentity ?? null,
         provenance: s.provenance ?? null,
         settings: s.settings,
         vars: s.vars,
@@ -5375,6 +5412,7 @@ if(typeof s.layers.costUnc === "undefined") s.layers.costUnc = true;
     function applySnapshotEditableToState(st, snap){
       if(!st || !snap) return;
       st.wbsTemplateId = snap.wbsTemplateId;
+      st.workspaceIdentity = deepClone(snap.workspaceIdentity ?? null);
       st.provenance = deepClone(snap.provenance ?? null);
       st.settings = deepClone(snap.settings || {});
       st.vars = (deepClone(snap.vars || []) || []).slice(0, 800).map(x=> newVar(x));
@@ -5587,6 +5625,8 @@ if(typeof s.layers.costUnc === "undefined") s.layers.costUnc = true;
       const button = $("#btnExport");
       if(!stamp || !button) return;
       const meta = state.lastSummary && state.lastMeta;
+      $("#workspaceName").textContent = state.workspaceIdentity?.name || state.provenance?.packageName || "Working estimate";
+      $("#workspaceBasis").textContent = (state.settings.outputBasis === "TY" ? "Then-year dollars" : "Base-year dollars") + " · Base FY" + state.settings.baseYearFY;
       let edited = false;
       if(meta?.inputs){
         if(!runSignatures.has(meta)) runSignatures.set(meta, modelSignature(meta.inputs));
@@ -5985,8 +6025,7 @@ if(typeof s.layers.costUnc === "undefined") s.layers.costUnc = true;
       back.style.display = "flex";
       syncBodyScrollLock();
 
-      const selected = loadScenarios().find(s=>s.id === getSelectedScenarioId());
-      $("#pkgName").value = state.provenance?.packageName || selected?.name || "Scenario Package";
+      $("#pkgName").value = state.workspaceIdentity?.name || state.provenance?.packageName || "Scenario Package";
       $("#pkgNotes").value = state.provenance?.notes || "";
       renderPkgExportJson();
     }
@@ -6360,6 +6399,7 @@ if(typeof s.layers.costUnc === "undefined") s.layers.costUnc = true;
       // Apply variables/inflation tables only on REPLACE mode (packs/payloads)
       if(mode === "REPLACE"){
         if(importPending.kind !== "CSV") state.provenance = importPending.provenance ?? null;
+        state.workspaceIdentity = {id:null, name:importPending.rawMeta?.scenario?.name || importPending.rawMeta?.name || (importPending.kind === "CSV" ? "Imported cost lines" : "Imported estimate")};
         if(Array.isArray(importPending.vars)) state.vars = importPending.vars.slice(0,500).map(x=> newVar(x));
         if(importPending.inflationTables && typeof importPending.inflationTables === "object") state.inflationTables = importPending.inflationTables;
       }
@@ -6815,7 +6855,7 @@ function wbsTitleFor(key){
             document.getElementById("scenarioSelect").value = base.id;
           }
         }catch{}
-        applyScenarioPayloadToState(base.payload);
+        applyScenarioPayloadToState(base.payload, base);
         saveState();
         render();
         clearResultsForNewInputs();
@@ -6843,9 +6883,10 @@ function openExampleModal(){
       back.setAttribute("aria-hidden","true");
     }
 
-    function applyScenarioPayloadToState(payload){
+    function applyScenarioPayloadToState(payload, scenario){
       const p = sanitizeScenarioPayload(payload);
       Object.assign(state, p);
+      state.workspaceIdentity = scenario ? {id:scenario.id, name:scenario.name} : null;
       migrateStateInPlace();
     }
 
@@ -6876,7 +6917,7 @@ function openExampleModal(){
               document.getElementById("scenarioSelect").value = base.id;
             }
           }catch{}
-          applyScenarioPayloadToState(base.payload);
+          applyScenarioPayloadToState(base.payload, base);
           saveState();
           render();
           clearResultsForNewInputs();
@@ -7013,7 +7054,8 @@ function safeParseJSON(raw){
     }
 
     function currentPayload(){
-      return snapshotEditableFromState(state);
+      const {workspaceIdentity, ...payload} = snapshotEditableFromState(state);
+      return payload;
     }
 
     function clearResultsForNewInputs(){
@@ -7088,7 +7130,7 @@ function safeParseJSON(raw){
         try{ window.__caseLastScenarioLoad = { id, at: Date.now() }; }catch{}
 return;
       }
-      applyScenarioPayloadToState(s.payload);
+      applyScenarioPayloadToState(s.payload, s);
       saveState();
       render();
       clearResultsForNewInputs();
@@ -7111,6 +7153,8 @@ return;
       }
       scenarios[idx] = { ...scenarios[idx], updatedAt: scenarioNowIso(), payload: currentPayload() };
       if(!saveScenarios(scenarios)) return;
+      state.workspaceIdentity = {id, name:scenarios[idx].name};
+      saveState();
       setSelectedScenarioId(id);
       refreshScenarioUI();
       setStatus("good", "Scenario saved.", "Selected scenario overwritten with current inputs.");
@@ -7123,6 +7167,8 @@ return;
       const id = (crypto.randomUUID?.() || String(Math.random()).slice(2));
       scenarios.push({ id, name: String(name).slice(0,80), createdAt: scenarioNowIso(), updatedAt: scenarioNowIso(), payload: currentPayload() });
       if(!saveScenarios(scenarios)) return;
+      state.workspaceIdentity = {id, name:String(name).slice(0,80)};
+      saveState();
       setSelectedScenarioId(id);
       refreshScenarioUI();
       $("#scenarioSelect").value = id;
@@ -7140,6 +7186,7 @@ return;
       s.name = String(name).slice(0,80);
       s.updatedAt = scenarioNowIso();
       if(!saveScenarios(scenarios)) return;
+      if(state.workspaceIdentity?.id === id){ state.workspaceIdentity.name = s.name; saveState(); }
       refreshScenarioUI();
       $("#scenarioSelect").value = id;
       setStatus("good","Renamed.","Scenario name updated.");
@@ -7696,6 +7743,11 @@ function setStatus(kind, title, msg){
       if(!bar) return;
       ensureUi();
       const nSel = (state.ui.selectedLineIds||[]).length;
+      const inspect = $("#workspaceInspect");
+      if(inspect){
+        inspect.hidden = !document.getElementById("estimateInspector");
+        inspect.disabled = nSel !== 1;
+      }
       bar.style.display = nSel>0 ? "flex" : "none";
       const pill = $("#bulkCountPill");
       if(pill) pill.textContent = `${nSel} selected`;
@@ -11183,7 +11235,11 @@ renderHealth();
       for(const [step, btnId, dotId] of btns){
         const b = $("#"+btnId);
         const d = $("#"+dotId);
-        if(b) b.classList.toggle("active", step === active);
+        if(b){
+          b.classList.toggle("active", step === active);
+          if(step === active) b.setAttribute("aria-current", "step");
+          else b.removeAttribute("aria-current");
+        }
         if(d){
           d.classList.remove("done","warn","todo");
           d.classList.add(statuses[step] || "todo");
@@ -12425,6 +12481,13 @@ function validateState(){
 
   const eN = v.errors.length;
   const wN = v.warnings.length;
+  const workspaceHealth = $("#workspaceHealth");
+  if(workspaceHealth){
+    workspaceHealth.textContent = eN || wN
+      ? [eN && `${eN} error${eN===1?"":"s"}`, wN && `${wN} warning${wN===1?"":"s"}`].filter(Boolean).join(" · ")
+      : "Model checks passed";
+    workspaceHealth.classList.toggle("workspaceWarning", !!(eN || wN));
+  }
 
 
   try{ diag.warningsCount = wN; diag.errorsCount = eN; }catch{}
@@ -16783,11 +16846,28 @@ try{
       updateUndoRedoUI();
 
       // Phase 5: Stepper + advanced toggle wiring
-      document.querySelectorAll(".stepBtn").forEach(btn=>{
+      document.querySelectorAll(".stepBtn[data-step]").forEach(btn=>{
         btn.addEventListener("click", ()=>{
           const step = btn.getAttribute("data-step");
           setActiveStep(step, {scroll:true});
         });
+      });
+      function openWorkspaceSection(step, sectionId, controlId){
+        setActiveStep(step, {scroll:false});
+        const panel = document.getElementById(sectionId);
+        if(panel.tagName === "DETAILS") panel.open = true;
+        if(panel.classList.contains("collapsed")) toggleRightCard(sectionId);
+        const target = controlId ? document.getElementById(controlId) : panel.querySelector("summary");
+        panel.scrollIntoView({block:"start"});
+        target?.focus({preventScroll:true});
+      }
+      $("#workspaceCases").addEventListener("click", ()=>openWorkspaceSection("lines","scenarioCard","scenarioSelect"));
+      $("#workspaceVars").addEventListener("click", ()=>openWorkspaceSection("lines","varsCard"));
+      $("#workspaceBudget").addEventListener("click", ()=>openWorkspaceSection("results","briefingToolsCard","inBudget"));
+      $("#workspaceHealth").addEventListener("click", ()=>openWorkspaceSection("lines","healthDetails"));
+      $("#workspaceInspect").addEventListener("click", ()=>{
+        const ids = state.ui.selectedLineIds || [];
+        if(ids.length === 1) document.dispatchEvent(new CustomEvent("case-inspect-line", {detail:{lineId:ids[0]}}));
       });
       const advBtn = $("#btnAdvanced");
       if(advBtn){
@@ -21857,6 +21937,7 @@ function initHelpCenter(){
 
                 <section class="helpSection" id="help-workflow">
                   <h3>Workflow by Step</h3>
+                  <p>Use <b>Build</b> to load a scenario, edit variables and cost lines, and adjust WBS or schedule. <b>Run</b> holds simulation settings and starts the calculation. <b>Review</b> opens results, the funding-budget question, and the run export. The estimate bar shows the working model, dollar basis, validation messages and last run. Select the validation count to inspect the affected inputs.</p>
                   <h4>1) Setup</h4>
                   <ul>
                     <li><strong>Iterations</strong>: more iterations = smoother percentiles (slower).</li>
