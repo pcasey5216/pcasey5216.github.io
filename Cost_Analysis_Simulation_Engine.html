@@ -1891,6 +1891,7 @@ body.layout-stack.layout-swap #cardInputs{ order: 2; }
           <span class="stepName">Results</span><span class="stepDot todo" id="dot_results" aria-hidden="true"></span>
         </button>
         <button class="stepBtn" id="workspaceBudget">Budget</button>
+        <button class="stepBtn" id="workspaceReconcile">Compare scenarios</button>
         <button class="btn ghost" id="btnExport" title="Download the displayed run as CSV.">Export</button>
         </div>
       </nav>
@@ -2497,6 +2498,19 @@ body.layout-stack.layout-swap #cardInputs{ order: 2; }
           <div class="hint" id="kpiInterpret">Run the simulation to compute percentiles and risk buffers.</div>
 
           
+          <details class="card" id="reconcileCard" style="margin-top:12px">
+            <summary class="cardHeader"><h2>Scenario reconciliation</h2></summary>
+            <div class="cardBody">
+              <label>Baseline source<select id="comparisonSource"><option value="">Current working estimate</option></select></label>
+              <div class="toolbar" style="margin-top:8px">
+                <button class="btn sm" id="comparisonPin">Capture baseline</button>
+                <button class="btn sm primary" id="comparisonRun">Compare working estimate</button>
+                <button class="btn sm ghost" id="comparisonRestore">Restore baseline to workspace</button>
+              </div>
+              <p id="comparisonStatus" role="status"></p>
+              <div id="comparisonReport"></div>
+            </div>
+          </details>
           <div class="card hidden" id="compareCard" style="border-radius: 16px">
             <div class="cardHeader">
               <h2>Run compare</h2>
@@ -5420,7 +5434,7 @@ if(typeof s.layers.costUnc === "undefined") s.layers.costUnc = true;
 
     function snapshotEditableFromState(st){
       const s = st || state;
-      return deepClone({
+      const inputs = {
         wbsTemplateId: s.wbsTemplateId,
         workspaceIdentity: s.workspaceIdentity ?? null,
         provenance: s.provenance ?? null,
@@ -5428,13 +5442,18 @@ if(typeof s.layers.costUnc === "undefined") s.layers.costUnc = true;
         vars: s.vars,
         inflationTables: s.inflationTables,
         lines: s.lines
-      });
+      };
+      if(s.comparison){
+        inputs.comparison = {...s.comparison, overrides:comparisonChanges(s.comparison.model, inputs)};
+      }
+      return deepClone(inputs);
     }
 
     function applySnapshotEditableToState(st, snap){
       if(!st || !snap) return;
       st.wbsTemplateId = snap.wbsTemplateId;
       st.workspaceIdentity = deepClone(snap.workspaceIdentity ?? null);
+      st.comparison = deepClone(snap.comparison ?? null);
       st.provenance = deepClone(snap.provenance ?? null);
       st.settings = deepClone(snap.settings || {});
       st.vars = (deepClone(snap.vars || []) || []).slice(0, 800).map(x=> newVar(x));
@@ -5630,6 +5649,10 @@ if(typeof s.layers.costUnc === "undefined") s.layers.costUnc = true;
     function modelSignature(st){
       const { distPreview, ...settings } = st.settings;
       const model = {settings, lines:st.lines, vars:st.vars, inflationTables:st.inflationTables, wbsTemplateId:st.wbsTemplateId};
+      return stableModelJSON(model);
+    }
+
+    function stableModelJSON(model){
       return JSON.stringify(model, (_, value)=>{
         if(!value || Array.isArray(value) || typeof value !== "object") return value;
         return Object.fromEntries(Object.keys(value).sort().map(k=>[k, value[k]]));
@@ -5649,6 +5672,7 @@ if(typeof s.layers.costUnc === "undefined") s.layers.costUnc = true;
       const meta = state.lastSummary && state.lastMeta;
       $("#workspaceName").textContent = state.workspaceIdentity?.name || state.provenance?.packageName || "Working estimate";
       $("#workspaceBasis").textContent = (state.settings.outputBasis === "TY" ? "Then-year dollars" : "Base-year dollars") + " · Base FY" + state.settings.baseYearFY;
+      refreshComparisonStatus();
       let edited = false;
       if(meta?.inputs){
         if(!runSignatures.has(meta)) runSignatures.set(meta, modelSignature(meta.inputs));
@@ -5987,6 +6011,8 @@ if(typeof s.layers.costUnc === "undefined") s.layers.costUnc = true;
       const notes = String(opts.notes ?? st.provenance?.notes ?? "").trim();
 
       const scenario = { ...snapshotEditableFromState(st), name };
+      // A portable baseline includes the full reference model. Partial exports omit it.
+      if(!incSettings || !incVars || !incInfl || !incWbs || !incNotes) delete scenario.comparison;
       if(scenario.provenance) delete scenario.provenance.notes; // Notes travel in the optional envelope field.
       if(!incWbs) delete scenario.wbsTemplateId;
       if(!incSettings) delete scenario.settings;
@@ -6299,6 +6325,7 @@ if(typeof s.layers.costUnc === "undefined") s.layers.costUnc = true;
           importPending.lines = model.lines;
           // With a partial package, absent blocks leave their destination values intact.
           importPending.provenance = model.provenance;
+          importPending.comparison = model.comparison;
           for(const key of ["settings","vars","inflationTables","wbsTemplateId"]){
             if(Object.hasOwn(payload,key)) importPending[key] = model[key];
           }
@@ -6421,6 +6448,7 @@ if(typeof s.layers.costUnc === "undefined") s.layers.costUnc = true;
       // Apply variables/inflation tables only on REPLACE mode (packs/payloads)
       if(mode === "REPLACE"){
         if(importPending.kind !== "CSV") state.provenance = importPending.provenance ?? null;
+        state.comparison = importPending.comparison ?? null;
         state.workspaceIdentity = {id:null, name:importPending.rawMeta?.scenario?.name || importPending.rawMeta?.name || (importPending.kind === "CSV" ? "Imported cost lines" : "Imported estimate")};
         if(Array.isArray(importPending.vars)) state.vars = importPending.vars.slice(0,500).map(x=> newVar(x));
         if(importPending.inflationTables && typeof importPending.inflationTables === "object") state.inflationTables = importPending.inflationTables;
@@ -6910,6 +6938,7 @@ function openExampleModal(){
     function applyScenarioPayloadToState(payload, scenario){
       const p = sanitizeScenarioPayload(payload);
       Object.assign(state, p);
+      state.comparison = p.comparison ?? null;
       state.workspaceIdentity = scenario ? {id:scenario.id, name:scenario.name} : null;
       migrateStateInPlace();
     }
@@ -7052,7 +7081,17 @@ function safeParseJSON(raw){
       if(lines.length !== p.lines.length || errs.some(e=>e.level==="bad" || e.msg.includes("duplicate lineId"))){
         throw new Error(errs.map(e=>e.msg).join(" ") || "Invalid model lines.");
       }
+      let comparison = null;
+      if(p.comparison != null){
+        const source = p.comparison;
+        if(!record(source) || !record(source.model) || source.model.comparison != null ||
+           typeof source.id !== "string" || !source.id || typeof source.name !== "string"){
+          throw new Error("Invalid scenario comparison baseline.");
+        }
+        comparison = {id:source.id, name:source.name, sourceId:String(source.sourceId || ""), createdAt:String(source.createdAt || ""), model:sanitizeScenarioPayload(source.model)};
+      }
       return {
+        ...(comparison ? {comparison} : {}),
         wbsTemplateId: validWbsTemplateId(String(p.wbsTemplateId ?? "")),
         settings,
         provenance: deepClone(p.provenance ?? null),
@@ -7080,6 +7119,209 @@ function safeParseJSON(raw){
     function currentPayload(){
       const {workspaceIdentity, ...payload} = snapshotEditableFromState(state);
       return payload;
+    }
+
+    // Each isolated effect substitutes one model input (e.g. an entire FY series),
+    // with all other inputs held at baseline. Order changes are recorded separately.
+    function comparisonChanges(baseline, candidate){
+      const changes = [];
+      function compare(scope, before, after){
+        for(const key of new Set([...before.keys(), ...after.keys()])){
+          const a = before.get(key), b = after.get(key);
+          if(stableModelJSON(a) === stableModelJSON(b)) continue;
+          changes.push({scope, key, had:before.has(key), has:after.has(key), before:a ?? null, after:b ?? null});
+        }
+      }
+      for(const scope of ["lines","vars"]){
+        const before = new Map((baseline[scope] || []).map(v=>[v.id,v]));
+        const after = new Map((candidate[scope] || []).map(v=>[v.id,v]));
+        compare(scope,before,after);
+        const prior = Array.from(before.keys()).filter(id=>after.has(id));
+        const current = Array.from(after.keys()).filter(id=>before.has(id));
+        if(stableModelJSON(prior) !== stableModelJSON(current)){
+          changes.push({scope:"order", key:scope, had:true, has:true, before:prior, after:current});
+        }
+      }
+      for(const scope of ["settings","inflationTables"]){
+        const before = new Map(Object.entries(baseline[scope] || {}));
+        const after = new Map(Object.entries(candidate[scope] || {}));
+        before.delete("distPreview"); after.delete("distPreview");
+        compare(scope,before,after);
+      }
+      // Any additional model-wide inputs, such as a risk register, travel as a block.
+      const excluded = new Set(["vars","lines","settings","inflationTables","workspaceIdentity","comparison","provenance"]);
+      const other = m=>new Map(Object.entries(m).filter(([key])=>!excluded.has(key)));
+      compare("model",other(baseline),other(candidate));
+      return changes;
+    }
+
+    function substituteComparisonInput(base, change){
+      const copy = deepClone(base);
+      const {scope,key,has,after} = change;
+      if(scope === "lines" || scope === "vars"){
+        const index = copy[scope].findIndex(v=>v.id === key);
+        if(index >= 0) copy[scope].splice(index, 1, ...(has ? [deepClone(after)] : []));
+        else if(has) copy[scope].push(deepClone(after));
+      }else if(scope === "order"){
+        const positions = new Map(after.map((id, i)=>[id, i]));
+        copy[key].sort((a,b)=>(positions.get(a.id) ?? Infinity) - (positions.get(b.id) ?? Infinity));
+      }else{
+        const target = scope === "model" ? copy : copy[scope];
+        if(has) Object.defineProperty(target,key,{value:deepClone(after),writable:true,enumerable:true,configurable:true});
+        else delete target[key];
+      }
+      return copy;
+    }
+
+    function comparisonInputs(model){
+      // Freeze the same editable fields that a complete package can reproduce.
+      const inputs = snapshotEditableFromState({...model, comparison:null});
+      delete inputs.workspaceIdentity;
+      return inputs;
+    }
+
+    function comparisonSignature(model){
+      const inputs = comparisonInputs(model);
+      delete inputs.provenance;
+      return stableModelJSON(inputs);
+    }
+
+    function deterministicComparison(model){
+      const layers = {costUnc:false, varUnc:false, corr:false, scheduleUnc:false, riskReg:false};
+      const inputs = {...model, settings:{...model.settings, iterations:1, sampling:"MC", layers}};
+      if(!model.lines.length) return {total:0, fy:new Map(), wbs:new Map(), lines:new Map()};
+      const result = simulate(inputs,layers);
+      return {
+        total:result.summary.mean,
+        fy:new Map(result.fy.keys.map((fy,i)=>[fy,result.fy.mean[i]])),
+        wbs:new Map(result.wbs.model.nodes.flatMap((node,i)=>node.nLines && node.key !== "TOTAL" ? [[node.key,result.wbs.stats[i].mean]] : [])),
+        lines:new Map(result.lines.map(line=>[line.id,line.mean]))
+      };
+    }
+
+    let comparisonViewed = null;
+    let comparisonJob = 0;
+    function refreshComparisonStatus(){
+      const status = $("#comparisonStatus");
+      if(!status) return;
+      const baseline = state.comparison;
+      $("#comparisonRun").disabled = !baseline;
+      $("#comparisonRestore").disabled = !baseline;
+      if(comparisonViewed && baseline?.id === comparisonViewed.id && comparisonSignature(state) === comparisonViewed.signature) return;
+      comparisonJob++;
+      comparisonViewed = null;
+      $("#comparisonReport").replaceChildren();
+      status.textContent = baseline
+        ? baseline.name + " is the captured baseline. Compare the current inputs to this saved copy."
+        : "Capture the working estimate or choose a saved scenario as the baseline.";
+    }
+
+    function captureComparison(){
+      const id = $("#comparisonSource").value;
+      const scenario = id ? loadScenarios().find(s=>s.id === id) : null;
+      if(id && !scenario){ setStatus("warn","Scenario unavailable.","Choose an available baseline."); return; }
+      pushUndo("Capture comparison baseline");
+      state.comparison = {
+        id:newId(), name:scenario?.name || state.workspaceIdentity?.name || state.provenance?.packageName || "Working estimate",
+        sourceId:scenario?.id || state.workspaceIdentity?.id || "", createdAt:new Date().toISOString(),
+        model:comparisonInputs(scenario?.payload || state)
+      };
+      saveState();
+      refreshComparisonStatus();
+    }
+
+    function restoreComparison(){
+      const base = state.comparison;
+      if(!base) return;
+      pushUndo("Restore comparison baseline");
+      applyScenarioPayloadToState(base.model, {id:base.sourceId || null, name:base.name});
+      state.comparison = base;
+      saveState(); render();
+      setStatus("good","Baseline restored.","The working estimate contains the captured inputs. Undo restores the previous working copy.");
+    }
+
+    function comparisonTable(parent,title,headers,rows){
+      const details = document.createElement("details");
+      details.open = true;
+      const summary = document.createElement("summary"); summary.textContent = title; details.append(summary);
+      const region = document.createElement("div"); region.className = "tableWrap"; region.tabIndex = 0;
+      region.setAttribute("role","region"); region.setAttribute("aria-label",title);
+      const table = document.createElement("table"); table.className = "miniTable"; table.style.minWidth = "480px";
+      const head = table.createTHead().insertRow();
+      for(const label of headers){ const th = document.createElement("th"); th.scope = "col"; th.textContent = label; head.append(th); }
+      const body = table.createTBody();
+      for(const values of rows){
+        const row = body.insertRow();
+        for(const value of values) row.insertCell().textContent = String(value);
+      }
+      region.append(table); details.append(region); parent.append(details);
+    }
+
+    async function reconcileComparison(){
+      const baseline = state.comparison;
+      if(!baseline) return;
+      const job = ++comparisonJob;
+      const status = $("#comparisonStatus");
+      const output = $("#comparisonReport"); output.replaceChildren();
+      const candidate = comparisonInputs(state);
+      const base = baseline.model;
+      const signature = comparisonSignature(state);
+      comparisonViewed = {id:baseline.id, signature};
+      const currency = new Intl.NumberFormat("en-US",{style:"currency",currency:"USD",minimumFractionDigits:2,maximumFractionDigits:2});
+      const money = n=>currency.format(n);
+      const basis = model=>model.settings.outputBasis + " / base FY" + model.settings.baseYearFY;
+      try{
+        const original = deterministicComparison(base), current = deterministicComparison(candidate);
+        const delta = current.total - original.total;
+        const changes = comparisonChanges(base,candidate);
+        let separate = 0, unresolved = 0, lastYield = performance.now();
+        const changeRows = [];
+        for(const [index,change] of changes.entries()){
+          const {scope,key,before,after} = change;
+          let effect;
+          try{
+            effect = deterministicComparison(substituteComparisonInput(base, change)).total - original.total;
+            separate += effect;
+          }catch{ unresolved++; }
+          const label = ({vars:"Variable",lines:"Cost line",settings:"Setting",inflationTables:"Indices",model:"Model",order:"Order"})[scope];
+          const name = after?.name || before?.name || key;
+          // Show only changed fields of a model record; retain complete overrides in packages.
+          const record = v=>v && typeof v === "object" && !Array.isArray(v);
+          const fields = record(before) && record(after) ? Array.from(new Set([...Object.keys(before),...Object.keys(after)]))
+            .filter(k=>stableModelJSON(before[k]) !== stableModelJSON(after[k])) : [];
+          const display = value=>typeof value === "string" ? value : (JSON.stringify(value) ?? "Absent");
+          const side = (value,exists)=>!exists ? "Absent" : fields.length ? fields.map(k=>k + " = " + display(value[k])).join(" · ") : display(value);
+          changeRows.push([label + " · " + name, side(before,change.had), side(after,change.has), effect == null ? "Requires combined changes" : money(effect)]);
+          if(performance.now() - lastYield > 40){
+            status.textContent = `Comparing input ${index+1} of ${changes.length}…`;
+            await new Promise(done=>setTimeout(done,0));
+            if(job !== comparisonJob) return;
+            lastYield = performance.now();
+          }
+        }
+        if(job !== comparisonJob) return;
+        const summary = document.createElement("p");
+        summary.textContent = "The baseline was " + money(original.total) + " (" + basis(base) + "). The working estimate is " + money(current.total) + " (" + basis(candidate) + "), a change of " + money(delta) + ".";
+        output.append(summary);
+        if(changeRows.length){
+          comparisonTable(output,"Input and sampling changes",["Input","Baseline","Working estimate","Isolated cost effect"],changeRows);
+          const residual = document.createElement("p");
+          residual.textContent = (unresolved ? "Unattributed change, including inputs that require a joint change, is " : "Interaction between changed inputs accounts for ") + money(delta-separate) + ". Each isolated effect changes one input while holding the others at baseline.";
+          output.append(residual);
+        }
+        const lineNames = new Map([...base.lines,...candidate.lines].map(l=>[l.id,l.name || l.id]));
+        for(const [scope,title] of [["wbs","WBS roll-up"],["fy","Fiscal year"],["lines","Cost line"]]){
+          const before = original[scope], after = current[scope];
+          const rows = Array.from(new Set([...before.keys(),...after.keys()]),key=>{
+            const a = before.get(key) || 0, b = after.get(key) || 0;
+            return [scope === "lines" ? lineNames.get(key) : key, money(a), money(b), money(b-a)];
+          });
+          comparisonTable(output,title,[title,"Baseline","Working estimate","Change"],rows);
+        }
+        status.textContent = "Compared with " + baseline.name + ". Amounts are deterministic point estimates. Sampling settings are listed when they differ.";
+      }catch(error){
+        status.textContent = "Comparison unavailable. " + error.message;
+      }
     }
 
     function clearResultsForNewInputs(){
@@ -7136,6 +7378,12 @@ function safeParseJSON(raw){
       }
 
       sel.value = has ? selected : "";
+      const source = $("#comparisonSource");
+      if(source){
+        const previous = source.value;
+        source.replaceChildren(new Option("Current working estimate",""), ...scenarios.map(s=>new Option(s.name,s.id)));
+        source.value = scenarios.some(s=>s.id === previous) ? previous : "";
+      }
       $("#scenarioPill").textContent = has ? "Selected" : "None";
       try{ const lp = $("#linesPill"); if(lp) lp.textContent = (state.lines?.length||0) + " lines"; }catch{}
     }
@@ -17006,6 +17254,10 @@ try{
       $("#workspaceCases").addEventListener("click", ()=>openWorkspaceSection("lines","scenarioCard","scenarioSelect"));
       $("#workspaceVars").addEventListener("click", ()=>openWorkspaceSection("lines","varsCard"));
       $("#workspaceBudget").addEventListener("click", ()=>openWorkspaceSection("results","briefingToolsCard","inBudget"));
+      $("#workspaceReconcile").addEventListener("click", ()=>openWorkspaceSection("results","reconcileCard","comparisonSource"));
+      $("#comparisonPin").addEventListener("click", captureComparison);
+      $("#comparisonRun").addEventListener("click", reconcileComparison);
+      $("#comparisonRestore").addEventListener("click", restoreComparison);
       $("#workspaceHealth").addEventListener("click", ()=>openWorkspaceSection("lines","healthDetails"));
       $("#workspaceInspect").addEventListener("click", ()=>{
         const ids = state.ui.selectedLineIds || [];
@@ -22170,6 +22422,7 @@ function initHelpCenter(){
 
 
                 <section class="helpSection" id="help-scenarios">
+                  <p>In Review, open <b>Compare scenarios</b> and capture a baseline from the working estimate or a named scenario. Edit the working estimate, then select <b>Compare working estimate</b>. Each input effect applies one changed record to the frozen baseline. Interactions account for the remaining change. The WBS and fiscal-year tables compare deterministic costs in each case’s dollar basis. A complete scenario package carries the frozen baseline and explicit overrides. <b>Restore baseline to workspace</b> restores its inputs and supports Undo.</p>
                   <h3>Scenarios &amp; Sharing</h3>
                   <p>Scenarios let you save and reuse named input sets (settings + cost lines). They are stored locally in your browser, so you can build a small library for demos and reviews.</p>
                   <h4>Scenario vs Scenario JSON vs Scenario Package</h4>
