@@ -2101,12 +2101,23 @@ body.layout-stack.layout-swap #cardInputs{ order: 2; }
                 <label class="chk" title="If off, cost lines are sampled independently (no copula correlation).">
                   <input type="checkbox" id="chkLayerCorr" /> Correlation
                 </label>
-                <label class="chk" title="Not implemented yet — see Planned Features in Help." aria-disabled="true">
-                  <input type="checkbox" id="chkLayerSchedUnc" disabled /> Schedule uncertainty <small class="muted">Not implemented yet — <a href="#" class="helpNavLink" data-help-nav="help-planned">Planned Features</a></small>
+                <label class="chk" title="Sample the shared schedule case for participating lines.">
+                  <input type="checkbox" id="chkLayerSchedUnc" /> Schedule uncertainty
                 </label>
                 <label class="chk" title="Include the discrete events and allocations in the risk register.">
                   <input type="checkbox" id="chkLayerRiskReg" /> Risk register
                 </label>
+              </div>
+              <div id="scheduleCaseEditor" hidden>
+                <h3>Schedule case</h3>
+                <div class="row">
+                  <label>Probability (%) <input data-schedule-field="probability" type="number" min="0" max="100" step="any"></label>
+                  <label>Slip (whole FYs) <input data-schedule-field="slipYears" type="number" min="0" max="10" step="1"></label>
+                  <label>Additional duration (FYs) <input data-schedule-field="extraYears" type="number" min="0" max="10" step="1"></label>
+                </div>
+                <label>Schedule assumption <input data-schedule-field="rationale" placeholder="Source or reason for the slip and added duration"></label>
+                <div class="hint">One draw applies to every participating line in the trial, independently of other uncertainty. Fixed costs shift in time. Labor also incurs the annual BY cost entered below for each added FY after its shifted profile. The point estimate uses the original schedule.</div>
+                <div class="tableWrap" tabindex="0" role="region" aria-label="Schedule case lines"><table><thead><tr><th>Line</th><th>Schedule effect</th><th>Annual extension cost (BY USD)</th></tr></thead><tbody id="scheduleCaseLines"></tbody></table></div>
               </div>
               <div class="hint">Tip: Use layered runs to map incremental impacts (e.g., cost-only → +correlation) and keep uncertainty vs risk additive effects distinct.</div>
             </div>
@@ -6002,6 +6013,7 @@ if(typeof s.layers.costUnc === "undefined") s.layers.costUnc = true;
           baseMode,
           baseExpr,
           ...(ln?.fyDriver ? {fyDriver:cleanVarName(ln.fyDriver)} : {}),
+          ...(ln?.scheduleEffect ? {scheduleEffect:String(ln.scheduleEffect),extensionAnnualBY:ln.extensionAnnualBY ?? null} : {}),
           dist,
           lowPct,
           highPct,
@@ -6856,7 +6868,8 @@ function wbsTitleFor(key){
         "  3) Inspect a few line items and open Phasing to see fiscal allocation.",
         "  4) Use Top drivers for discussion and Export results for traceability.",
         "",
-        "The discrete risk register supports separate before- and after-mitigation cases."
+        "The discrete risk register supports separate before- and after-mitigation cases.",
+        "The example runs use the original schedule. A separate schedule case can move participating lines and add extension labor."
       ].join("\n");
 
       return {
@@ -7657,21 +7670,18 @@ return;
 
     function getGlobalFyKeysForInflation(st){
       const fySet = new Set();
-      // from schedule phasing
-      for(const ln of (st.lines||[])){
+      const lines = st.lines || [];
+      const baseYears = lines.map(ln=>{
         if(ln.fyDriver && ln.baseMode === "FORMULA"){
           const driver = st.vars?.find(v=>v.name === ln.fyDriver && v.type === "FY_SERIES");
-          for(const fy of Object.keys(driver?.series || {})) fySet.add(fy);
-          continue;
+          return Object.keys(driver?.series || {});
         }
-        try{
-          const ph = buildPhasingWeights({
-            start: ln.start, end: ln.end,
-            method: ln.phase === "TRAP" ? "TRAP" : (ln.phase || "PARTIAL_FISCAL"),
-            rampPct: ln.rampPct, skew: ln.skew
-          });
-          for(const k of (ph.fyKeys||[])) fySet.add(k);
-        } catch {}
+        return buildLinePhasingCalc(ln).fyKeys;
+      });
+      baseYears.forEach(years=>years.forEach(fy=>fySet.add(fy)));
+      if(st.settings?.layers?.scheduleUnc){
+        // Incomplete schedule drafts still show the baseline FYs while the user edits.
+        try{ for(const fy of compileScheduleCase(st.settings,lines,baseYears).years) fySet.add(fy); }catch{}
       }
       // always include BY key
       const byFY = clampInt(st.settings?.baseYearFY ?? fiscalYearOfUTC(new Date()), 1950, 2100);
@@ -12121,6 +12131,43 @@ renderHealth();
       if(L.riskReg) parts.push("Risk");
       return parts.join(" + ");
     }
+    function scheduleCaseSettings(settings){
+      return {probability:0.25,slipYears:1,extraYears:0,rationale:"",...settings.scheduleCase};
+    }
+
+    function renderScheduleCase(){
+      const wrap = $("#scheduleCaseEditor");
+      if(!wrap) return;
+      wrap.hidden = !state.settings.layers.scheduleUnc;
+      if(wrap.hidden) return;
+      const plan = scheduleCaseSettings(state.settings);
+      wrap.querySelectorAll("[data-schedule-field]").forEach(input=>{
+        const key = input.dataset.scheduleField;
+        input.value = key === "probability" && plan[key] != null ? plan[key]*100 : plan[key] ?? "";
+      });
+      const body = $("#scheduleCaseLines");
+      body.replaceChildren();
+      for(const line of state.lines){
+        const tr = document.createElement("tr");
+        tr.dataset.id = line.id;
+        tr.insertCell().textContent = line.name || "Line";
+        const select = document.createElement("select");
+        select.dataset.scheduleLine = "scheduleEffect";
+        select.setAttribute("aria-label","Schedule effect for " + line.name);
+        for(const [key,label] of [["","Unaffected"],["SHIFT","Shift fixed cost"],["LABOR","Shift and extend labor"]]) select.add(new Option(label,key));
+        select.value = line.scheduleEffect || "";
+        tr.insertCell().append(select);
+        const cost = document.createElement("input");
+        cost.type = "number"; cost.min = "0"; cost.step = "any";
+        cost.dataset.scheduleLine = "extensionAnnualBY";
+        cost.setAttribute("aria-label","Annual extension cost for " + line.name);
+        cost.disabled = line.scheduleEffect !== "LABOR";
+        cost.value = line.extensionAnnualBY ?? "";
+        tr.insertCell().append(cost);
+        body.append(tr);
+      }
+    }
+
     function applyLayerUI(){
       state.settings = state.settings || {};
       state.settings.layers = normalizeLayers(state.settings.layers);
@@ -12135,6 +12182,7 @@ renderHealth();
       if(c1){ c1.checked = !!L.corr; }
       const c2 = $("#chkLayerSchedUnc");
       if(c2){ c2.checked = !!L.scheduleUnc; }
+      renderScheduleCase();
       const c3 = $("#chkLayerRiskReg");
       if(c3){ c3.checked = !!L.riskReg; }
       const riskEnabled = $("#riskEnabled");
@@ -14245,6 +14293,36 @@ async function copyTSV(lines){
       }
     }
 
+    // A shared Bernoulli schedule case changes fiscal timing and optional extra labor duration.
+    function compileScheduleCase(settings,lines,baseYears){
+      const cfg = scheduleCaseSettings(settings);
+      if(!Number.isFinite(cfg.probability) || cfg.probability < 0 || cfg.probability > 1) throw new Error("Schedule case probability must be between 0% and 100%.");
+      for(const value of [cfg.slipYears,cfg.extraYears]){
+        if(!Number.isInteger(value) || value < 0 || value > 10) throw new Error("Slip and additional duration must be whole fiscal years from 0 to 10.");
+      }
+      const affected = lines.map(ln=>!!ln.scheduleEffect);
+      if(!affected.some(Boolean)) throw new Error("Select a participating line in the schedule case.");
+      const years = new Set();
+      const extension = lines.map((ln,i)=>{
+        const extra = [];
+        if(!affected[i]) return extra;
+        if(!["SHIFT","LABOR"].includes(ln.scheduleEffect)) throw new Error("Unknown schedule effect for " + ln.name + ".");
+        if(ln.scheduleEffect === "LABOR" && cfg.extraYears > 0 && (!Number.isFinite(ln.extensionAnnualBY) || ln.extensionAnnualBY < 0)){
+          throw new Error("Enter a nonnegative annual extension cost for " + ln.name + ".");
+        }
+        if(cfg.probability === 0) return extra;
+        const shifted = baseYears[i].map(fy=>"FY" + (Number(fy.slice(2)) + cfg.slipYears));
+        if(!shifted.length) throw new Error("Schedule case needs a fiscal profile for " + ln.name + ".");
+        shifted.forEach(fy=>years.add(fy));
+        if(ln.scheduleEffect === "LABOR"){
+          const end = Math.max(...shifted.map(fy=>Number(fy.slice(2))));
+          for(let d=1;d<=cfg.extraYears;d++){ const fy="FY"+(end+d); extra.push(fy); years.add(fy); }
+        }
+        return extra;
+      });
+      return {...cfg,affected,years,extension};
+    }
+
     // -------- Simulation --------
     // Diagnostics can drain the same generator synchronously in their private context.
     function simulate(st, layersArg){
@@ -14300,8 +14378,16 @@ async function copyTSV(lines){
 
       // Union FY keys
       const fySet = new Set();
-      reportLines.forEach((ln,i)=>{ for(const k of (fiscalYears[i] || ln.phasingCalc.fyKeys)) fySet.add(k); });
+      const baseYears = lines.map((ln,i)=>fiscalYears[i] || ln.phasingCalc.fyKeys);
+      baseYears.forEach(years=>years.forEach(k=>fySet.add(k)));
+      const schedule = layers.scheduleUnc ? compileScheduleCase(st.settings,lines,baseYears) : null;
+      const rngSchedule = schedule ? mulberry32((seed32 ^ 0x41c64e6d) >>> 0) : null;
+      if(schedule) for(const fy of schedule.years) fySet.add(fy);
+      for(const ln of risks.rows) for(const fy of ln.phasingCalc.fyKeys) fySet.add(fy);
       const fyKeys = Array.from(fySet).sort((a,b)=>Number(a.slice(2))-Number(b.slice(2)));
+
+      const shiftedIndex = schedule ? fyKeys.map(fy=>fyKeys.indexOf("FY" + (Number(fy.slice(2)) + schedule.slipYears))) : [];
+      const extensionIndex = schedule ? schedule.extension.map(years=>years.map(fy=>fyKeys.indexOf(fy))) : [];
 
       // Per-line FY weight vectors
       const lineFyW = reportLines.map((ln,lineIndex)=>{
@@ -14383,7 +14469,7 @@ async function copyTSV(lines){
       const totalSamples = [];
 
       const fyTotals = Array.from({length: fyKeys.length}, ()=> new Float64Array(n));
-      const directFySums = fiscalYears.map(years=>years ? new Float64Array(fyKeys.length) : null);
+      const directFySums = fiscalYears.map((years,i)=>(years || schedule?.affected[i]) ? new Float64Array(fyKeys.length) : null);
 
       const corrMode = (enableCorr && (String(st.settings.corrMode||"GLOBAL").toUpperCase()==="GROUPS")) ? "GROUPS" : (enableCorr ? "GLOBAL" : "NONE");
       const sampling = (st.settings.sampling === "MC") ? "MC" : "LHS";
@@ -14483,6 +14569,7 @@ async function copyTSV(lines){
           y.set(z);
         }
 
+        const scheduleOccurs = schedule && rngSchedule() < schedule.probability;
         let total=0;
         const fyAcc = new Float64Array(fyKeys.length);
         wAcc.fill(0);
@@ -14548,15 +14635,27 @@ async function copyTSV(lines){
           // Convert to output basis (BY or TY) and accumulate fiscal-year buckets.
           const w = lineFyW[i];
           let cOut = cBy;
-          if(annualIter[i]){
+          if(directFySums[i]){
             cOut = 0;
             const multiplier = base > 0 ? cBy/base : 0;
             const inflation = lineInflF?.[i] || onesFy;
+            const moved = scheduleOccurs && schedule.affected[i];
             for(let k=0;k<fyKeys.length;k++){
-              const amount = (annualIter[i][fyKeys[k]] || 0) * multiplier * inflation[k];
-              fyAcc[k] += amount;
-              directFySums[i][k] += amount;
+              const by = annualIter[i] ? (annualIter[i][fyKeys[k]] || 0) * multiplier : cBy * w[k];
+              if(!by) continue;
+              const dest = moved ? shiftedIndex[k] : k;
+              const amount = by * inflation[dest];
+              fyAcc[dest] += amount;
+              directFySums[i][dest] += amount;
               cOut += amount;
+            }
+            if(moved){
+              for(const dest of extensionIndex[i]){
+                const amount = lines[i].extensionAnnualBY * inflation[dest];
+                fyAcc[dest] += amount;
+                directFySums[i][dest] += amount;
+                cOut += amount;
+              }
             }
           }else if(outputBasis==="TY"){
             cOut = 0;
@@ -15004,6 +15103,10 @@ try{ renderConvergenceAdvisor(res.conv, res.meta ? res.meta.iterations : null); 
         ["InputSnapshot", meta.inputs ? "Captured at run start" : "Unavailable for this historical run"]
       ];
       if(meta.priorMethodComparison) fields.push(["PreviousMethodComparison",JSON.stringify(meta.priorMethodComparison)]);
+      if(meta.layers?.scheduleUnc && meta.inputs){
+        const sc = scheduleCaseSettings(meta.inputs.settings);
+        fields.push(["ScheduleCaseProbability",sc.probability],["ScheduleSlipFYs",sc.slipYears],["ScheduleAdditionalFYs",sc.extraYears],["ScheduleAssumption",sc.rationale],["SchedulePointEstimate","Original schedule"]);
+      }
       return fields.map(([name, value])=>[name, csvSafe(value ?? "")].join(","));
     }
 
@@ -15056,7 +15159,7 @@ try{ renderConvergenceAdvisor(res.conv, res.meta ? res.meta.iterations : null); 
       "start","end","phase_method",
       "phasing_type","ramp_pct","skew",
       "infl_rule","corr_group",
-      "fx_json","phasing_json","corr_json"
+      "fx_json","phasing_json","corr_json","schedule_effect","extension_annual_by"
     ];
     const LINES_CSV_COLS_V1_NORM = LINES_CSV_COLS_V1.map(normKey);
     const LINES_CSV_COLS_V1_SET = new Set(LINES_CSV_COLS_V1_NORM);
@@ -15121,7 +15224,7 @@ try{ renderConvergenceAdvisor(res.conv, res.meta ? res.meta.iterations : null); 
 
           jsonForCsv(fx),
           jsonForCsv(ph),
-          jsonForCsv(corr)
+          jsonForCsv(corr), csvSafe(ln.scheduleEffect || ""), ln.extensionAnnualBY ?? ""
         ].join(","));
       }
       return out.join("\n");
@@ -15222,6 +15325,7 @@ try{ renderConvergenceAdvisor(res.conv, res.meta ? res.meta.iterations : null); 
             id: lineId,
             name,
             ...(fxJ?.fyDriver ? {fyDriver:String(fxJ.fyDriver)} : {}),
+            ...(get("scheduleeffect") ? {scheduleEffect:get("scheduleeffect"),extensionAnnualBY:get("extensionannualby") === "" ? null : Number(get("extensionannualby"))} : {}),
             wbs: get("wbs"),
             appn: get("appn"),
             baseMode,
@@ -15858,12 +15962,10 @@ function exportCSV(){
         const sched = document.querySelector('label.chk input#chkLayerSchedUnc')?.closest('label.chk');
         const risk = document.querySelector('label.chk input#chkLayerRiskReg')?.closest('label.chk');
         const t1 = (sched ? (sched.textContent||"") : "");
-        const ok1 = /Not implemented yet/i.test(t1) && /Planned Features/i.test(t1);
+        const ok1 = sched && !sched.querySelector("input").disabled && !!document.getElementById("scheduleCaseEditor");
         const ok2 = !!risk && !document.getElementById("chkLayerRiskReg").disabled && !!document.getElementById("riskRegisterCard");
-        if(!ok1) details.push("FAIL: Schedule uncertainty label is missing 'Not implemented yet' / Planned Features link.");
-        else details.push("OK: Schedule uncertainty label explicitly marked Not implemented yet");
-        if(!ok2) details.push("FAIL: Risk register control or editor unavailable.");
-        else details.push("OK: Risk register available");
+        details.push(ok1 ? "OK: Schedule case controls available" : "FAIL: Schedule case controls unavailable.");
+        details.push(ok2 ? "OK: Risk register available" : "FAIL: Risk register control or editor unavailable.");
       }catch(e){
         details.push("FAIL: Planned feature label check threw: " + (e?.message||String(e)));
       }
@@ -17312,7 +17414,7 @@ try{
         computeLineBaseDeterministicAll, computeLineRefTopoOrder, _tokenizeExpr, _compileExprToRpn,
         evalExpr, tryEvalExpr, normalizeLayers, rankify, pearsonRanks, simulationSteps,
         fiscalFormulaYears, evaluateFiscalFormula, riskInputError, hash32, buildRiskPlan, updateLineMoments,
-        simulationWorkerMain
+        scheduleCaseSettings, compileScheduleCase, simulationWorkerMain
       ];
       const source = functions.map(fn => fn.toString()).join("\n") +
         "\nconst gammaCoefficients=" + JSON.stringify(gammaCoefficients) + ";" +
@@ -17443,6 +17545,7 @@ try{
       const lv = $("#chkLayerVarUnc"); if(lv) state.settings.layers.varUnc = !!lv.checked;
       const lc = $("#chkLayerCostUnc"); if(lc) state.settings.layers.costUnc = !!lc.checked;
       const lco = $("#chkLayerCorr"); if(lco) state.settings.layers.corr = !!lco.checked;
+      state.settings.layers.scheduleUnc = !!$("#chkLayerSchedUnc")?.checked;
 
       // rho will be clamped based on number of lines in validateState()
       state.settings.rho = Number($("#inRho").value)||0;
@@ -18388,6 +18491,26 @@ $("#btnCopySummary").addEventListener("click", async ()=>{
       bindLayer("#chkLayerRiskReg", "riskReg");
       bindLayer("#riskEnabled", "riskReg");
       wireRiskRegister();
+      bindLayer("#chkLayerSchedUnc", "scheduleUnc");
+      $("#chkLayerSchedUnc").addEventListener("change",renderInflationEditor);
+      $("#scheduleCaseEditor").addEventListener("change",e=>{
+        const input = e.target;
+        const field = input.dataset.scheduleField;
+        const key = input.dataset.scheduleLine;
+        if(field){
+          pushUndo("Edit schedule case");
+          const plan = scheduleCaseSettings(state.settings);
+          plan[field] = field === "rationale" ? input.value : input.value === "" ? null : Number(input.value) / (field === "probability" ? 100 : 1);
+          state.settings.scheduleCase = plan;
+        }else if(key){
+          const line = state.lines.find(l=>l.id === input.closest("tr")?.dataset.id);
+          if(!line) return;
+          pushUndo("Edit line schedule effect");
+          if(key === "scheduleEffect") line.scheduleEffect = input.value;
+          else line.extensionAnnualBY = input.value === "" ? null : Number(input.value);
+        }else return;
+        saveState(); renderScheduleCase(); renderInflationEditor(); renderHealth();
+      });
 
 
       $("#inIterations").addEventListener("change", ()=> {
@@ -18422,6 +18545,7 @@ $("#btnCopySummary").addEventListener("click", async ()=>{
         const nv = (String($("#inOutputBasis").value||"BY").toUpperCase()==="TY") ? "TY" : "BY";
         if(String(nv) !== String(state.settings.outputBasis||"BY")) pushUndo("Change output basis (BY/TY)");
         state.settings.outputBasis = nv;
+        renderInflationEditor();
         saveState();
         renderHealth();
         if(state.settings.outputBasis === "TY"){
@@ -23106,7 +23230,7 @@ function initHelpCenter(){
     <li>Variables: scalar variables and FY series variables (e.g., <span class="helpCode">LICENSE_UNIT_COST</span>, <span class="helpCode">INSTALLS</span>, <span class="helpCode">INSTALLS_FY2027</span>)</li>
   </ul>
   <div class="helpCallout">
-    <strong>Note:</strong> FY‑series variables are supported (use <span class="helpCode">NAME_FY2026</span> for a year, or <span class="helpCode">NAME</span> for the sum). Schedule‑aware functions that automatically override phasing are planned; for now, formulas compute values and schedule phasing is controlled by each line’s dates and phasing method.
+    <strong>Note:</strong> FY‑series variables are supported (use <span class="helpCode">NAME_FY2026</span> for a year, or <span class="helpCode">NAME</span> for the sum). Selecting a fiscal driver evaluates the formula by year. Otherwise the line’s dates and phasing weights distribute its total.
   </div>
 </section>
 
@@ -23666,13 +23790,13 @@ function initHelpCenter(){
                     <tbody>
                       <tr>
                         <td><b>Schedule uncertainty</b></td>
-                        <td><span class="badge warn">Not implemented</span></td>
-                        <td>Model cost impacts caused by schedule slip or duration variability and propagate the effect through fiscal phasing.</td>
+                        <td>Available</td>
+                        <td>Use the schedule layer for one shared chance of a whole-FY slip. Select fixed costs to shift and labor costs to extend at an entered annual BY amount. TY indices follow the realized FY. Document overlap with other cost or risk assumptions.</td>
                       </tr>
                       <tr>
                         <td><b>FY‑series drivers in formulas</b></td>
-                        <td><span class="badge info">Planned</span></td>
-                        <td>More realistic time‑varying drivers (e.g., quantities, staffing, or fielding curves by fiscal year) inside formulas.</td>
+                        <td>Available</td>
+                        <td>Select a fiscal driver in the formula editor to evaluate recurring costs directly by year.</td>
                       </tr>
                       <tr>
                         <td><b>Faster runs for very large models</b></td>
