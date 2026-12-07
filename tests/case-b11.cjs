@@ -31,6 +31,7 @@ async function main() {
       if(results.length) failures.push(name);
     };
     await click("#btnRun");
+    await page.waitForFunction(()=>diag.lastRunOk===true);
     await scan("starter results");
     const ax = await page.context().newCDPSession(page);
     const tree = (await ax.send("Accessibility.getFullAXTree")).nodes.filter(n=>!n.ignored);
@@ -124,6 +125,7 @@ async function main() {
       await zoomed.goto(entry);
       if(await zoomed.locator("#btnWelcomeClose").isVisible()) await zoomed.locator("#btnWelcomeClose").click();
       await zoomed.locator("#btnRun").click();
+      await zoomed.waitForFunction(()=>diag.lastRunOk===true);
       const metrics = await zoomed.evaluate(()=>({scale:devicePixelRatio, width:innerWidth, content:document.documentElement.scrollWidth}));
       assert.equal(metrics.scale, 2);
       assert.equal(metrics.content, metrics.width);

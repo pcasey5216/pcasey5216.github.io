@@ -26,6 +26,7 @@ async function main(){
     const c=await b.newContext({offline:url.startsWith('file:')});
     const p=await c.newPage(); p.setDefaultTimeout(30000); await p.goto(url);
     await click(p,'#btnRun');
+    await p.waitForFunction(()=>diag.lastRunOk===true);
     await p.waitForFunction(()=>/^\$/.test(document.querySelector('#statMean .v').textContent.trim()));
     const originalReport=await report(p);
     for(const id of ['#btnSelfCheck','#btnSelfTest']){

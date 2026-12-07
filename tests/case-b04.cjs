@@ -11,6 +11,7 @@ async function main() {
     await page.goto(pathToFileURL(path.resolve(__dirname, '../Cost_Analysis_Simulation_Engine.html')).href);
     if (await page.locator('#btnWelcomeSkip').isVisible()) await page.locator('#btnWelcomeSkip').click();
     await page.locator('#btnRun').click();
+    await page.waitForFunction(() => diag.lastRunOk === true);
     console.log('Starter', await page.locator('#summaryGrid .v').allTextContents());
     await page.evaluate(() => {
       state.lines = [{

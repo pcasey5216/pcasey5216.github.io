@@ -157,6 +157,7 @@
       transition: transform .05s ease, background .15s ease, border-color .15s ease;
       user-select:none;
     }
+    #btnCancelRun[hidden]{display:none}
     .btn:hover{background: rgba(255,255,255,.09); border-color: rgba(255,255,255,.18)}
     .btn:focus-visible{
       outline:none;
@@ -1807,6 +1808,8 @@ body.layout-stack.layout-swap #cardInputs{ order: 2; }
         <button class="btn ghost" id="btnDiag" title="Open diagnostics (DOM checks, wiring, last run).">Diagnostics</button>
         <button class="btn ghost" id="btnImport" title="Import a scenario pack (JSON) or lines (CSV).">Import</button>
         <button class="btn ghost" id="btnExport" title="Download a CSV of results (available after running).">Export</button>
+        <span id="runProgress" class="small" role="status" hidden></span>
+        <button class="btn" id="btnCancelRun" hidden>Cancel run</button>
         <button class="btn primary" id="btnRun" title="Run the Monte Carlo simulation and update outputs.">Run</button>
       </div>
     </div>
@@ -2507,7 +2510,7 @@ body.layout-stack.layout-swap #cardInputs{ order: 2; }
             
             <div class="card" style="border-radius: 16px" id="chartConvCard">
               <div class="cardHeader">
-                <h2>Convergence check (absolute % difference to 10k iterations) <span class="mathQInline" role="button" tabindex="0" data-math-link="math-convergence" title="Math Reference: Convergence advisor">?</span></h2>
+                <h2>Convergence check <span class="mathQInline" role="button" tabindex="0" data-math-link="math-convergence" title="Math Reference: Convergence advisor">?</span></h2>
                 <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap; justify-content:flex-end">
                   <button class="btn ghost" id="btnApplyConv" title="Set iterations to the recommendation shown (does not run).">Apply recommendation</button>
                   <div class="pill" id="convNote">Run to compute</div>
@@ -2525,6 +2528,7 @@ body.layout-stack.layout-swap #cardInputs{ order: 2; }
                   </div>
                   <button class="btn sm ghost" id="btnCopyConvAdvice" title="Copy the convergence advisor summary (TSV).">Copy advice</button>
                 </div>
+                <label><span><input type="checkbox" id="includeConvergenceReference"> Add a separate 10,000-trial reference to runs below 10,000 trials</span></label>
                 <div class="hint small muted" id="convAdvisorHint">Heuristic based on stability of P80 (and P50) across checkpoints; after applying the recommendation, re‑run to confirm.</div>
               </div>
             </div>
@@ -7013,6 +7017,7 @@ function safeParseJSON(raw){
     }
 
     function clearResultsForNewInputs(){
+      cancelSimulation(false);
       lastResultsFull = null;
       state.lastMeta = null;
       state.lastSummary = null;
@@ -9193,14 +9198,17 @@ function applyLineRowUI(tr, ln, varMap){
 
 // -------- Phase 3: Formulas (safe expression engine; no eval) --------
     const _exprCache = new Map(); // expr -> {rpn}
-    const _exprAllowedFuncs = new Map([
+    const _exprAllowedFuncs = makeExpressionFunctions();
+    function makeExpressionFunctions(){
+      return new Map([
       ["MIN", (args)=> Math.min(...args)],
       ["MAX", (args)=> Math.max(...args)],
       ["ABS", (args)=> Math.abs(args[0] ?? 0)],
       ["ROUND", (args)=> Math.round(args[0] ?? 0)],
       ["CEIL", (args)=> Math.ceil(args[0] ?? 0)],
       ["FLOOR", (args)=> Math.floor(args[0] ?? 0)]
-    ]);
+      ]);
+    }
 
     function normalizeBaseMode(mode){
       return (String(mode||"NUMBER").trim().toUpperCase()==="FORMULA") ? "FORMULA" : "NUMBER";
@@ -13476,7 +13484,21 @@ async function copyTSV(lines){
     }
 
     // -------- Simulation --------
+    // Diagnostics can drain the same generator synchronously in their private context.
     function simulate(st, layersArg){
+      const steps = simulationSteps(st, layersArg);
+      let step;
+      do { step = steps.next(); } while(!step.done);
+      return step.value;
+    }
+
+    function* simulationSteps(st, layersArg){
+      let deadline = performance.now() + 12;
+      const needsPause = ()=>{
+        if(performance.now() < deadline) return false;
+        deadline = performance.now() + 12;
+        return true;
+      };
       const n = st.settings.iterations;
       const seed = st.settings.seed;
       const seed32 = (Number(seed)||0) >>> 0;
@@ -13601,7 +13623,11 @@ async function copyTSV(lines){
       // LHS permutations (one per line) — used to generate base normals via invNorm
       let perms = null;
       if(useLHS){
-        perms = lines.map(()=> lhsPermutation(n, rng));
+        perms = [];
+        for(let i=0; i<m; i++){
+          if(needsPause()) yield {phase:"Preparing samples", completed:0, total:n};
+          perms.push(lhsPermutation(n, rng));
+        }
       }
 
       // Global correlation
@@ -13638,6 +13664,7 @@ async function copyTSV(lines){
       let invalidTrials = 0;
 
       for(let j=0;j<n;j++){
+        if(j % 16 === 0 && needsPause()) yield {phase:"Simulating", completed:j, total:n};
         // Base standard normals
         for(let i=0;i<m;i++){
           if(useLHS){
@@ -13839,7 +13866,8 @@ async function copyTSV(lines){
       }
 
 
-      const sorted = Array.from(totals).sort((a,b)=>a-b);
+      yield {phase:"Calculating percentiles", completed:n, total:n};
+      const sorted = Array.from(totals.sort());
       const mean = sorted.reduce((a,b)=>a+b,0)/sorted.length;
       const q = p => empiricalQuantile(sorted, p);
       const min = sorted[0];
@@ -13873,7 +13901,8 @@ async function copyTSV(lines){
       const fyMean = [];
       const fyP80 = [];
       for(let k=0;k<fyKeys.length;k++){
-        const arr = Array.from(fyTotals[k]).sort((a,b)=>a-b);
+        if(needsPause()) yield {phase:"Summarizing fiscal years", completed:n, total:n};
+        const arr = fyTotals[k].sort();
         const mval = arr.reduce((a,b)=>a+b,0)/arr.length;
         const p80v = empiricalQuantile(arr, 0.80);
         fyMean.push(mval);
@@ -13881,7 +13910,9 @@ async function copyTSV(lines){
       }
 
       // Build per-line percentiles (exact if stride==1, otherwise sampled)
-      const lineSummaries = perLine.map(st=>{
+      const lineSummaries = [];
+      for(const st of perLine){
+        if(needsPause()) yield {phase:"Summarizing lines", completed:n, total:n};
         const mean = st.mean;
         const stdev = Math.sqrt(st.m2 / Math.max(1, st.n-1));
         const approx = stride > 1;
@@ -13894,8 +13925,8 @@ async function copyTSV(lines){
           };
           p10=q(0.10); p50=q(0.50); p80=q(0.80); p90=q(0.90);
         }
-        return {id: st.id, name: st.name, wbs: st.wbs||"", mean, stdev, min: st.min, max: st.max, p10, p50, p80, p90, _approx: approx};
-      });
+        lineSummaries.push({id:st.id, name:st.name, wbs:st.wbs||"", mean, stdev, min:st.min, max:st.max, p10, p50, p80, p90, _approx:approx});
+      }
 
 
       // Top drivers (Spearman rank correlation) — computed on sampled trials to keep runtime bounded.
@@ -13914,6 +13945,7 @@ async function copyTSV(lines){
           const ry = rankify(totS);
 
           for(let i=0;i<m;i++){
+            if(needsPause()) yield {phase:"Ranking drivers", completed:n, total:n};
             const sArr0 = perLine[i].samples || [];
             if(sArr0.length !== sampN0) continue;
             const xs = [];
@@ -13959,17 +13991,22 @@ async function copyTSV(lines){
         .map(d=>({id:d.id, name:d.name, mean:d.mean, stdev:d.stdev, share:d.share}));
 
       
-      const wbsStats = wbsModel.nodes.map((node, index)=>{
-        if(node.key === "TOTAL" || node.nLines === lines.length) return {...summary, nLines:node.nLines};
+      const wbsStats = [];
+      for(const [index, node] of wbsModel.nodes.entries()){
+        if(needsPause()) yield {phase:"Summarizing WBS", completed:n, total:n};
+        if(node.key === "TOTAL" || node.nLines === lines.length){
+          wbsStats.push({...summary, nLines:node.nLines});
+          continue;
+        }
         const values = wbsTrials.samples[index];
         if(values) values.sort();
         const quantile = p => values ? empiricalQuantile(values, p) : 0;
-        return {
+        wbsStats.push({
           mean:wMean[index], stdev:Math.sqrt(wM2[index] / Math.max(1, wN[index]-1)),
           min:wMin[index], max:wMax[index], nLines:node.nLines,
           p10:quantile(0.10), p50:quantile(0.50), p80:quantile(0.80), p90:quantile(0.90)
-        };
-      });
+        });
+      }
       const quantiles = {size:wbsTrials.size, trials:n, rankBound:wbsTrials.rankBound, lineCount:lines.length};
 
       const wbsByFy = computeWbsByFyMeanFromSim(wbsModel, lineSummaries, fyKeys, lineFyW, outputBasis, lineInflF, onesFy);
@@ -14148,7 +14185,8 @@ try{ renderConvergenceAdvisor(res.conv, res.meta ? res.meta.iterations : null); 
         ["RunID", meta.runId], ["ModelFingerprint", meta.modelFingerprint],
         ["EngineVersion", meta.engineVersion], ["MethodVersion", meta.methodVersion],
         ["ModelSchema", meta.modelSchema], ["Units", meta.units],
-        ["QuantileConvention", meta.quantileConvention],
+        ["QuantileConvention", meta.quantileConvention], ["Execution", meta.execution],
+        ["SeparateReferenceIterations", meta.referenceIterations],
         ["Seed", meta.seed], ["Iterations", meta.iterations], ["Sampling", meta.sampling],
         ["BaseYearFY", meta.baseYearFY], ["OutputBasis", meta.outputBasis],
         ["CorrelationMode", meta.corrMode], ["GlobalRho", meta.rho],
@@ -16427,8 +16465,150 @@ try{
     }
 
 
-    function run(selfCheck=false){
+
+    let activeSimulation = null;
+    let simulationWorkerBlob = null;
+
+    // The same functions execute in the offline worker, fallback and diagnostic suite.
+    // Only trusted application code enters the worker script. Models travel as structured data.
+    function getSimulationWorkerBlob(){
+      if(simulationWorkerBlob) return simulationWorkerBlob;
+      const functions = [
+        newId, clamp, percentileOfValue, isFiniteNumber, clampInt, mulberry32, randn, invNorm, normCdf,
+        parseDateUTC, fiscalYearOfUTC, fyLabel, monthIntervalsUTC, overlapDaysUTC, trapezoidWeight,
+        wbsClean, wbsPrefixes, wbsNaturalParts, wbsCompare, buildWbsModel, empiricalQuantile,
+        createWbsTrialSample, fyStartUTC, normalizeWeightMapToOne, buildCustomFyWeights,
+        buildLinePhasingCalc, buildPhasingWeights, logGammaPositive, betaLowerTail, pertBetaQuantile,
+        sampleFromDist, sampleCost, sampleVarValue, computeRecommendedIterations, choleskyDecomp,
+        equicorrCholesky, lhsPermutation, getWbsTemplate, validWbsTemplateId, normalizeAppn,
+        normalizeInflRule, getIndexLevelForFY, buildInflationFactorCache, computeWbsByFyMeanFromSim,
+        unitOptions, varUsesBasis, normalizeVarUnit, normalizeVarBasis, normalizeVarType,
+        sanitizeVarSeries, cleanVarName, isValidVarName, suggestVarName, optionalVariableYear, newVar,
+        makeExpressionFunctions, normalizeBaseMode, buildVarValueMap, hasAnyVarUncertainty,
+        sampleVarMultiplier, buildVarSampleValueMap, buildVarConversionFactorMap, makeVarLookup,
+        formulaForOrder, parseLineRefIndex, extractLineRefIndices, friendlyFormulaMessage,
+        computeLineBaseDeterministicAll, computeLineRefTopoOrder, _tokenizeExpr, _compileExprToRpn,
+        evalExpr, tryEvalExpr, normalizeLayers, rankify, pearsonRanks, simulationSteps,
+        simulationWorkerMain
+      ];
+      const source = functions.map(fn => fn.toString()).join("\n") +
+        "\nconst gammaCoefficients=" + JSON.stringify(gammaCoefficients) + ";" +
+        "\nconst _exprCache=new Map(), _exprAllowedFuncs=makeExpressionFunctions();" +
+        "\nlet state, WBS_TEMPLATES; self.onmessage=simulationWorkerMain; self.postMessage({kind:'ready'});";
+      simulationWorkerBlob = new Blob([source], {type:"text/javascript"});
+      return simulationWorkerBlob;
+    }
+
+    function simulationWorkerMain(event){
+      const {model, template, runId} = event.data;
+      state = model;
+      WBS_TEMPLATES = template ? {[template.id]:template} : {};
+      try{
+        const steps = simulationSteps(model, model.settings.layers);
+        let step;
+        do {
+          step = steps.next();
+          if(!step.done) self.postMessage({runId, kind:"progress", progress:step.value});
+        } while(!step.done);
+        self.postMessage({runId, kind:"complete", result:step.value});
+      }catch(error){
+        self.postMessage({runId, kind:"failed", name:error.name, message:error.message});
+      }
+    }
+
+    function displayRunProgress(job, progress, reference){
+      if(activeSimulation !== job) return;
+      const label = reference ? "10,000-trial reference" : "Run";
+      const stamp = $("#runProgress");
+      stamp.hidden = false;
+      stamp.textContent = label + " • " + progress.phase + " • " +
+        progress.completed.toLocaleString() + " / " + progress.total.toLocaleString();
+      $("#btnCancelRun").hidden = false;
+    }
+
+    function closeSimulation(job){
+      if(activeSimulation !== job) return;
+      activeSimulation = null;
+      $("#runProgress").hidden = true;
+      $("#btnCancelRun").hidden = true;
+    }
+
+    function cancelSimulation(showStatus = true){
+      const job = activeSimulation;
+      if(!job) return;
+      closeSimulation(job);
+      if(job.stop) job.stop();
+      if(showStatus){
+        setStatus("warn", "Run cancelled.", state.lastSummary ? "Outputs show the previous successful run." : "Edit the model or start a new run.");
+      }
+    }
+
+    async function executeSimulation(job, model, reference = false){
+      const progress = value => displayRunProgress(job, value, reference);
+      const abort = () => new DOMException("Run cancelled", "AbortError");
+      progress({phase:"Starting", completed:0, total:model.settings.iterations});
+      if(typeof Worker === "function"){
+        let worker, url;
+        try {
+          url = URL.createObjectURL(getSimulationWorkerBlob());
+          worker = new Worker(url);
+        } catch { /* Some offline contexts prohibit Blob workers. */ }
+        if(worker){
+          try {
+            const outcome = await new Promise((resolve, reject)=>{
+              let ready = false;
+              job.stop = () => reject(abort());
+              worker.onerror = event => {
+                event.preventDefault();
+                if(ready) reject(new Error(event.message || "Simulation worker failed"));
+                else resolve(null);
+              };
+              worker.onmessage = ({data})=>{
+                if(activeSimulation !== job) return;
+                if(data.kind === "ready"){
+                  ready = true;
+                  try{
+                    worker.postMessage({model, template:getWbsTemplate(model.wbsTemplateId), runId:job.id});
+                  }catch(error){ reject(error); }
+                }else if(data.runId === job.id){
+                  if(data.kind === "progress") progress(data.progress);
+                  if(data.kind === "complete") resolve(data.result);
+                  if(data.kind === "failed"){
+                    const error = new Error(data.message);
+                    error.name = data.name;
+                    reject(error);
+                  }
+                }
+              };
+            });
+            if(outcome){
+              job.execution = "Web Worker";
+              return outcome;
+            }
+          } finally {
+            worker.terminate();
+            URL.revokeObjectURL(url);
+            job.stop = null;
+          }
+        }else if(url) URL.revokeObjectURL(url);
+      }
+
+      job.execution = "Chunked fallback";
+      const steps = simulationSteps(model, model.settings.layers);
+      let step;
+      do {
+        // A task boundary allows input, paint and cancellation between computation slices.
+        await new Promise(resolve=>setTimeout(resolve, 0));
+        if(activeSimulation !== job) throw abort();
+        step = steps.next();
+        if(!step.done) progress(step.value);
+      } while(!step.done);
+      return step.value;
+    }
+
+    async function run(selfCheck=false){
       if(selfCheck){ selfTest(); return; }
+      cancelSimulation(false);
       // Pull from UI
       state.settings.iterations = clampInt($("#inIterations").value, 200, 200000);
       state.settings.seed = clampInt($("#inSeed").value, 0, 999999999);
@@ -16472,20 +16652,24 @@ try{
 
       setStatus("warn", "Running…", "Simulating cost + schedule phasing…");
       const t0 = performance.now();
+      const job = {id:newId(), stop:null, execution:null};
+      activeSimulation = job;
+      const referenceRequested = !!$("#includeConvergenceReference")?.checked;
       try{
         const inputs = freezeRunInputs(snapshotEditableFromState(state));
-        const runId = newId();
-        const res = simulate(inputs, inputs.settings.layers);
+        const runId = job.id;
+        const res = await executeSimulation(job, inputs);
+        if(activeSimulation !== job) return;
 
-        // Convergence reference: always compare to a 10k-iteration baseline.
-        // If the user ran fewer than 10k iterations (for speed), compute a 10k benchmark run for the convergence chart only.
+        // An explicitly requested reference has its own progress and shares this run's ownership.
         const _userN = Number(inputs.settings.iterations)||0;
-        if(_userN > 0 && _userN < 10000){
+        if(referenceRequested && _userN > 0 && _userN < 10000){
           try{
             const stBench = cloneStateForSim(inputs);
             stBench.settings = stBench.settings || {};
             stBench.settings.iterations = 10000;
-            const bench = simulate(stBench, inputs.settings.layers);
+            const bench = await executeSimulation(job, stBench, true);
+            if(activeSimulation !== job) return;
             if(res && res.conv && bench && bench.summary){
               res.conv.bench = {
                 iters: (bench.conv && Array.isArray(bench.conv.iters)) ? bench.conv.iters.slice() : [],
@@ -16531,9 +16715,12 @@ try{
           }
         }
 
+        if(activeSimulation !== job) return;
         const t1 = performance.now();
 
         res.meta = {
+          execution:job.execution,
+          referenceIterations:res.conv?.bench?.baseN || 0,
           runId,
           inputs,
           modelFingerprint: modelFingerprint(inputs),
@@ -16564,6 +16751,7 @@ try{
         renderDiagnostics(false);
         setStatus("good", "Done.", `Updated outputs in ${res.meta.ms} ms.`);
       } catch(err){
+        if(activeSimulation !== job || err.name === "AbortError") return;
         logError(err);
         diag.lastRunOk = false;
         recordError(err, "run");
@@ -16571,6 +16759,8 @@ try{
         const title = err?.name === "SampledFormulaError" && state.lastSummary
           ? "Run failed. Outputs show the previous successful run." : "Run failed.";
         setStatus("bad", title, (err && err.message) ? err.message : String(err));
+      } finally {
+        closeSimulation(job);
       }
     }
 
@@ -16682,6 +16872,7 @@ try{
         });
       }
 
+      $("#btnCancelRun").addEventListener("click", ()=>cancelSimulation());
       $("#btnAddRow").addEventListener("click", ()=>{
         pushUndo("Add line");
         state.lines.push(newLine());
@@ -16702,6 +16893,7 @@ try{
       });
 
 $("#btnReset").addEventListener("click", ()=>{
+        cancelSimulation(false);
         state = defaultState();
         lastResultsFull = null;
         saveState();
@@ -21796,6 +21988,7 @@ function initHelpCenter(){
 
                 <section class="helpSection" id="help-iterations">
                   <h3>Iterations & Convergence</h3>
+                  <p>Run calculates the selected trial count and shows progress. Cancel run stops the active calculation. A subsequent run replaces it. The optional 10,000-trial reference in the Convergence card adds a separate comparison for smaller runs.</p>
                   <p><strong>Iterations</strong> are the number of simulated draws used to build percentiles and charts.</p>
                   <ul>
                     <li>Higher iterations reduce random “wiggle” in P50/P80 and make the S‑curve smoother.</li>

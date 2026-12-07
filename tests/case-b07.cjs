@@ -18,7 +18,10 @@ async function exercise() {
     });
     await page.goto(pathToFileURL(process.env.CASE_HTML || path.resolve(__dirname, '../Cost_Analysis_Simulation_Engine.html')).href);
     const key = 'case_v4_0_state';
-    const run = () => page.locator('#btnRun').dispatchEvent('click');
+    const run = async () => {
+      await page.locator('#btnRun').dispatchEvent('click');
+      await page.waitForFunction(() => diag.lastRunOk === true, null, {timeout:120000});
+    };
     const read = () => page.evaluate(k => JSON.parse(localStorage.getItem(k)), key);
     async function openModel(model) {
       for(const field of Object.keys(model)) if(field.startsWith('last')) delete model[field];

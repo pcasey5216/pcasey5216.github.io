@@ -19,7 +19,7 @@ async function load(p,obj){
 }
 async function check(p, byFY, cost){
   await click(p,'#btnRun');
-  await p.waitForFunction(() => /^\$/.test(document.querySelector('#statMean .v').textContent.trim()));
+  await p.waitForFunction(() => diag.lastRunOk === true);
   assert.equal(Number((await p.locator('#statMean .v').textContent()).replace(/[^\d.-]/g,'')),cost);
   const rec = await p.evaluate(()=>JSON.parse(localStorage.getItem('case_v4_0_state')).vars[0]);
   assert.equal(rec.byFY, byFY);

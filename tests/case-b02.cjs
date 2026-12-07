@@ -22,7 +22,10 @@ async function exercise() {
     const html = process.env.CASE_HTML || path.resolve(__dirname, '../Cost_Analysis_Simulation_Engine.html');
     await page.goto(pathToFileURL(html).href);
     const click = selector => page.locator(selector).dispatchEvent('click');
-    const run = () => click('#btnRun');
+    const run = async () => {
+      await click('#btnRun');
+      await page.waitForFunction(() => diag.lastRunOk === true, null, {timeout:120000});
+    };
     const csv = async (selector = '#btnExport') => {
       const [download] = await Promise.all([page.waitForEvent('download'), click(selector)]);
       return fs.readFile(await download.path(), 'utf8');

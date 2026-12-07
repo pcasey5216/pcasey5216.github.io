@@ -47,6 +47,7 @@ async function main() {
     const model = () => page.evaluate(() => JSON.parse(localStorage.getItem("case_v4_0_state")).lines);
     const runAllowance = async () => {
       await click("#btnRun");
+      await page.waitForFunction(() => diag.lastRunOk === true);
       const result = page.locator("#lineTbody tr").filter({ hasText: "Allowance" }).locator("td").nth(2);
       return Number((await result.textContent()).replace(/[^0-9.-]/g, ""));
     };

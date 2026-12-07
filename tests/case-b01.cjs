@@ -40,7 +40,7 @@ async function importModel(p, obj) {
 }
 async function run(p, n) {
   await click(p, '#btnRun');
-  await p.waitForFunction(() => /^\$/.test(document.querySelector('#statMean .v').textContent.trim()));
+  await p.waitForFunction(() => diag.lastRunOk === true);
   const mean = await p.locator('#statMean .v').innerText();
   assert.equal(Number(mean.replace(/[^\d.-]/g,'')), n, 'displayed run mean');
 }
