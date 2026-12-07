@@ -567,8 +567,8 @@ body.layout-stack.layout-swap #cardInputs{ order: 2; }
       canvas{height: 210px}
     }
 
-    @media (max-width: 720px){
-      /* Auto-stack panes on narrow screens */
+    @media (max-width: 860px){
+      /* Leave room for both panels, the splitter and the page margins. */
       .grid{ flex-direction: column; align-items: stretch; }
       #colSplitter{ display:none; }
       #cardInputs, #cardOutputs{ flex: 1 1 auto; min-width: 0; width: 100%; }
@@ -1756,6 +1756,14 @@ body.layout-stack.layout-swap #cardInputs{ order: 2; }
     .helpExample .k{ font-family: var(--mono); font-size: var(--font-sm); color: rgba(232,238,252,.92); }
     .helpExample .muted{ color: rgba(232,238,252,.72); }
     .glossDetailDef{ white-space: pre-wrap; }
+    .collapseToggle { min-width: 28px; min-height: 28px; font: inherit; }
+    .cardHeader { flex-wrap: wrap; }
+    .cardHeader > *, .row > *, .fxPanel, .helpBody > * { min-width: 0; }
+    .chartData { padding: 0 12px 12px; }
+    .chartData > summary { cursor: pointer; }
+    .chartData table { min-width: 0; width: 100%; }
+    .chartData .tableWrap { max-height: 18rem; }
+    [tabindex="0"]:focus-visible, summary:focus-visible, button:focus-visible { outline: 2px solid var(--accent, #75b5ff); outline-offset: 2px; }
 
   </style>
 </head>
@@ -2340,12 +2348,13 @@ body.layout-stack.layout-swap #cardInputs{ order: 2; }
 
           <div style="height:12px"></div>
           <div hidden id="storageRecovery" role="alert">Browser storage failed. Download the current editable model before closing this page. <button class="btn" id="btnStorageRecovery">Download recovery package</button></div>
-          <div class="status warn" id="statusBox" role="status" aria-live="polite">
-            <div>
+          <div class="status warn" id="statusBox">
+            <div role="status" aria-live="polite" aria-atomic="true">
               <strong>Ready.</strong>
               <div class="small muted" id="statusText">Edit inputs, then press <span class="kbd">Run</span>.</div>
             </div>
-            <div class="statusActions" id="statusActions" aria-label="Status actions"></div>
+            <div class="statusActions" id="statusActions" role="group" aria-label="Status actions"></div>
+          </div>
           
           <div style="height:10px"></div>
 
@@ -2367,8 +2376,6 @@ body.layout-stack.layout-swap #cardInputs{ order: 2; }
             </div>
           </details>
 
-</div>
-
           <div style="height:10px"></div>
           <div class="hint">
             Schedule phasing:
@@ -2384,7 +2391,7 @@ body.layout-stack.layout-swap #cardInputs{ order: 2; }
         </div>
       </div>
 
-      <div class="colSplitter" id="colSplitter" role="separator" aria-orientation="vertical" tabindex="0" title="Drag to resize Inputs vs Outputs"></div>
+      <div class="colSplitter" id="colSplitter" role="separator" aria-label="Input panel width" aria-controls="cardInputs" aria-orientation="vertical" aria-valuemin="20" aria-valuemax="80" aria-valuenow="58" tabindex="0" title="Resize input panel using Left and Right arrows, Home or End"></div>
 
       <div class="card" id="cardOutputs">
         <div class="cardHeader">
@@ -2476,7 +2483,7 @@ body.layout-stack.layout-swap #cardInputs{ order: 2; }
                 <h2>Cost distribution (Histogram)</h2>
                 <div class="pill" id="histNote">—</div>
               </div>
-              <div class="chartBox"><canvas id="histCanvas"></canvas></div>
+              <div class="chartBox"><canvas id="histCanvas" role="img" aria-label="Histogram of total cost in dollars, by trial count"></canvas></div>
             </div>
 
             <div class="card" style="border-radius: 16px" id="chartCdfCard">
@@ -2484,7 +2491,7 @@ body.layout-stack.layout-swap #cardInputs{ order: 2; }
                 <h2>Cumulative probability (S‑curve)</h2>
                 <div class="pill" id="cdfNote">—</div>
               </div>
-              <div class="chartBox"><canvas id="cdfCanvas"></canvas></div>
+              <div class="chartBox"><canvas id="cdfCanvas" role="img" aria-label="Cumulative probability by total cost in dollars"></canvas></div>
             </div>
 
             <div class="card" style="border-radius: 16px" id="chartFyCard">
@@ -2492,7 +2499,7 @@ body.layout-stack.layout-swap #cardInputs{ order: 2; }
                 <h2>Schedule phasing by fiscal year</h2>
                 <div class="pill" id="fyNote">—</div>
               </div>
-              <div class="chartBox"><canvas id="fyCanvas"></canvas></div>
+              <div class="chartBox"><canvas id="fyCanvas" role="img" aria-label="Mean cost and marginal P80 in dollars by fiscal year" aria-details="fyTable"></canvas></div>
             </div>
 
             
@@ -2506,7 +2513,7 @@ body.layout-stack.layout-swap #cardInputs{ order: 2; }
                   <div class="pill" id="convNote">Run to compute</div>
                 </div>
               </div>
-              <div class="chartBox"><canvas id="convCanvas"></canvas></div>
+              <div class="chartBox"><canvas id="convCanvas" role="img" aria-label="Convergence of P50 and P80 by iteration count"></canvas></div>
 
               <div class="cardBody">
                 <div class="row" style="justify-content:space-between; align-items:flex-start; gap:10px; flex-wrap:wrap">
@@ -2575,7 +2582,8 @@ body.layout-stack.layout-swap #cardInputs{ order: 2; }
                 <div style="height:10px"></div>
 
                 <details id="rankDriversDetails" open>
-                  <summary class="btn sm ghost" title="Spearman (rank) correlation of each line with total cost. Higher |ρ| means stronger influence on total uncertainty.">Top drivers (Spearman rank tornado) <span class="mathQInline" role="button" tabindex="0" data-math-link="math-topdrivers" title="Math Reference: Top drivers (Spearman)">?</span> ▾</summary>
+                  <summary class="btn sm ghost" title="Spearman (rank) correlation of each line with total cost. Higher |ρ| means stronger influence on total uncertainty.">Top drivers (Spearman rank tornado) ▾</summary>
+                  <button class="btn sm ghost" data-math-link="math-topdrivers">Top drivers math reference</button>
                   <div style="height:10px"></div>
 
                   <div class="row" style="justify-content:space-between; align-items:flex-end">
@@ -2599,7 +2607,7 @@ body.layout-stack.layout-swap #cardInputs{ order: 2; }
                   <div style="height:10px"></div>
 
                   <div class="chartBox" style="padding:10px 10px 12px">
-                    <canvas id="rankDriversCanvas" style="height:360px"></canvas>
+                    <canvas id="rankDriversCanvas" role="img" aria-label="Top drivers by Spearman rank correlation" aria-details="rankDriversTable" style="height:360px"></canvas>
                   </div>
 
                   <div class="tableWrap" style="min-width:0; margin-top:10px">
@@ -2977,8 +2985,8 @@ body.layout-stack.layout-swap #cardInputs{ order: 2; }
 <!-- Tour elements -->
   <div class="tourMask" id="tourMask"></div>
   <div class="tourFocus" id="tourFocus"></div>
-  <div class="tourCard" id="tourCard">
-    <h3 id="tourTitle">Tour</h3>
+  <div class="tourCard" id="tourCard" role="region" aria-labelledby="tourTitle">
+    <h3 id="tourTitle" tabindex="-1" aria-describedby="tourText tourStep">Tour</h3>
     <div id="tourText" class="tourText">…</div>
     <div id="tourGateHint" class="tourGateHint" style="display:none"></div>
     <div class="tourNav">
@@ -4361,18 +4369,73 @@ function fyStartUTC(fy){
       ctx.restore();
     }
 
+    // Paginate long curves. Only the visible page is materialized, even for 200k trials.
+    function chartDataTable(canvas, caption, headers, rowCount, rowAt){
+      if(!canvas.id || !canvas.isConnected) return;
+      let details = document.getElementById(canvas.id + "-data");
+      if(!details){
+        details = document.createElement("details");
+        details.id = canvas.id + "-data";
+        details.className = "chartData";
+        details.innerHTML = '<summary>View chart data</summary><div class="tableWrap" tabindex="0" role="region"><table><caption></caption><thead></thead><tbody></tbody></table></div><div class="chartPager"><button type="button" class="btn sm ghost">Previous</button> <span role="status"></span> <button type="button" class="btn sm ghost">Next</button></div>';
+        canvas.after(details);
+        canvas.setAttribute("aria-details", details.id);
+        details.addEventListener("toggle", ()=>{ if(details.open) details.renderPage(); });
+        const buttons = details.querySelectorAll("button");
+        buttons[0].addEventListener("click", ()=>details.renderPage(-1));
+        buttons[1].addEventListener("click", ()=>details.renderPage(1));
+      }
+      details.hidden = rowCount === 0;
+      if(!rowCount){
+        details.querySelector("tbody").replaceChildren();
+        details.renderPage = ()=>{};
+        return;
+      }
+      details.querySelector(".tableWrap").setAttribute("aria-label", caption);
+      details.querySelector("caption").textContent = caption;
+      details.querySelector("summary").textContent = "View chart data — " + (canvas.getAttribute("aria-label") || caption);
+      const heading = document.createElement("tr");
+      for(const name of headers){
+        const th = document.createElement("th"); th.scope = "col"; th.textContent = name; heading.append(th);
+      }
+      details.querySelector("thead").replaceChildren(heading);
+      const pageSize = 40;
+      const pages = Math.ceil(rowCount / pageSize);
+      let page = Math.min(Number(details.dataset.page || 0), pages-1);
+      details.renderPage = (delta=0)=>{
+        page = clamp(page + delta, 0, pages-1);
+        details.dataset.page = String(page);
+        const body = document.createDocumentFragment();
+        for(let i=page*pageSize; i<Math.min(rowCount, (page+1)*pageSize); i++){
+          const tr = document.createElement("tr");
+          for(const value of rowAt(i)){
+            const td = document.createElement("td"); td.textContent = String(value); tr.append(td);
+          }
+          body.append(tr);
+        }
+        details.querySelector("tbody").replaceChildren(body);
+        const pager = details.querySelector(".chartPager");
+        pager.hidden = pages === 1;
+        pager.querySelector("span").textContent = `Page ${page+1} of ${pages}`;
+        const [prev, next] = pager.querySelectorAll("button");
+        prev.disabled = page === 0; next.disabled = page === pages-1;
+      };
+      if(details.open) details.renderPage();
+    }
+
     function drawHistogram(canvas, data, {bins=34, titleNote=''}={}){
       const ctx = canvas.getContext("2d");
       const rect = clearCanvas(ctx);
       const plot = drawAxes(ctx, rect, "Total cost", "Count");
       if(!data || data.length<2){
+        chartDataTable(canvas, "", [], 0);
         ctx.fillStyle="rgba(255,255,255,.7)";
         ctx.font="12px " + getComputedStyle(document.body).fontFamily;
         ctx.fillText("Run the simulation to see results.", plot.x+8, plot.y+16);
         return;
       }
-      const min = Math.min(...data);
-      const max = Math.max(...data);
+      let min = Infinity, max = -Infinity;
+      for(const x of data){ if(x < min) min=x; if(x > max) max=x; }
       const b = Math.max(10, Math.min(70, bins));
       const span = (max-min) || 1;
       const step = span / b;
@@ -4383,6 +4446,8 @@ function fyStartUTC(fy){
         counts[idx]++;
       }
       const cmax = Math.max(...counts);
+      chartDataTable(canvas, titleNote || "Total cost distribution", ["Lower bound ($)", "Upper bound ($)", "Trial count"], min === max ? 1 : b,
+        i=>[min + i*step, min === max || i === b-1 ? max : min+(i+1)*step, counts[i]]);
       const xt = niceTicks(min, max, 5);
       const yt = niceTicks(0, cmax, 5);
 
@@ -4412,12 +4477,15 @@ function fyStartUTC(fy){
       const rect = clearCanvas(ctx);
       const plot = drawAxes(ctx, rect, "Total cost", "Cumulative probability");
       if(!sorted || sorted.length<2){
+        chartDataTable(canvas, "", [], 0);
         ctx.fillStyle="rgba(255,255,255,.7)";
         ctx.font="12px " + getComputedStyle(document.body).fontFamily;
         ctx.fillText("Run the simulation to see results.", plot.x+8, plot.y+16);
         return;
       }
       const min = sorted[0], max = sorted[sorted.length-1];
+      chartDataTable(canvas, titleNote || "Empirical cumulative probability", ["Ordered trial", "Total cost ($)", "Cumulative probability (%)"], sorted.length,
+        i=>[i+1, sorted[i], Number((100*(i+1)/sorted.length).toFixed(6))]);
       const xt = niceTicks(min, max, 5);
       const yt = {min:0, max:1, ticks:[0,0.25,0.5,0.75,1]};
 
@@ -4635,6 +4703,7 @@ function fyStartUTC(fy){
           };
 
           if(!conv || !conv.iters || conv.iters.length < 2){
+            chartDataTable(canvas, "", [], 0);
             ctx.fillStyle="rgba(255,255,255,.7)";
             ctx.font="12px " + getComputedStyle(document.body).fontFamily;
             ctx.fillText("Run the simulation to compute convergence checkpoints.", plot.x+8, plot.y+16);
@@ -4677,6 +4746,12 @@ function fyStartUTC(fy){
             d50Run = conv.p50.map(v=>Math.abs(pctDiff(v, base50)));
             d80Run = conv.p80.map(v=>Math.abs(pctDiff(v, base80)));
           }
+          chartDataTable(canvas, "Absolute percentage difference from " + refN + " iterations",
+            ["Series", "Iterations", "P50 difference (%)", "P80 difference (%)"], xsMain.length + (d50Run?.length || 0), i=>{
+              if(i < xsMain.length) return [bench ? "Reference" : "Run", xsMain[i], d50Main[i], d80Main[i]];
+              const j = i - xsMain.length;
+              return ["Run", conv.iters[j], d50Run[j], d80Run[j]];
+            });
 
           // Axis limits: ensure 10k is visible and also show the user's current iteration count marker.
           const xCandidates = [xsMain[0], xsMain[xsMain.length-1], BASE_N];
@@ -10742,6 +10817,12 @@ function _tokenizeExpr(expr){
           </td>
           <td class="statusCol"><span class="statusDot" title="OK"></span></td>
         `;
+        const lineLabel = line.name || ("Line " + (i + 1));
+        const names = {name:"Line name", wbs:"WBS code", appn:"Appropriation", inflRule:"Inflation rule", baseCost:"Base cost", dist:"Distribution", corrGroup:"Correlation group", lowPct:"Low percentage", highPct:"High percentage", start:"Start date", end:"End date", rampPct:"Ramp percentage", skew:"Skew"};
+        for(const input of tr.querySelectorAll("input[data-k],select[data-k]")){
+          input.setAttribute("aria-label", (names[input.dataset.k] || input.dataset.k) + " for " + lineLabel);
+        }
+        tr.querySelector(".rowSelect").setAttribute("aria-label", "Select " + lineLabel);
         tbody.appendChild(tr);
 
         setRampSkewEnabled(tr, line.phase === "TRAP");
@@ -11186,6 +11267,7 @@ renderHealth();
       const pct = clampPaneSplitPct(state.uiPrefs.gridSplitPct);
       state.uiPrefs.gridSplitPct = pct;
       grid.style.setProperty("--splitPct", String(pct));
+      document.getElementById("colSplitter")?.setAttribute("aria-valuenow", String(Math.round(pct)));
       initPaneSplitter();
     }
 
@@ -11202,6 +11284,8 @@ renderHealth();
         const p = clampPaneSplitPct(pct);
         state.uiPrefs.gridSplitPct = p;
         grid.style.setProperty("--splitPct", String(p));
+        splitter.setAttribute("aria-valuenow", String(Math.round(p)));
+        splitter.setAttribute("aria-valuetext", Math.round(p) + " percent");
         if(doSave) saveUiPrefs();
       };
 
@@ -11318,7 +11402,11 @@ renderHealth();
         const collapsed = !!map[id];
         card.classList.toggle("collapsed", collapsed);
         const header = card.querySelector(":scope > .cardHeader");
-        if(header) header.setAttribute("aria-expanded", collapsed ? "false" : "true");
+        const button = header?.querySelector(".collapseToggle");
+        if(button){
+          button.setAttribute("aria-expanded", String(!collapsed));
+          button.textContent = collapsed ? "▸" : "▾";
+        }
       }
     }
 
@@ -11365,7 +11453,7 @@ renderHealth();
 
       const isInteractive = (el)=>{
         if(!el || !el.closest) return false;
-        return !!el.closest('button,a,input,select,textarea,details.menuDetails,summary,[role="menu"],.menuPanel,.menuItem');
+        return !!el.closest('button,a,input,select,textarea,details.menuDetails,summary,[role="button"],[role="menu"],.dot,.menuPanel,.menuItem');
       };
 
       for(const id of RIGHT_CARD_IDS){
@@ -11378,12 +11466,18 @@ renderHealth();
         header.dataset.hasCollapse = '1';
 
         // Normalize header structure so all actions live on the right.
-        ensureHeaderRightWrap(header);
-
-        // Make the entire header behave like the left-side collapsible <details> summaries.
-        header.setAttribute('role','button');
-        header.tabIndex = 0;
-        header.setAttribute('aria-controls', id);
+        const actions = ensureHeaderRightWrap(header);
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "btn xs ghost collapseToggle";
+        button.setAttribute("aria-label", (header.querySelector("h2,h3")?.textContent || "Output panel").replace("?", "").trim());
+        const contentIds = Array.from(card.children).filter(el=>el !== header).map((el,i)=>{
+          if(!el.id) el.id = id + "-content-" + i;
+          return el.id;
+        });
+        button.setAttribute("aria-controls", contentIds.join(" "));
+        button.addEventListener("click", ()=>toggleRightCard(id));
+        actions.appendChild(button);
 
         const doToggle = (ev)=>{
           if(ev && ev.defaultPrevented) return;
@@ -11392,12 +11486,6 @@ renderHealth();
         };
 
         header.addEventListener('click', doToggle);
-        header.addEventListener('keydown', (ev)=>{
-          if(ev.key === 'Enter' || ev.key === ' '){
-            ev.preventDefault();
-            doToggle(ev);
-          }
-        });
       }
       applyRightCardCollapseUI();
     }
@@ -11648,7 +11736,14 @@ renderHealth();
         th.style.position = "relative";
         const grip = document.createElement("div");
         grip.className = "colResizer";
-        grip.title = "Drag to resize column (double‑click to auto-fit)";
+        grip.tabIndex = 0;
+        grip.setAttribute("role", "separator");
+        grip.setAttribute("aria-orientation", "vertical");
+        grip.setAttribute("aria-label", "Width of " + th.textContent.trim() + " column");
+        grip.setAttribute("aria-valuemin", String(MIN_W));
+        grip.setAttribute("aria-valuemax", "2400");
+        grip.setAttribute("aria-valuenow", String(Math.max(MIN_W, Math.round(th.getBoundingClientRect().width))));
+        grip.title = "Drag or use Left and Right arrows to resize. Double-click to auto-fit.";
         th.appendChild(grip);
 
         let dragging = false;
@@ -11660,12 +11755,26 @@ renderHealth();
           const wA = Math.max(MIN_W, Math.round(w0));
           cols[idx].style.width = wA + "px";
           ths[idx].style.width = wA + "px";
+          grip.setAttribute("aria-valuenow", String(wA));
+          grip.setAttribute("aria-valuetext", wA + " pixels");
           if(idx+1 < cols.length && Number.isFinite(w1)){
             const wB = Math.max(MIN_W, Math.round(w1));
             cols[idx+1].style.width = wB + "px";
             ths[idx+1].style.width = wB + "px";
+            ths[idx+1].querySelector(".colResizer")?.setAttribute("aria-valuenow", String(wB));
           }
         };
+
+        grip.addEventListener("keydown", e=>{
+          if(e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+          e.preventDefault();
+          const width = th.getBoundingClientRect().width;
+          const next = ths[idx+1]?.getBoundingClientRect().width;
+          const step = (e.shiftKey ? 32 : 8) * (e.key === "ArrowLeft" ? -1 : 1);
+          const adjusted = clamp(width + step, MIN_W, next ? Math.max(MIN_W, width+next-MIN_W) : 2400);
+          setWidthPair(adjusted, next ? width+next-adjusted : NaN);
+          save();
+        });
 
         grip.addEventListener("pointerdown", (e)=>{
           if(e && typeof e.button === "number" && e.button !== 0) return;
@@ -18494,6 +18603,7 @@ function openDetailsAncestors(el){
       $("#tourMask").style.display = "none";
       $("#tourFocus").style.display = "none";
       $("#tourCard").style.display = "none";
+      $("#btnTour")?.focus({preventScroll:true});
     }
         // Presenter demo helper: close transient dialogs before advancing steps.
     function _tourAutoClosePresenterDialogs(prevStep, nextStep){
@@ -18683,6 +18793,7 @@ function openDetailsAncestors(el){
       }
 
       $("#tourStep").textContent = `${tour.idx+1} / ${tour.steps.length}`;
+        $("#tourTitle").focus({preventScroll:true});
       $("#tourBack").disabled = tour.idx===0;
       $("#tourNext").disabled = tour.idx===tour.steps.length-1;
 
@@ -19216,6 +19327,78 @@ function openDetailsAncestors(el){
       }catch{}
     }
 
+    function initAccessibleDialogs(){
+      const backdrops = Array.from(document.querySelectorAll(".modalBackdrop"));
+      const invokers = new Map();
+      const madeInert = new Set();
+      let active = null;
+      let trigger = null;
+      const focusable = "button:not(:disabled),summary,a[href],input:not(:disabled),select:not(:disabled),textarea:not(:disabled),[tabindex='0']";
+      const visible = el=>el && el.isConnected && el.getClientRects().length > 0;
+      document.addEventListener("click", event=>{
+        const control = event.target.closest(focusable);
+        if(visible(control)) trigger = control;
+      }, true);
+      const controls = dialog=>Array.from(dialog.querySelectorAll(focusable)).filter(visible);
+      const restore = ref=>{
+        if(!ref) return;
+        let el = ref.el;
+        if(!visible(el) && ref.id) el = document.getElementById(ref.id);
+        if(!visible(el) && ref.row && ref.act){
+          el = document.querySelector('#linesTbody tr[data-id="' + CSS.escape(ref.row) + '"] [data-act="' + CSS.escape(ref.act) + '"]');
+        }
+        if(visible(el) && !el.closest("[inert]")) el.focus({preventScroll:true});
+      };
+      const sync = ()=>{
+        const open = backdrops.filter(visible).sort((a,b)=>(parseInt(getComputedStyle(a).zIndex)||0) - (parseInt(getComputedStyle(b).zIndex)||0));
+        const next = open.at(-1) || null;
+        if(next === active) return;
+        for(const el of madeInert) el.inert = false;
+        madeInert.clear();
+        const previous = active;
+        active = next;
+        if(next){
+          if(!invokers.has(next)){
+            const el = visible(document.activeElement) && document.activeElement !== document.body && !next.contains(document.activeElement) ? document.activeElement : trigger;
+            invokers.set(next, {el, id:el?.id, row:el?.closest("tr")?.dataset.id, act:el?.dataset.act});
+          }
+          // This also covers dialogs nested inside the app and Help above an editor.
+          for(let child=next; child.parentElement && child !== document.body; child=child.parentElement){
+            for(const sibling of child.parentElement.children){
+              if(sibling === child || sibling.inert || sibling.matches("script,style,link")) continue;
+              sibling.inert = true;
+              madeInert.add(sibling);
+            }
+          }
+          const initial = controls(next)[0];
+          if(!next.contains(document.activeElement)) initial?.focus({preventScroll:true});
+        }
+        if(previous && !open.includes(previous)){
+          restore(invokers.get(previous));
+          invokers.delete(previous);
+        }
+        document.body.style.overflow = next ? "hidden" : "";
+      };
+      const observer = new MutationObserver(sync);
+      for(const back of backdrops) observer.observe(back, {attributes:true, attributeFilter:["style","class","aria-hidden"]});
+      // Capture Escape at the topmost dialog, including Help opened from an editor.
+      document.addEventListener("keydown", e=>{
+        if(!active) return;
+        if(e.key === "Escape"){
+          const close = active.querySelector('.modalHeader button[id$="Close"]');
+          if(close){ e.preventDefault(); e.stopImmediatePropagation(); close.click(); }
+        }else if(e.key === "Tab"){
+          const elements = controls(active);
+          const first = elements[0], last = elements.at(-1);
+          if((e.shiftKey && first === document.activeElement) || (!e.shiftKey && last === document.activeElement)){
+            e.preventDefault();
+            (e.shiftKey ? last : first)?.focus();
+          }
+        }
+      }, true);
+      sync();
+    }
+
     function openHelp(sectionId){
       try{
         // If Help is opened from a pinned tooltip, close the tooltip so the UI stays clean.
@@ -19302,6 +19485,7 @@ function openDetailsAncestors(el){
             if(isHelpOpen()){ closeHelp(); return; }
             const imp = $("#importBackdrop");
             if(imp && imp.style.display !== "none"){ closeImportModal(); return; }
+            if(tour.active) endTour();
           }catch{}
         }, {passive:true});
       }catch{}
@@ -20719,6 +20903,13 @@ function initHelpCenter(){
     const boot = ()=>{ 
       // Capture the static offline page before rendering analyst inputs or results.
       if(!diagnosticChild) diagnosticDocument = "<!doctype html>\n" + document.documentElement.outerHTML;
+      initAccessibleDialogs();
+      for(const table of document.querySelectorAll(".tableWrap > table, #compareTable")){
+        const region = table.parentElement;
+        region.tabIndex = 0;
+        region.setAttribute("role", "region");
+        region.setAttribute("aria-label", table.getAttribute("aria-label") || table.caption?.textContent || "Scrollable data table");
+      }
       try{ 
         domCheck();
         try{ const hb = document.getElementById('helpBuildInfo'); if(hb) hb.textContent = `Build: ${DIAG_BUILD} — Runs locally in your browser (no data leaves your machine).`; }catch{}
