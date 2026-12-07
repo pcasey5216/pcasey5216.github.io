@@ -16135,6 +16135,11 @@ try{
         check(rejected,"An undefined sampled formula withholds the estimate.");
         const v = newVar({name:"RATE",unit:"RATE",basis:"BY",value:100,byFY:null});
         check(newVar(v).byFY === null,"An inherited variable base year survives repeated normalization.");
+        const fitted = {...line,dist:"LOGN_Q",lowPct:-20,highPct:80,wbs:"1.1"};
+        check(Math.abs(sampleCost(fitted,0.5,()=>0.5)-120)<1e-8,"Entered P10 $80 and P90 $180 imply a $120 median.");
+        const rolled = simulate({...frozen,lines:[fitted]}, {...frozen.settings.layers,costUnc:true});
+        const leaf = rolled.wbs.model.nodes.findIndex(node=>node.key==="1.1");
+        check(leaf>=0 && rolled.wbs.stats[leaf].p80===rolled.summary.p80,"Single-line WBS and program P80 agree exactly.");
       }catch(e){ details.push("FAIL: Financial check: " + e.message); }
 
       const pass = !details.some(x=>String(x).startsWith('FAIL:'));
