@@ -11,7 +11,7 @@ async function exercise() {
     headless: true
   });
   try {
-    const page = await browser.newPage({ acceptDownloads: true });
+    let page = await browser.newPage({ acceptDownloads: true });
     await page.addInitScript(() => {
       const seed = sessionStorage.getItem('case-b02-next-model');
       if (seed) {
@@ -90,13 +90,18 @@ async function exercise() {
     assert.match(successor, /,999,/);
     assert.notEqual(successor.match(/^RunID,(.+)$/m)[1], runId);
     assert.doesNotMatch(await stamp(), /edited since run|summary only/i);
-    await page.evaluate(key => {
+    const legacyFixture = await page.evaluate(key => {
       const st = JSON.parse(localStorage.getItem(key));
       for (const k of ['inputs','runId','seed','engineVersion','methodVersion','modelFingerprint']) delete st.lastMeta[k];
       delete st.lastWbs.byFy;
-      sessionStorage.setItem('case-b02-next-model', JSON.stringify(st));
+      return JSON.stringify(st);
     }, stateKey);
-    await page.reload();
+    // A clean profile reproduces opening an actual historical installation and
+    // prevents pending autosave work in the edited model from replacing the fixture.
+    await page.close();
+    page = await browser.newPage({acceptDownloads:true});
+    await page.addInitScript(({key,data})=>localStorage.setItem(key,data),{key:stateKey,data:legacyFixture});
+    await page.goto(pathToFileURL(html).href);
     assert.match(await stamp(), /legacy run.*summary only.*input snapshot unavailable/i);
     const legacy = await csv();
     assert.match(legacy, /Unavailable for this historical run/);
