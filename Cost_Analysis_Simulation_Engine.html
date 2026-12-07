@@ -3072,6 +3072,19 @@ body.layout-stack.layout-swap #cardInputs{ order: 2; }
     <div id="traceVariable" aria-live="polite"></div>
     <h3>Lines using this base</h3><div class="traceLinks" id="traceConsumers"></div>
     <h3>Basis of estimate</h3><div class="traceFields" id="traceFields"></div>
+    <details id="buildUpDetails"><summary>Quantity × rate build-up</summary>
+      <p class="small">Choose shared scalar inputs or name new ones. Changes to a shared input in Variables apply to every consuming line.</p>
+      <div class="traceFields">
+        <label>Quantity variable<input id="buildQtyName" list="buildQtyOptions"></label>
+        <label>Quantity<input id="buildQty" type="number" min="0" step="any"></label>
+        <label>Rate variable<input id="buildRateName" list="buildRateOptions"></label>
+        <label>Rate in base-year USD per unit<input id="buildRate" type="number" min="0" step="any"></label>
+        <label>Quantity units<input id="buildUnits" maxlength="80" placeholder="e.g., hours"></label>
+        <label>Indirect burdens<select id="buildBurden"><option>Unknown</option><option>Included in rate</option><option>Excluded from rate</option></select></label>
+      </div>
+      <datalist id="buildQtyOptions"></datalist><datalist id="buildRateOptions"></datalist>
+      <button id="buildApply" class="btn" type="button">Apply build-up</button><p id="buildStatus" role="status"></p>
+    </details>
   </dialog>
   <script>
 
@@ -13073,6 +13086,65 @@ function renderResultsTables(summary, fy){
         });
         label.appendChild(field); fields.appendChild(label);
       }
+      renderBuildUp(line,model);
+    }
+
+    function buildUpInput(role){
+      const name = $("#build"+role+"Name").value.trim().toUpperCase();
+      const existing = state.vars.find(v=>v.name.toUpperCase()===name);
+      const field = $("#build"+role);
+      if(existing) field.value=existing.value;
+      field.readOnly=!!existing;
+      return {name,existing,value:field.valueAsNumber};
+    }
+    function renderBuildUp(line,model){
+      const panel=$("#buildUpDetails"), method=line.boe?.buildUp;
+      panel.hidden=traceRunMode;
+      if(traceRunMode){
+        if(method){
+          const text=document.createElement("p");
+          text.textContent="Rate burden treatment · " + method.burden;
+          $("#traceFields").appendChild(text);
+        }
+        return;
+      }
+      const roles=[["Qty","quantityId","COUNT"],["Rate","rateId","RATE"]];
+      for(const [role,key,unit] of roles){
+        const vars=model.vars.filter(v=>v.type==="SCALAR" && (role==="Qty"?v.unit==="COUNT":v.unit==="RATE" && v.basis==="BY"));
+        $("#build"+role+"Options").replaceChildren(...vars.map(v=>new Option(v.name,v.name)));
+        const selected=vars.find(v=>v.id===method?.[key]);
+        $("#build"+role+"Name").value=selected?.name || "";
+        $("#build"+role).value=selected?.value ?? "";
+        $("#build"+role).readOnly=!!selected;
+      }
+      $("#buildUnits").value=method?.units || "";
+      $("#buildBurden").value=method?.burden || "Unknown";
+      $("#buildStatus").textContent=method && line.baseExpr!==method.equation ? "The working equation differs from the documented build-up." : "";
+    }
+    function applyQuantityRate(){
+      if(traceRunMode) return;
+      const line=state.lines.find(l=>l.id===$("#traceLine").value);
+      if(!line) return;
+      const qty=buildUpInput("Qty"),rate=buildUpInput("Rate"),units=$("#buildUnits").value.trim();
+      const status=$("#buildStatus");
+      if(!units || qty.name===rate.name || [qty,rate].some(item=>!isValidVarName(item.name) || parseLineRefIndex(item.name)!=null || !Number.isFinite(item.value) || item.value<0)){
+        status.textContent="Enter two distinct variable names, nonnegative values and quantity units."; return;
+      }
+      if((qty.existing && (qty.existing.type!=="SCALAR" || qty.existing.unit!=="COUNT")) ||
+         (rate.existing && (rate.existing.type!=="SCALAR" || rate.existing.unit!=="RATE" || rate.existing.basis!=="BY"))){
+        status.textContent="Choose a scalar count for quantity and a scalar base-year rate."; return;
+      }
+      if(state.vars.length + Number(!qty.existing) + Number(!rate.existing)>500){ status.textContent="The build-up exceeds the 500-variable limit."; return; }
+      pushUndo("Apply quantity × rate build-up");
+      const quantity=qty.existing || newVar({name:qty.name,value:qty.value,type:"SCALAR",unit:"COUNT",basis:"NA"});
+      const unitRate=rate.existing || newVar({name:rate.name,value:rate.value,type:"SCALAR",unit:"RATE",basis:"BY",byFY:null});
+      if(!qty.existing) state.vars.push(quantity);
+      if(!rate.existing) state.vars.push(unitRate);
+      line.baseMode="FORMULA"; line.baseExpr=quantity.name+" * "+unitRate.name;
+      line.boe={...line.boe,method:"Quantity × rate",units:units+" × USD/"+units,dollarBasis:"Base-year USD",
+        buildUp:{quantityId:quantity.id,rateId:unitRate.id,units,burden:$("#buildBurden").value,equation:line.baseExpr}};
+      saveState(); render(); renderEstimateInspector();
+      $("#buildStatus").textContent="Build-up applied.";
     }
 
     function renderLineResults(linesSummary, totalSummary, inputs=state.lastMeta?.inputs){
@@ -17294,6 +17366,8 @@ try{
       wire._didRun = true;
       $("#traceClose").addEventListener("click",()=>$("#estimateInspector").close());
       $("#traceLine").addEventListener("change",renderEstimateInspector);
+      for(const role of ["Qty","Rate"]) $("#build"+role+"Name").addEventListener("change",()=>buildUpInput(role));
+      $("#buildApply").addEventListener("click",applyQuantityRate);
       $("#btnTraceRun").addEventListener("click",()=>openEstimateInspector(null,true));
       $("#lineTbody").addEventListener("click",event=>{
         const button=event.target.closest("[data-result-trace]");
