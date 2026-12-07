@@ -2391,7 +2391,7 @@ body.layout-stack.layout-swap #cardInputs{ order: 2; }
             <h2 style="margin:0">Outputs</h2>
             <span class="mathQInline" role="button" tabindex="0" data-math-link="math-outputs" title="Math Reference: Outputs & percentiles">?</span>
           </div>
-          <div class="pill" id="runStamp">Not run yet</div>
+          <div class="pill" id="runStamp" role="status" style="white-space:normal">Not run yet</div>
         </div>
         <div class="cardBody">
           <div class="summaryGrid" id="summaryGrid">
@@ -5421,6 +5421,53 @@ if(typeof s.layers.costUnc === "undefined") s.layers.costUnc = true;
     state.wbsTemplateId = String(state.wbsTemplateId||""); // normalize later after WBS templates load
     let lastResultsFull = null; // in-memory only
 
+    function freezeRunInputs(value){
+      if(value && typeof value === "object" && !Object.isFrozen(value)){
+        for(const child of Object.values(value)) freezeRunInputs(child);
+        Object.freeze(value);
+      }
+      return value;
+    }
+
+    function modelSignature(st){
+      const { distPreview, ...settings } = st.settings;
+      const model = {settings, lines:st.lines, vars:st.vars, inflationTables:st.inflationTables, wbsTemplateId:st.wbsTemplateId};
+      return JSON.stringify(model, (_, value)=>{
+        if(!value || Array.isArray(value) || typeof value !== "object") return value;
+        return Object.fromEntries(Object.keys(value).sort().map(k=>[k, value[k]]));
+      });
+    }
+
+    function modelFingerprint(st){
+      return "fnv1a32-" + hash32(modelSignature(st)).toString(16).padStart(8, "0");
+    }
+
+    // Exact comparison for stale status. The short fingerprint is for report identification.
+    const runSignatures = new WeakMap();
+    function refreshRunStamp(){
+      const stamp = $("#runStamp");
+      const button = $("#btnExport");
+      if(!stamp || !button) return;
+      const meta = state.lastSummary && state.lastMeta;
+      let edited = false;
+      if(meta?.inputs){
+        if(!runSignatures.has(meta)) runSignatures.set(meta, modelSignature(meta.inputs));
+        edited = modelSignature(state) !== runSignatures.get(meta);
+      }
+      const parts = [];
+      if(meta){
+        parts.push(meta.runId ? "Run " + String(meta.runId).slice(0,8) : "Legacy run", meta.ranAt);
+        if(!lastResultsFull?.totals?.length) parts.push("Summary only");
+        if(!meta.inputs) parts.push("Input snapshot unavailable");
+        else if(edited) parts.push("Edited since run");
+      }
+      const label = parts.filter(Boolean).join(" • ") || "Not run yet";
+      if(stamp.textContent !== label) stamp.textContent = label;
+      stamp.title = meta?.runId || "";
+      button.textContent = edited ? "Export prior run" : "Export";
+      button.title = edited ? "Export the displayed run with its original inputs. Choose Run to estimate current edits." : "Download the displayed run as CSV.";
+    }
+
     function loadState(){
       try{
         // Prefer current key; fall back to previous key for seamless upgrades.
@@ -5436,11 +5483,13 @@ if(typeof s.layers.costUnc === "undefined") s.layers.costUnc = true;
     }
     
     function saveState(){
+      refreshRunStamp();
       try{
         const slim = {
           ...snapshotEditableFromState(state),
           meta: state.meta || null,
           lastMeta: state.lastMeta || null,
+          runHistory: state.runHistory || [],
           lastSummary: state.lastSummary || null,
           lastFy: state.lastFy || null,
           lastLines: state.lastLines || null,
@@ -6179,7 +6228,7 @@ if(typeof s.layers.costUnc === "undefined") s.layers.costUnc = true;
     state.wbsTemplateId = validWbsTemplateId(String(state.wbsTemplateId||""));
 
 function wbsTitleFor(key){
-      const t = getWbsTemplate(state?.wbsTemplateId);
+      const t = getWbsTemplate((lastResultsFull?.meta || state.lastMeta)?.inputs?.wbsTemplateId || "");
       if(!t) return "";
       const n = t.nodesByKey?.get(key);
       return n ? n.title : "";
@@ -6984,6 +7033,7 @@ return;
     // Debounced state persistence (useful for fast typing inputs like Budget)
     let _saveTimer = null;
     function saveStateDebounced(delayMs=250){
+      refreshRunStamp();
       if(_saveTimer) clearTimeout(_saveTimer);
       _saveTimer = setTimeout(()=>{ _saveTimer=null; saveState(); }, delayMs);
     }
@@ -8087,81 +8137,9 @@ function setStatus(kind, title, msg){
       }catch{ return null; }
     }
 
-    function computeWbsByFyMeanFromSaved(st, fyKeys){
-      try{
-        if(!st || !st.lastWbs || !st.lastWbs.model || !Array.isArray(st.lastLines) || !Array.isArray(st.lines)) return null;
-        const model = st.lastWbs.model;
-
-        // normalize keyToIndex Map (Maps don't survive JSON serialization)
-        const kt = model.keyToIndex;
-        if(!kt || typeof kt.get !== "function"){
-          const rebuilt = new Map();
-          for(let i=0;i<(model.nodes||[]).length;i++){
-            const k = model.nodes[i]?.key;
-            if(k!=null) rebuilt.set(k, i);
-          }
-          model.keyToIndex = rebuilt;
-        }
-
-        const K = (fyKeys||[]).length;
-        const wn = (model.nodes||[]).length;
-        if(!(K>0) || !(wn>0)) return null;
-
-        const outBasis = (String(st.lastMeta?.outputBasis || st.settings?.outputBasis || "BY").toUpperCase()==="TY") ? "TY" : "BY";
-        const onesFy = new Float64Array(K); onesFy.fill(1);
-        const inflCache = (outBasis==="TY") ? buildInflationFactorCache(st, fyKeys) : null;
-
-        // line mean in output basis from lastLines (by id)
-        const meanById = new Map();
-        for(const r of (st.lastLines||[])){
-          if(r && r.id) meanById.set(String(r.id), Number(r.mean)||0);
-        }
-
-        const tmp = new Float64Array(K);
-        const out = new Float64Array(wn * K);
-
-        for(let i=0;i<(st.lines||[]).length;i++){
-          const ln = st.lines[i] || {};
-          const id = String(ln.id||"");
-          tmp.fill(0);
-
-          const meanOut = meanById.has(id) ? (meanById.get(id)||0) : 0;
-
-          const ph = buildLinePhasingCalc(ln);
-          const w = new Float64Array(K);
-          for(let k=0;k<K;k++) w[k] = ph.fyWeights.get(fyKeys[k]) || 0;
-
-          if(outBasis!=="TY"){
-            for(let k=0;k<K;k++) tmp[k] = meanOut * w[k];
-          }else{
-            const f = inflCache ? (inflCache.get(normalizeAppn(ln.appn)||"3400") || onesFy) : onesFy;
-            let g=0;
-            for(let k=0;k<K;k++) g += w[k]* (f[k]||0);
-            const meanBy = (g>0) ? (meanOut / g) : meanOut;
-            for(let k=0;k<K;k++) tmp[k] = meanBy * w[k] * (f[k]||0);
-          }
-
-          const idxs = model.lineNodeIdx?.[i] || [];
-          for(let a=0;a<idxs.length;a++){
-            const idx = idxs[a];
-            const base = idx * K;
-            for(let k=0;k<K;k++) out[base+k] += tmp[k];
-          }
-        }
-
-        return { keys: fyKeys.slice(), mean: Array.from(out) };
-      }catch{ return null; }
-    }
-
     function getWbsByFyForRender(){
-      // Prefer in-memory results (exact from last run), otherwise derive from saved summary/lines.
-      if(lastResultsFull && lastResultsFull.wbs && lastResultsFull.wbs.byFy) return lastResultsFull.wbs.byFy;
-      if(state && state.lastWbsByFy) return state.lastWbsByFy;
-      if(state && state.lastWbs && state.lastLines && state.lastFy && Array.isArray(state.lastFy.keys)){
-        const d = computeWbsByFyMeanFromSaved(state, state.lastFy.keys);
-        if(d) return d;
-      }
-      return null;
+      // Legacy summaries without this table have no reliable record of its inputs.
+      return lastResultsFull?.wbs?.byFy || state.lastWbs?.byFy || null;
     }
 
     function renderWbsFy(wbs, wbsByFy, totalSummary){
@@ -10576,7 +10554,7 @@ renderHealth();
       // If we have a saved summary (but not full arrays), show stats and FY chart from saved values,
       // and leave histogram/s-curve blank until a Run.
       if(state.lastMeta && state.lastSummary && state.lastFy){
-        $("#runStamp").textContent = `Ran ${state.lastMeta.ranAt}`;
+        refreshRunStamp();
         $("#histNote").textContent = (()=>{
           const m = state.lastMeta || {};
           const it = (m.iterations||0).toLocaleString();
@@ -10639,7 +10617,9 @@ renderHealth();
           }
         }
 
-$("#statMean .v").textContent = fmtMoneyFull(state.lastSummary.mean);
+        $("#statPE .v").textContent = Number.isFinite(state.lastSummary.pe) ? fmtMoneyFull(state.lastSummary.pe) : "—";
+        $("#statPEPct .v").textContent = Number.isFinite(state.lastSummary.pePctl) ? `P${Math.round(100*state.lastSummary.pePctl)}` : "—";
+        $("#statMean .v").textContent = fmtMoneyFull(state.lastSummary.mean);
         $("#statP50 .v").textContent = fmtMoneyFull(state.lastSummary.p50);
         $("#statP80 .v").textContent = fmtMoneyFull(state.lastSummary.p80);
         $("#statP90 .v").textContent = fmtMoneyFull(state.lastSummary.p90);
@@ -10672,6 +10652,9 @@ $("#statMean .v").textContent = fmtMoneyFull(state.lastSummary.mean);
         if(state.lastBudget != null){ const bEl = $("#inBudget"); if(bEl) setMoneyInput(bEl, state.lastBudget); }
         updateBudgetProbability();
       }else{
+        refreshRunStamp();
+        $("#statPE .v").textContent = "—";
+        $("#statPEPct .v").textContent = "—";
         // Clear outputs when no saved results exist
         if($("#histNote")) $("#histNote").textContent = "—";
         if($("#cdfNote")) $("#cdfNote").textContent = "—";
@@ -11317,6 +11300,8 @@ $("#statMean .v").textContent = fmtMoneyFull(state.lastSummary.mean);
         if(!Array.isArray(state.runHistory)) state.runHistory = [];
         const entry = {
           ranAt: res.meta.ranAt,
+          runId: res.meta.runId,
+          modelFingerprint: res.meta.modelFingerprint,
           layers: normalizeLayers(res.meta.layers || state.settings.layers),
           pePct: (isFiniteNumber(res.summary.pePercentile) ? Number(res.summary.pePercentile) : Number(res.summary.pePctl)) || 0,
           p50: Number(res.summary.p50)||0,
@@ -11352,6 +11337,7 @@ $("#statMean .v").textContent = fmtMoneyFull(state.lastSummary.mean);
 
         const tdAt = document.createElement("td");
         tdAt.textContent = String(r.ranAt || "—");
+        tdAt.title = r.runId || "";
         tr.appendChild(tdAt);
 
         const tdLay = document.createElement("td");
@@ -12637,7 +12623,7 @@ function renderResultsTables(summary, fy){
       const q = (String($("#wbsFilter")?.value || "").trim()).toLowerCase();
       const showUnassigned = !!$("#wbsShowUnassigned")?.checked;
       const useTemplate = !!$("#wbsUseTemplate")?.checked;
-      const activeTpl = getWbsTemplate(state?.wbsTemplateId);
+      const activeTpl = getWbsTemplate((lastResultsFull?.meta || state.lastMeta)?.inputs?.wbsTemplateId || "");
 
 
       // Build match set (and include ancestors)
@@ -13782,7 +13768,7 @@ try{ renderConvergenceAdvisor(res.conv, res.meta ? res.meta.iterations : null); 
       state.lastDrivers = res.drivers;
       state.lastRankDrivers = res.rankDrivers;
       state.lastRankMeta = res.rankMeta;
-      state.lastWbs = (res.wbs ? { model: res.wbs.model, stats: res.wbs.stats, approx: res.wbs.approx } : null);
+      state.lastWbs = res.wbs || null;
       state.lastWbsByFy = (res.wbs && res.wbs.byFy) ? res.wbs.byFy : null;
       saveState();
     }
@@ -13810,22 +13796,33 @@ try{ renderConvergenceAdvisor(res.conv, res.meta ? res.meta.iterations : null); 
           rankDrivers: state.lastRankDrivers || null,
           rankMeta: state.lastRankMeta || null,
           wbs: state.lastWbs || null,
-          meta: state.lastMeta || {
-            ranAt: nowStamp(),
-            ms: 0,
-            iterations: state.settings.iterations,
-            sampling: state.settings.sampling,
-            corrMode: state.settings.corrMode || "GLOBAL",
-            rho: Number(state.settings.rho)||0,
-            rhoA: Number(state.settings.rhoA)||0,
-            rhoB: Number(state.settings.rhoB)||0,
-            rhoC: Number(state.settings.rhoC)||0,
-            corrRationale: String(state.settings.corrRationale||""),
-            layers: normalizeLayers(state.settings.layers)
-          }
+          meta: state.lastMeta || {}
         };
       }
       return null;
+    }
+
+    function runProvenanceRows(meta = {}){
+      const fields = [
+        ["RunID", meta.runId], ["ModelFingerprint", meta.modelFingerprint],
+        ["EngineVersion", meta.engineVersion], ["MethodVersion", meta.methodVersion],
+        ["ModelSchema", meta.modelSchema], ["Units", meta.units],
+        ["Seed", meta.seed], ["Iterations", meta.iterations], ["Sampling", meta.sampling],
+        ["BaseYearFY", meta.baseYearFY], ["OutputBasis", meta.outputBasis],
+        ["CorrelationMode", meta.corrMode], ["GlobalRho", meta.rho],
+        ["RhoA", meta.rhoA], ["RhoB", meta.rhoB], ["RhoC", meta.rhoC],
+        ["CorrRationale", meta.corrRationale], ["Layers", meta.layers && JSON.stringify(meta.layers)],
+        ["WBSTemplate", meta.inputs?.wbsTemplateId], ["RanAt", meta.ranAt],
+        ["InputSnapshot", meta.inputs ? "Captured at run start" : "Unavailable for this historical run"]
+      ];
+      return fields.map(([name, value])=>[name, csvSafe(value ?? "")].join(","));
+    }
+
+    function downloadRunSection(rows, section){
+      const meta = state.lastMeta || {};
+      const id = meta.runId || "historical";
+      rows.push("", "RunProvenance", ...runProvenanceRows(meta));
+      downloadTextFile(rows.join("\n"), `Cost_Analysis_Simulation_Engine_${section}_${id}.csv`);
     }
 
     function exportSummaryCSVSection(){
@@ -13840,13 +13837,11 @@ try{ renderConvergenceAdvisor(res.conv, res.meta ? res.meta.iterations : null); 
       out.push(["P90", s.p90].join(","));
       if(isFiniteNumber(s.pe)) out.push(["PointEstimate", s.pe].join(","));
       if(isFiniteNumber(s.pePctl)) out.push(["PointEstimatePercentile", s.pePctl].join(","));
-      const _crs = String(state.settings.corrRationale||"").trim();
-      if(_crs) out.push(["CorrRationale", csvSafe(_crs)].join(","));
       if(isFiniteNumber(s.min)) out.push(["Min", s.min].join(","));
       if(isFiniteNumber(s.max)) out.push(["Max", s.max].join(","));
       if(isFiniteNumber(s.stdev)) out.push(["StdDev", s.stdev].join(","));
       if(isFiniteNumber(s.stdev) && isFiniteNumber(s.mean) && s.mean>0) out.push(["CV", (s.stdev/s.mean)].join(","));
-      downloadTextFile(out.join("\n"), `Cost_Analysis_Simulation_Engine_Summary_${new Date().toISOString().slice(0,10)}.csv`);
+      downloadRunSection(out, "Summary");
       setStatus("good","Downloaded.","Summary CSV saved.");
     }
 
@@ -13858,7 +13853,7 @@ try{ renderConvergenceAdvisor(res.conv, res.meta ? res.meta.iterations : null); 
       for(let i=0;i<fy.keys.length;i++){
         out.push([fy.keys[i], fy.mean[i], fy.p80[i]].join(","));
       }
-      downloadTextFile(out.join("\n"), `Cost_Analysis_Simulation_Engine_FY_${new Date().toISOString().slice(0,10)}.csv`);
+      downloadRunSection(out, "FY");
       setStatus("good","Downloaded.","FY profile CSV saved.");
     }
 
@@ -14131,7 +14126,7 @@ try{ renderConvergenceAdvisor(res.conv, res.meta ? res.meta.iterations : null); 
         const share = totalMean>0 ? (r.mean/totalMean) : 0;
         out.push([csvSafe(r.name), csvSafe(r.wbs||""), r.mean, r.p50, r.p80, r.p90, r.stdev, share].join(","));
       }
-      downloadTextFile(out.join("\n"), `Cost_Analysis_Simulation_Engine_PerLine_${new Date().toISOString().slice(0,10)}.csv`);
+      downloadRunSection(out, "PerLine");
       setStatus("good","Downloaded.","Per-line results CSV saved.");
     }
 
@@ -14153,7 +14148,7 @@ try{ renderConvergenceAdvisor(res.conv, res.meta ? res.meta.iterations : null); 
         const sd = (k==="TOTAL") ? s.stdev : st.stdev;
         out.push([csvSafe(wbsLabel(k)), mean, p50, p80, p90, sd, model.nodes[i].nLines||0].join(","));
       }
-      downloadTextFile(out.join("\n"), `Cost_Analysis_Simulation_Engine_WBS_${new Date().toISOString().slice(0,10)}.csv`);
+      downloadRunSection(out, "WBS");
       setStatus("good","Downloaded.","WBS roll-up CSV saved.");
     }
 
@@ -14231,7 +14226,7 @@ try{ renderConvergenceAdvisor(res.conv, res.meta ? res.meta.iterations : null); 
       };
       walk(rootIdx);
 
-      downloadTextFile(out.join("\n"), `Cost_Analysis_Simulation_Engine_WBS_by_FY_${new Date().toISOString().slice(0,10)}.csv`);
+      downloadRunSection(out, "WBS_by_FY");
       setStatus("good","Downloaded.","WBS by FY CSV saved.");
     }
 
@@ -14250,16 +14245,9 @@ function exportCSV(){
       out.push(["P50", res.summary.p50].join(","));
       out.push(["P80", res.summary.p80].join(","));
       out.push(["P90", res.summary.p90].join(","));
-      out.push(["Iterations", res.meta.iterations].join(","));
-      out.push(["Sampling", res.meta.sampling].join(","));
-      out.push(["BaseYearFY", res.meta.baseYearFY ?? ""].join(","));
-      out.push(["OutputBasis", res.meta.outputBasis ?? ""].join(","));
-      out.push(["CorrelationMode", res.meta.corrMode||"GLOBAL"].join(","));
-      out.push(["GlobalRho", res.meta.rho].join(","));
-      out.push(["RhoA", res.meta.rhoA||0].join(","));
-      out.push(["RhoB", res.meta.rhoB||0].join(","));
-      out.push(["RhoC", res.meta.rhoC||0].join(","));
-      out.push(["RanAt", `"${res.meta.ranAt}"`].join(","));
+      if(Number.isFinite(res.summary.pe)) out.push(["PointEstimate", res.summary.pe].join(","));
+      if(Number.isFinite(res.summary.pePctl)) out.push(["PointEstimatePercentile", res.summary.pePctl].join(","));
+      out.push(...runProvenanceRows(res.meta));
       out.push("");
 
       out.push(["FiscalYear","Mean","P80"].join(","));
@@ -14268,32 +14256,33 @@ function exportCSV(){
       }
       out.push("");
 
-      out.push(["InputsSnapshot"].join(","));
-
-      // Variables snapshot
-      out.push("");
-      out.push("Variables");
-      out.push(["VarName","Type","Unit","Basis","ByFY","Value","Dist","LowPct","HighPct","Notes"].join(","));
-      for(const v of (state.vars||[])){
-        const val = (typeof v.value==="number" || typeof v.value==="string") ? v.value : JSON.stringify(v.value||"");
-        out.push([csvSafe(v.name), csvSafe(v.type||"SCALAR"), csvSafe(v.unit||""), csvSafe(v.basis||""), csvSafe(v.byFY??""), csvSafe(val), csvSafe(v.dist||"DET"), v.lowPct??"", v.highPct??"", csvSafe(v.notes||"")].join(","));
-      }
-
-      // Inflation index tables
-      out.push("");
-      out.push("InflationIndices");
-      out.push(["APPN","Label","FiscalYear","IndexLevel"].join(","));
-      const itab = state.inflationTables || {};
-      for(const appn of Object.keys(itab).sort()){
-        const t = itab[appn]||{};
-        const label = String(t.label||appnCommonLabel(appn)).trim();
-        const lv = t.levels || {};
-        const keys = Object.keys(lv).filter(k=>/^FY\d{4}$/.test(k)).sort((a,b)=>Number(a.slice(2))-Number(b.slice(2)));
-        for(const fy of keys){
-          out.push([csvSafe(appn), csvSafe(label), fy, lv[fy]].join(","));
+      const inputs = res.meta.inputs;
+      if(inputs){
+        out.push("InputsSnapshot", "", "Variables");
+        out.push("VarName,Type,Unit,Basis,ByFY,Value,Dist,LowPct,HighPct,Notes,VariableID");
+        for(const v of inputs.vars){
+          const value = v.type === "FY_SERIES" ? "" : v.value;
+          out.push([v.name, v.type, v.unit, v.basis, v.byFY, value, v.dist, v.lowPct, v.highPct, v.notes, v.id].map(csvSafe).join(","));
+        }
+        out.push("", "FYSeriesValues", "VarName,FiscalYear,Value");
+        for(const v of inputs.vars.filter(v=>v.type === "FY_SERIES")){
+          for(const fy of Object.keys(v.series || {}).sort()){
+            out.push([v.name, fy, v.series[fy]].map(csvSafe).join(","));
+          }
+        }
+        out.push("", "InflationIndices", "APPN,Label,FiscalYear,IndexLevel");
+        for(const [appn, table] of Object.entries(inputs.inflationTables)){
+          for(const fy of Object.keys(table.levels || {}).sort()){
+            out.push([appn, table.label || appnCommonLabel(appn), fy, table.levels[fy]].map(csvSafe).join(","));
+          }
+        }
+        // Preserve optional formula, phasing and provenance fields exactly as run.
+        out.push("", "LineInputs", "LineName,WBS,APPN,BaseMode,BaseCost,BaseExpr,Dist,LowPct,HighPct,Start,End,Phasing,RampPct,Skew,CorrGroup,LineID,InflationRule,InputJSON");
+        for(const ln of inputs.lines){
+          out.push([ln.name, ln.wbs, ln.appn, ln.baseMode, ln.baseCost, ln.baseExpr, ln.dist, ln.lowPct, ln.highPct,
+            ln.start, ln.end, ln.phase, ln.rampPct, ln.skew, ln.corrGroup, ln.id, ln.inflRule, JSON.stringify(ln)].map(csvSafe).join(","));
         }
       }
-
       // WBS roll-up
       if(res.wbs && res.wbs.model && res.wbs.stats){
         out.push("");
@@ -14345,38 +14334,20 @@ function exportCSV(){
       }
 
       }
-out.push(["LineName","WBS","APPN","BaseMode","BaseCost","BaseExpr","Dist","LowPct","HighPct","Start","End","Phasing","RampPct","Skew","CorrGroup"].join(","));
-      for(const ln of state.lines){
-        out.push([
-          csvSafe(ln.name), csvSafe(ln.wbs||""), csvSafe(String(ln.appn||"3400")), csvSafe(ln.baseMode||"NUMBER"), ln.baseCost, csvSafe(ln.baseExpr||""), ln.dist, ln.lowPct, ln.highPct,
-          ln.start, ln.end, ln.phase, ln.rampPct, ln.skew, (ln.corrGroup||"")
-        ].join(","));
-      }
-
       // Per-line results (from last run)
       if(res.lines && Array.isArray(res.lines) && res.lines.length){
         out.push("");
         out.push(["PerLineResults"].join(","));
-        out.push(["LineName","Mean","P50","P80","P90","StdDev","ShareMean"].join(","));
+        out.push(["LineName","Mean","P50","P80","P90","StdDev","ShareMean","LineID"].join(","));
         const totalMean = res.summary.mean || 0;
         for(const r of res.lines){
           const share = totalMean>0 ? (r.mean/totalMean) : 0;
-          out.push([csvSafe(r.name), r.mean, r.p50, r.p80, r.p90, r.stdev, share].join(","));
+          out.push([csvSafe(r.name), r.mean, r.p50, r.p80, r.p90, r.stdev, share, csvSafe(r.id)].join(","));
         }
       }
 
-      const blob = new Blob([out.join("\n")], {type:"text/csv;charset=utf-8"});
-
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = `Cost_Estimate_Results_${new Date().toISOString().slice(0,10)}.csv`;
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      URL.revokeObjectURL(url);
-
-      setStatus("good", "Exported.", "Downloaded a CSV (summary + FY profile + inputs + per-line).");
+      downloadTextFile(out.join("\n"), `Cost_Estimate_Results_${res.meta.runId || "historical"}.csv`);
+      setStatus("good", "Exported.", res.meta.inputs ? "Downloaded the displayed run and its original inputs." : "Downloaded the historical summary. Its input snapshot is unavailable.");
     }
     function csvSafe(s){
       const str = String(s ?? "");
@@ -16081,17 +16052,19 @@ try{
       setStatus("warn", "Running…", "Simulating cost + schedule phasing…");
       const t0 = performance.now();
       try{
-        const res = simulate(state, state.settings.layers);
+        const inputs = freezeRunInputs(snapshotEditableFromState(state));
+        const runId = newId();
+        const res = simulate(inputs, inputs.settings.layers);
 
         // Convergence reference: always compare to a 10k-iteration baseline.
         // If the user ran fewer than 10k iterations (for speed), compute a 10k benchmark run for the convergence chart only.
-        const _userN = Number(state.settings.iterations)||0;
+        const _userN = Number(inputs.settings.iterations)||0;
         if(_userN > 0 && _userN < 10000){
           try{
-            const stBench = cloneStateForSim(state);
+            const stBench = cloneStateForSim(inputs);
             stBench.settings = stBench.settings || {};
             stBench.settings.iterations = 10000;
-            const bench = simulate(stBench, state.settings.layers);
+            const bench = simulate(stBench, inputs.settings.layers);
             if(res && res.conv && bench && bench.summary){
               res.conv.bench = {
                 iters: (bench.conv && Array.isArray(bench.conv.iters)) ? bench.conv.iters.slice() : [],
@@ -16100,7 +16073,7 @@ try{
                 baseN: 10000,
                 baseP50: bench.summary.p50,
                 baseP80: bench.summary.p80,
-                sampling: stBench.settings.sampling || state.settings.sampling,
+                sampling: stBench.settings.sampling,
                 note: "Benchmark run to 10k for convergence reference"
               };
               res.conv.currentN = _userN;
@@ -16140,18 +16113,27 @@ try{
         const t1 = performance.now();
 
         res.meta = {
+          runId,
+          inputs,
+          modelFingerprint: modelFingerprint(inputs),
+          engineVersion: DIAG_BUILD,
+          methodVersion: "CASE-MC-5.1",
+          modelSchema: APP_SCHEMA,
+          units: "USD",
+          seed: inputs.settings.seed,
+          corrRationale: String(inputs.settings.corrRationale || ""),
           ranAt: nowStamp(),
           ms: Math.round(t1 - t0),
-          iterations: state.settings.iterations,
-          sampling: state.settings.sampling,
-          layers: normalizeLayers(state.settings.layers),
-          baseYearFY: state.settings.baseYearFY,
-          outputBasis: state.settings.outputBasis,
-          corrMode: (String(state.settings.corrMode||"GLOBAL").toUpperCase()==="GROUPS" ? "GROUPS" : "GLOBAL"),
-          rho: Number(state.settings.rho)||0,
-          rhoA: Number(state.settings.rhoA)||0,
-          rhoB: Number(state.settings.rhoB)||0,
-          rhoC: Number(state.settings.rhoC)||0
+          iterations: inputs.settings.iterations,
+          sampling: inputs.settings.sampling,
+          layers: normalizeLayers(inputs.settings.layers),
+          baseYearFY: inputs.settings.baseYearFY,
+          outputBasis: inputs.settings.outputBasis,
+          corrMode: (String(inputs.settings.corrMode||"GLOBAL").toUpperCase()==="GROUPS" ? "GROUPS" : "GLOBAL"),
+          rho: Number(inputs.settings.rho)||0,
+          rhoA: Number(inputs.settings.rhoA)||0,
+          rhoB: Number(inputs.settings.rhoB)||0,
+          rhoC: Number(inputs.settings.rhoC)||0
         };
 
         applyResults(res);
@@ -21306,7 +21288,8 @@ function initHelpCenter(){
     <li>Reviewer imports the package and runs with the same seed + iterations.</li>
     <li>Discuss: PE%, P50/P80/P90, budget probability, top drivers, FY profile.</li>
   </ol>
-  <div class="helpCallout warn"><b>Tip:</b> If you change assumptions, export a new package so reviewers don’t see stale results.</div>
+  <p>Each completed run records its model, seed, method and run ID. If you edit the model, the outputs show “Edited since run.” Choose <b>Export prior run</b> to report those results with the inputs that produced them, or choose <b>Run</b> to calculate a new estimate.</p>
+  <p>Reopening CASE restores the last run in summary-only mode, including the point estimate and WBS fiscal-year means. Re-run to regenerate trial-level charts and budget probabilities. Historical runs created before input snapshots have summary data only.</p>
 </details>
 
 </section>
