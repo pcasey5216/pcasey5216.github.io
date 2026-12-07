@@ -2747,7 +2747,7 @@ body.layout-stack.layout-swap #cardInputs{ order: 2; }
                     <div class="menuPanel" role="menu" aria-label="Download CSV menu">
                       <button class="menuItem" id="btnDlSummary" role="menuitem">Summary CSV</button>
                       <button class="menuItem" id="btnDlFY" role="menuitem">FY profile CSV</button>
-                      <button class="menuItem" id="btnDlLines" role="menuitem">Cost lines CSV</button>
+                      <button class="menuItem" id="btnDlLines" role="menuitem">Editable cost lines CSV</button>
                       <button class="menuItem" id="btnDlLineResults" role="menuitem">Per-line results CSV</button>
                       <button class="menuItem" id="btnDlWbs" role="menuitem">WBS roll-up CSV</button>
                       <button class="menuItem" id="btnDlWbsFy" role="menuitem">WBS by FY CSV</button>
@@ -5567,24 +5567,51 @@ if(typeof s.layers.costUnc === "undefined") s.layers.costUnc = true;
     const PACK_SCHEMA_VERSION = "1.1";
     const SCENARIO_PKG_SCHEMA_VERSION = 1;
 
-    function csvSplitLine(line){
-      // Simple CSV splitter supporting quoted fields with commas and double-quotes.
-      const out = [];
-      let cur = "", inQ = false;
-      for(let i=0;i<line.length;i++){
-        const ch = line[i];
-        if(ch === '"'){
-          if(inQ && line[i+1] === '"'){ cur += '"'; i++; }
-          else inQ = !inQ;
-        }else if(ch === ',' && !inQ){
-          out.push(cur);
-          cur = "";
-        }else{
-          cur += ch;
-        }
+    function readCsvRecords(text){
+      const input = String(text ?? "").replace(/^\uFEFF/, "");
+      if(input.length > 20 * 1024 * 1024) throw new Error("CSV exceeds the 20 MiB import limit.");
+      const records = [];
+      let fields = [], value = "", quoted = false, closed = false;
+      let physicalLine = 1, startLine = 1;
+      function invalid(message){
+        throw new Error("CSV row starting on line " + startLine + ", field " + (fields.length + 1) + ": " + message);
       }
-      out.push(cur);
-      return out.map(s=>s.trim());
+      function finishRecord(){
+        if(fields.length || value.trim() || closed) records.push({line:startLine, fields:[...fields,value]});
+        if(records.length > 10001) throw new Error("CSV exceeds 10,000 data rows.");
+        fields = [];
+        value = "";
+        closed = false;
+      }
+      for(let i=0; i<input.length; i++){
+        const ch = input[i];
+        if(ch === "\r" || ch === "\n"){
+          const eol = ch === "\r" && input[i+1] === "\n" ? "\r\n" : ch;
+          i += eol.length - 1;
+          if(quoted) value += eol;
+          else finishRecord();
+          physicalLine++;
+          if(!quoted) startLine = physicalLine;
+        }else if(quoted){
+          if(ch !== '"') value += ch;
+          else if(input[i+1] === '"'){ value += '"'; i++; }
+          else { quoted = false; closed = true; }
+        }else if(ch === ","){
+          fields.push(value);
+          if(fields.length >= 256) invalid("more than 256 columns.");
+          value = "";
+          closed = false;
+        }else if(closed){
+          if(ch !== " " && ch !== "\t") invalid("unexpected character after closing quote.");
+        }else if(ch === '"'){
+          if(value.trim()) invalid("unexpected quote in unquoted field.");
+          value = "";
+          quoted = true;
+        }else value += ch;
+      }
+      if(quoted) invalid("missing closing quote.");
+      finishRecord();
+      return records;
     }
 
     function parseMoney(x){
@@ -5696,7 +5723,7 @@ if(typeof s.layers.costUnc === "undefined") s.layers.costUnc = true;
 
       (lines||[]).forEach((ln, i)=>{
         const row = Number(ln?._row || ln?.__row || (i+2));
-        const name = String(ln?.name ?? ln?.LineName ?? ln?.linename ?? ln?.Name ?? "").trim() || `Line ${i+1}`;
+        const name = String(ln?.name ?? ln?.LineName ?? ln?.linename ?? ln?.Name ?? "") || `Line ${i+1}`;
         const wbs = String(ln?.wbs ?? ln?.WBS ?? ln?.wbsCode ?? "").trim();
 
         // Stable id if provided
@@ -6151,7 +6178,10 @@ if(typeof s.layers.costUnc === "undefined") s.layers.costUnc = true;
         meta.postImportCount = lines.length;
         meta.postSkipCount = Math.max(0, rc - lines.length);
       }catch{}
-      importPending = { kind:"CSV", lines, settings:null, wbsTemplateId:"", errors: errs, rawMeta: meta };
+      if(lines.length !== linesRaw.length){
+        errs.push({level:"bad",msg:"One or more cost lines are invalid. Correct the listed rows and import again."});
+      }
+      importPending = { kind:"CSV", lines, errors: errs, rawMeta: meta };
     }
 
     function showImportPreview(){
@@ -6159,7 +6189,7 @@ if(typeof s.layers.costUnc === "undefined") s.layers.costUnc = true;
       // Default import mode based on type
       const mode = (importPending.kind === "Scenario Package" || importPending.kind === "Scenario (legacy)" || importPending.kind === "Payload") ? "REPLACE" : "APPEND";
       $("#importMode").value = mode;
-      $("#importModalSubtitle").textContent = importPending.kind === "CSV" ? "Import lines from CSV." : "Import a scenario package / pack / payload.";
+      $("#importModalSubtitle").textContent = importPending.kind === "CSV" ? "Line CSV transfers cost lines only. Use a complete scenario package to transfer settings, variables, and inflation tables." : "Import a scenario package / pack / payload.";
       setImportErrors(importPending.errors || []);
       renderImportPreview();
       renderImportSummary();
@@ -14078,9 +14108,6 @@ try{ renderConvergenceAdvisor(res.conv, res.meta ? res.meta.iterations : null); 
     function getToolVersion(){
       return (document.title.match(/\(v([^)]+)\)/)?.[1] || DIAG_BUILD || "unknown");
     }
-    function safeJsonParse(s){
-      try{ return JSON.parse(String(s||"")); }catch{ return null; }
-    }
     function jsonForCsv(obj){
       try{
         if(obj == null) return "";
@@ -14149,24 +14176,33 @@ try{ renderConvergenceAdvisor(res.conv, res.meta ? res.meta.iterations : null); 
       const meta = { rowCount:0, importedCount:0, skippedCount:0, schemaVersion:null, toolVersion:null, exportTimestamp:null, unknownCols:[] };
       const linesRaw = [];
 
-      const allLines = String(csvText||"").split(/\r?\n/).filter(x=>x.trim().length>0);
-      if(allLines.length < 2){
+      let records;
+      try{ records = readCsvRecords(csvText); }
+      catch(e){
+        errs.push({level:"bad",msg:e.message});
+        return {linesRaw, errors:errs, meta};
+      }
+      if(records.length < 2){
         errs.push({level:"bad", msg:"CSV appears empty (need header + at least one row)."});
         return { linesRaw, errors: errs, meta };
       }
 
-      const headerRaw = csvSplitLine(allLines[0]);
+      const headerRaw = records[0].fields;
       const header = headerRaw.map(normKey);
-      const idx = {};
-      header.forEach((h,i)=>{ if(h) idx[h]=i; });
+      const idx = Object.create(null);
+      header.forEach((h,i)=>{
+        if(!h || Object.hasOwn(idx,h)) errs.push({level:"bad",msg:"CSV header field " + (i+1) + " is empty or duplicated."});
+        idx[h]=i;
+      });
+      for(const row of records.slice(1)){
+        if(row.fields.length !== header.length){
+          errs.push({level:"bad",msg:"CSV row on line " + row.line + " has " + row.fields.length + " fields. Expected " + header.length + "."});
+        }
+      }
+      if(errs.length) return {linesRaw, errors:errs, meta};
 
-      meta.rowCount = Math.max(0, allLines.length-1);
-
-      // detect schema v1
-      const hasSchemaV = idx["schemaversion"] !== undefined;
-      const schemaV = hasSchemaV ? Number(headerRaw[idx["schemaversion"]]) : null;
-      // (schema is per-row, but detect presence here)
-      const isV1 = hasSchemaV || header.includes("lineid") || header.includes("basemode");
+      meta.rowCount = records.length-1;
+      const isV1 = header.includes("schemaversion") || ["lineid","name","disttype","basecost"].every(k=>Object.hasOwn(idx,k));
 
       // Unknown columns warning (schema v1 only; legacy uses aliases)
       if(isV1){
@@ -14193,31 +14229,40 @@ try{ renderConvergenceAdvisor(res.conv, res.meta ? res.meta.iterations : null); 
           return { linesRaw, errors: errs, meta };
         }
 
-        for(let r=1;r<allLines.length;r++){
-          const rowNum = r+1;
-          const parts = csvSplitLine(allLines[r]);
+        for(const {line:rowNum,fields:parts} of records.slice(1)){
           const get = (k)=> (idx[k]===undefined ? "" : (parts[idx[k]] ?? ""));
           const lineId = String(get("lineid")).trim();
-          const name = String(get("name")).trim();
+          const name = String(get("name"));
           const dist = String(get("disttype")).trim();
           const baseCost = get("basecost");
 
-          if(!lineId || !name){
+          if(!lineId || !name.trim()){
             meta.skippedCount++;
-            errs.push({level:"warn", msg:`Row ${rowNum}: missing lineId or name; row skipped.`});
+            errs.push({level:"bad", msg:`Row ${rowNum}: missing lineId or name.`});
             continue;
           }
 
           // fx_json can override base_mode/base_expr
-          const fxJ = safeJsonParse(get("fxjson"));
+          function objectField(key,label){
+            const value = get(key).trim();
+            if(!value) return null;
+            try{
+              const obj = JSON.parse(value);
+              if(obj && typeof obj === "object" && !Array.isArray(obj)) return obj;
+            }catch{}
+            errs.push({level:"bad",msg:"Row " + rowNum + ": " + label + " must contain a JSON object."});
+            return null;
+          }
+          const fxJ = objectField("fxjson","fx_json");
           const baseMode = String(fxJ?.baseMode || get("basemode") || "NUMBER").trim();
           const baseExpr = String(fxJ?.baseExpr || get("baseexpr") || "");
 
-          const phJ = safeJsonParse(get("phasingjson"));
-          const corrJ = safeJsonParse(get("corrjson"));
+          const phJ = objectField("phasingjson","phasing_json");
+          const corrJ = objectField("corrjson","corr_json");
           const corrGroup = String(corrJ?.corrGroup || get("corrgroup") || "").trim();
 
           const ln = {
+            _row: rowNum,
             id: lineId,
             name,
             wbs: get("wbs"),
@@ -14239,9 +14284,10 @@ try{ renderConvergenceAdvisor(res.conv, res.meta ? res.meta.iterations : null); 
           };
 
           // Schema/meta columns (first non-empty seen)
-          if(meta.schemaVersion == null){
-            const sv = Number(get("schemaversion"));
-            if(Number.isFinite(sv)) meta.schemaVersion = sv;
+          if(idx.schemaversion !== undefined){
+            if(Number(get("schemaversion")) !== LINES_CSV_SCHEMA_VERSION){
+              errs.push({level:"bad",msg:"Row " + rowNum + ": unsupported schema_version " + get("schemaversion") + "."});
+            }else meta.schemaVersion = LINES_CSV_SCHEMA_VERSION;
           }
           if(!meta.toolVersion){
             const tv = String(get("toolversion")||"").trim();
@@ -14261,13 +14307,14 @@ try{ renderConvergenceAdvisor(res.conv, res.meta ? res.meta.iterations : null); 
 
       // ---- Legacy CSV mapping (compat) ----
       const col = (aliases)=> aliases.map(normKey).find(a=> idx[a]!==undefined);
+      const cId = col(["lineid","id"]);
       const cName = col(["linename","name","line"]);
       const cWbs = col(["wbs","wbscode"]);
       const cAppn = col(["appn","appropriation","appropriationcode","colorofmoney","funding"]);
       const cBase = col(["basecost","base","cost"]);
       const cMode = col(["basemode","basismode"]);
       const cExpr = col(["baseexpr","expr","formula"]);
-      const cDist = col(["dist","distribution"]);
+      const cDist = col(["dist","distribution","disttype"]);
       const cLow = col(["lowpct","low"]);
       const cHigh = col(["highpct","high"]);
       const cStart = col(["start","startdate"]);
@@ -14281,13 +14328,11 @@ try{ renderConvergenceAdvisor(res.conv, res.meta ? res.meta.iterations : null); 
       if(cName===undefined){ errs.push({level:"bad", msg:"CSV header missing LineName/Name column."}); }
       if(cBase===undefined){ errs.push({level:"bad", msg:"CSV header missing BaseCost/Cost column."}); }
 
-      for(let r=1;r<allLines.length;r++){
-        const rowNum = r+1;
-        const parts = csvSplitLine(allLines[r]);
+      for(const {line:rowNum,fields:parts} of records.slice(1)){
         const get = (c)=> (c===undefined ? "" : (parts[idx[c]] ?? ""));
         linesRaw.push({
-          // legacy has no stable id; generate deterministically by row
-          id: `imp_${rowNum}_${newId()}`,
+          _row: rowNum,
+          id: get(cId).trim() || newId(),
           name: get(cName),
           wbs: get(cWbs),
           appn: get(cAppn),
@@ -14315,7 +14360,7 @@ try{ renderConvergenceAdvisor(res.conv, res.meta ? res.meta.iterations : null); 
     function exportLinesCSVSection(){
       const csv = buildLinesCSVString(state.lines||[]);
       downloadTextFile(csv, `Cost_Analysis_Simulation_Engine_Lines_${new Date().toISOString().slice(0,10)}.csv`);
-      setStatus("good","Downloaded.","Cost lines CSV saved (schema v1).");
+      setStatus("good","Downloaded.","Saved cost lines. A complete scenario package also includes variables, settings, and inflation tables.");
     }
 
     function exportPerLineCSVSection(){
@@ -14557,7 +14602,7 @@ function exportCSV(){
     }
     function csvSafe(s){
       const str = String(s ?? "");
-      if(/[,"\n]/.test(str)) return `"${str.replace(/"/g,'""')}"`;
+      if(/[,"\r\n]/.test(str)) return `"${str.replace(/"/g,'""')}"`;
       return str;
     }
 
