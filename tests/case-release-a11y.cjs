@@ -3,17 +3,19 @@ const assert = require("node:assert/strict");
 const {readFile} = require("node:fs/promises");
 const {resolve} = require("node:path");
 const {pathToFileURL} = require("node:url");
-const {chromium} = require("playwright");
+const {chromium, firefox} = require("playwright");
 const entry = process.env.CASE_URL || pathToFileURL(resolve(__dirname,"../Cost_Analysis_Simulation_Engine.html")).href;
 const axePath = process.env.CASE_AXE_PATH || require.resolve("axe-core/axe.min.js");
 const selected = (process.env.CASE_SURFACES || "inspector,risk,schedule,comparison,funding").split(",");
 
 (async()=>{
-  const browser = await chromium.launch({executablePath:process.env.CASE_BROWSER || undefined});
+  const launcher = process.env.CASE_ENGINE === "firefox" ? firefox : chromium;
+  const browser = await launcher.launch({executablePath:process.env.CASE_BROWSER || undefined});
   const issues = [];
   try{
     for(const surface of selected){
       const page = await browser.newPage({viewport:{width:1280,height:900}});
+      if(entry.startsWith("file:")) await page.context().setOffline(true);
       page.setDefaultTimeout(20000);
       page.on("pageerror", e=>issues.push([surface,e.message]));
       await page.goto(entry);
