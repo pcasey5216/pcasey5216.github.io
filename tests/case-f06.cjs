@@ -7,6 +7,7 @@ async function main(){
   try{
     const p=await b.newPage();
     await p.goto(process.env.CASE_TEST_URL || pathToFileURL(path.resolve(__dirname,'../Cost_Analysis_Simulation_Engine.html')).href);
+    if(await p.locator('#btnWelcomeClose').isVisible()) await p.locator('#btnWelcomeClose').click();
     await p.evaluate(()=>{
       state.lines=[{...newLine(),name:'Assembly',dist:'DET'},{...newLine(),name:'Testing',dist:'DET'}];
       state.vars=[]; render();

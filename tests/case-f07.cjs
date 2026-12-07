@@ -53,6 +53,16 @@ async function main(){
     const quarter=await run(p);
     assert.deepEqual(quarter.amounts,[0,400]);
     assert.equal(quarter.money.pe,100);
+    const comparison=await p.evaluate(()=>{
+      const d=deterministicComparison(state);
+      return {total:d.total,fy:[...d.fy.values()]};
+    });
+    assert.deepEqual(comparison,{total:100,fy:[60,40]});
+    await p.locator('[data-result-trace]').filter({hasText:'Parts rework'}).first().evaluate(el=>el.click());
+    assert.match(await p.locator('#traceContext').textContent(),/Captured event allocation/);
+    assert.match(await p.locator('#traceValue').textContent(),/Expected allocation \$60 BY/);
+    assert.match(await p.locator('#traceFields').textContent(),/Inspect first article/);
+    await p.locator('#traceClose').evaluate(el=>el.click());
     const realized=quarter.events[0].occurrences;
     assert.ok(Math.abs(realized-2500)<4*Math.sqrt(10000*0.25*0.75));
     assert.ok(Math.abs(quarter.money.mean-realized*400/10000)<1e-8);

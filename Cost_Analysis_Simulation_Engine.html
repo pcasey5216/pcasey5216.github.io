@@ -7213,15 +7213,26 @@ function safeParseJSON(raw){
     }
 
     function deterministicComparison(model){
-      const layers = {costUnc:false, varUnc:false, corr:false, scheduleUnc:false, riskReg:false};
+      const layers = {costUnc:false, varUnc:false, corr:false, scheduleUnc:false, riskReg:!!model.settings.layers?.riskReg};
       const inputs = {...model, settings:{...model.settings, iterations:1, sampling:"MC", layers}};
+      if(layers.riskReg){
+        const error=riskInputError(model.settings.riskEvents);
+        if(error) throw new Error(error);
+        // PE includes event EV at its stored fiscal allocations. A one-trial
+        // deterministic comparison must not sample a single Bernoulli outcome.
+        inputs.settings.riskEvents=(model.settings.riskEvents || []).map(event=>{
+          const c=event[event.activeCase], expected=c.probability*(0.5*c.low+0.5*c.high);
+          return {...event,[event.activeCase]:{...c,probability:1,low:expected,high:expected}};
+        });
+      }
       if(!model.lines.length) return {total:0, fy:new Map(), wbs:new Map(), lines:new Map()};
       const result = simulate(inputs,layers);
       return {
         total:result.summary.mean,
         fy:new Map(result.fy.keys.map((fy,i)=>[fy,result.fy.mean[i]])),
         wbs:new Map(result.wbs.model.nodes.flatMap((node,i)=>node.nLines && node.key !== "TOTAL" ? [[node.key,result.wbs.stats[i].mean]] : [])),
-        lines:new Map(result.lines.map(line=>[line.id,line.mean]))
+        lines:new Map(result.lines.map(line=>[line.id,line.mean])),
+        names:new Map(result.lines.map(line=>[line.id,line.name]))
       };
     }
 
@@ -7335,7 +7346,7 @@ function safeParseJSON(raw){
           residual.textContent = (unresolved ? "Unattributed change, including inputs that require a joint change, is " : "Interaction between changed inputs accounts for ") + money(delta-separate) + ". Each isolated effect changes one input while holding the others at baseline.";
           output.append(residual);
         }
-        const lineNames = new Map([...base.lines,...candidate.lines].map(l=>[l.id,l.name || l.id]));
+        const lineNames = new Map([...(original.names||[]),...(current.names||[])]);
         for(const [scope,title] of [["wbs","WBS roll-up"],["fy","Fiscal year"],["lines","Cost line"]]){
           const before = original[scope], after = current[scope];
           const rows = Array.from(new Set([...before.keys(),...after.keys()]),key=>{
@@ -13177,8 +13188,9 @@ function renderResultsTables(summary, fy){
       if(!model?.lines?.length){ setStatus("warn","No model available to trace.","Run the estimate to capture its inputs."); return; }
       traceRunMode = forRun;
       const select = $("#traceLine");
-      select.replaceChildren(...model.lines.map(line=>new Option((line.wbs || "Unassigned") + " · " + line.name,line.id)));
-      if(model.lines.some(line=>line.id===id)) select.value = id;
+      const rows=forRun && state.lastLines?.length ? state.lastLines : model.lines;
+      select.replaceChildren(...rows.map(line=>new Option((line.wbs || "Unassigned") + " · " + line.name,line.id)));
+      if(rows.some(line=>line.id===id)) select.value = id;
       renderEstimateInspector();
       const dialog = $("#estimateInspector");
       if(!dialog.open) dialog.showModal();
@@ -13189,7 +13201,26 @@ function renderResultsTables(summary, fy){
       const lines = model.lines;
       const index = lines.findIndex(line=>line.id===$("#traceLine").value);
       const line = lines[index];
-      if(!line) return;
+      if(!line){
+        const plan=buildRiskPlan(model,normalizeLayers(model.settings.layers));
+        const rowIndex=plan.rows.findIndex(r=>r.id===$("#traceLine").value);
+        const row=plan.rows[rowIndex];
+        if(!row) return;
+        const event=plan.events.find(e=>e.allocs.some(a=>a.lineIndex===lines.length+rowIndex));
+        const allocation=event.allocs.find(a=>a.lineIndex===lines.length+rowIndex);
+        const input=model.settings.riskEvents.find(e=>e.id===event.id);
+        const expected=event.probability*(event.low/2+event.high/2)*allocation.fraction;
+        const result=state.lastLines.find(r=>r.id===row.id);
+        $("#traceContext").textContent="Captured event allocation · Run "+state.lastMeta.runId;
+        $("#traceEquation").textContent="Occurrence probability × mean conditional impact × allocation share";
+        $("#traceValue").textContent="Expected allocation "+fmtMoneyFull(expected)+" BY · Run mean "+fmtMoneyFull(result.mean)+" "+model.settings.outputBasis;
+        $("#traceInputs").textContent=input.name+" · "+input.activeCase+" · probability "+event.probability+" · conditional BY impact "+fmtMoneyFull(event.low)+" to "+fmtMoneyFull(event.high);
+        $("#traceVariable").textContent=allocation.fy+" · WBS "+row.wbs+" · "+(100*allocation.fraction)+"%";
+        $("#traceConsumers").textContent="Allocated to this WBS and fiscal year.";
+        $("#traceFields").textContent=[input.mitigation && "Mitigation · "+input.mitigation,input.overlap && "Overlap · "+input.overlap].filter(Boolean).join(" / ") || "No event notes recorded.";
+        $("#buildUpDetails").hidden=true;
+        return;
+      }
       const raw = buildVarValueMap(model);
       const conversion = buildVarConversionFactorMap(model,[...new Set(lines.map(l=>normalizeAppn(l.appn)||"3400"))]);
       const info = computeLineBaseDeterministicAll(lines,raw,conversion);
@@ -13202,6 +13233,9 @@ function renderResultsTables(summary, fy){
       $("#traceValue").textContent = info.status[index].ok
         ? "Deterministic base " + fmtMoneyFull(base) + " · BY FY" + model.settings.baseYearFY + (result ? " · Run mean " + fmtMoneyFull(result.mean) + " " + model.settings.outputBasis : "")
         : info.status[index].msg;
+      if(info.annual?.[index]){
+        $("#traceValue").textContent+=" · "+Object.entries(info.annual[index]).map(([fy,cost])=>fy+" "+fmtMoneyFull(cost)+" BY").join(" / ");
+      }
 
       const inputs = $("#traceInputs"), consumers = $("#traceConsumers"), variable = $("#traceVariable");
       inputs.replaceChildren(); consumers.replaceChildren(); variable.replaceChildren();
@@ -13234,6 +13268,7 @@ function renderResultsTables(summary, fy){
 
       const fields = $("#traceFields"); fields.replaceChildren();
       for(const [key,labelText] of estimateBasisFields){
+        if(traceRunMode && !line.boe?.[key]) continue;
         const label = document.createElement("label");
         label.textContent = labelText;
         const field = document.createElement(["assumptions","reviewNotes"].includes(key)?"textarea":"input");
@@ -13249,6 +13284,7 @@ function renderResultsTables(summary, fy){
         });
         label.appendChild(field); fields.appendChild(label);
       }
+      if(traceRunMode && !fields.childElementCount) fields.textContent="No basis-of-estimate notes recorded for this line.";
       renderBuildUp(line,model);
     }
 
@@ -14919,6 +14955,7 @@ try{ renderConvergenceAdvisor(res.conv, res.meta ? res.meta.iterations : null); 
       state.lastWbs = res.wbs || null;
       state.lastWbsByFy = (res.wbs && res.wbs.byFy) ? res.wbs.byFy : null;
       saveState();
+      renderStepper();
     }
 
         function downloadTextFile(text, filename, mime="text/csv;charset=utf-8"){
