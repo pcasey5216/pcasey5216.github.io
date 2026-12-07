@@ -2646,6 +2646,12 @@ body.layout-stack.layout-swap #cardInputs{ order: 2; }
                     <div class="small muted" id="budgetText">After you run, this computes P(total ≤ budget) and the implied percentile.</div>
                   </div>
                 </div>
+                <div class="row" style="align-items:flex-end;margin-top:12px">
+                  <label>Funding percentile<input id="decisionPercentile" type="number" min="0" max="100" step="1" value="80"></label>
+                  <label>Contingency reference<select id="decisionReference"><option value="pe">Point estimate</option><option value="mean">Expected cost</option></select></label>
+                  <button class="btn" id="decisionDownload" type="button">Download decision report</button>
+                </div>
+                <p id="decisionSummary" class="small" aria-live="polite"></p>
 
                 <div style="height:12px"></div>
 
@@ -5748,6 +5754,7 @@ if(typeof s.layers.costUnc === "undefined") s.layers.costUnc = true;
           ...snapshotEditableFromState(state),
           meta: state.meta || null,
           lastMeta: state.lastMeta || null,
+          reviewDecision: state.reviewDecision || null,
           runHistory: state.runHistory || [],
           lastSummary: state.lastSummary || null,
           lastFy: state.lastFy || null,
@@ -14237,6 +14244,7 @@ function renderResultsTables(summary, fy){
     }
 
 function updateBudgetProbability(){
+      renderDecisionSummary();
       const bEl = $("#inBudget");
       const box = $("#budgetStatus");
       const title = $("#budgetTitle");
@@ -14252,10 +14260,10 @@ function updateBudgetProbability(){
         return;
       }
 
-      if(!Number.isFinite(b) || b <= 0){
+      if(!Number.isFinite(b) || b < 0){
         box.classList.remove("good","warn","bad");
         box.classList.add("warn");
-        title.textContent = "Enter a positive budget value.";
+        title.textContent = "Enter a nonnegative budget value.";
         textEl.textContent = "Tip: use the P50/P80/P90 quick-set buttons.";
         return;
       }
@@ -15095,6 +15103,69 @@ try{ renderConvergenceAdvisor(res.conv, res.meta ? res.meta.iterations : null); 
         };
       }
       return null;
+    }
+
+    function fundingDecision(res, percentile, reference, budget){
+      if(!res?.summary || !Number.isInteger(percentile) || percentile<0 || percentile>100) return null;
+      const s=res.summary, totals=res.totals, previous=state.reviewDecision;
+      const sameRun=previous?.runId && previous.runId===res.meta?.runId;
+      const stored=percentile===0 ? s.min : percentile===100 ? s.max : s["p"+percentile];
+      const funding=totals?.length ? totals[Math.round(percentile/100*(totals.length-1))] :
+        (Number.isFinite(stored) ? stored : (sameRun && previous.percentile===percentile ? previous.funding : null));
+      const validBudget=Number.isFinite(budget) && budget>=0;
+      const probability=validBudget && totals?.length ? percentileOfValue(totals,budget) :
+        (validBudget && sameRun && previous.budget===budget ? previous.probability : null);
+      const ref=reference==="mean" ? s.mean : s.pe;
+      return {runId:res.meta?.runId,percentile,reference:reference==="mean"?"mean":"pe",referenceValue:ref,
+        budget:validBudget ? budget : null,probability,funding,contingency:Number.isFinite(funding)&&Number.isFinite(ref) ? funding-ref : null};
+    }
+    function selectedDecision(res){
+      return fundingDecision(res,$("#decisionPercentile").valueAsNumber,$("#decisionReference").value,parseMoneyInput($("#inBudget").value));
+    }
+    const decisionMoney=value=>Number.isFinite(value) ? value.toLocaleString("en-US",{style:"currency",currency:"USD",maximumFractionDigits:2}) : "Unavailable";
+    function renderDecisionSummary(){
+      const label=$("#decisionSummary");
+      if(!label) return;
+      const res=getLastResultsForExport();
+      const d=selectedDecision(res);
+      const canExport=!!res?.meta?.inputs && Number.isFinite(d?.funding);
+      $("#decisionDownload").disabled=!canExport;
+      if(!res?.meta?.inputs){ label.textContent="Run the model to prepare a reproducible decision report."; return; }
+      if(!d){ label.textContent="Enter a whole percentile from 0 to 100."; return; }
+      label.textContent=canExport ? "P"+d.percentile+" funding "+decisionMoney(d.funding)+" · Contingency "+decisionMoney(d.contingency)+" "+res.meta.outputBasis :
+        "This summary does not contain the selected percentile. Rerun to restore the trial distribution.";
+    }
+    function downloadDecisionReport(){
+      const res=getLastResultsForExport();
+      const d=selectedDecision(res);
+      if(!res?.meta?.inputs || !Number.isFinite(d?.funding)) return;
+      const m=res.meta, inputs=m.inputs;
+      const refName=d.reference==="mean" ? "Expected cost" : "Point estimate";
+      const table=(headers,rows)=>'<table><thead><tr>'+headers.map(s=>'<th>'+escapeHtml(s)+'</th>').join('')+'</tr></thead><tbody>'+
+        rows.map(row=>'<tr>'+row.map(v=>'<td>'+escapeHtml(String(v??""))+'</td>').join('')+'</tr>').join('')+'</tbody></table>';
+      const probability=Number.isFinite(d.probability) ? (d.probability*100).toFixed(2)+"%" : d.budget===null ? "Budget not entered" : "Trial data unavailable";
+      const facts=[["Point estimate",decisionMoney(res.summary.pe)],["Expected cost",decisionMoney(res.summary.mean)],
+        ["P"+d.percentile+" funding",decisionMoney(d.funding)],["Contingency relative to "+refName.toLowerCase(),decisionMoney(d.contingency)],
+        ["Budget",d.budget===null ? "Not entered" : decisionMoney(d.budget)],["Probability total cost ≤ budget",probability]];
+      const top=(res.rankDrivers||[]).slice(0,8).map(driver=>{
+        const line=inputs.lines.find(l=>l.id===driver.id);
+        return [driver.name,driver.wbs,Number(driver.rho).toFixed(3),line?.dist||"",line?.boe?.assumptions||"",line?.boe?.source||""];
+      });
+      const modelPackage=buildScenarioPackageFromState(inputs,{name:"Decision report "+m.runId});
+      const companion=encodeURIComponent(JSON.stringify(modelPackage,null,2));
+      const fy=(res.fy?.keys||[]).map((key,i)=>[key,decisionMoney(res.fy.mean[i]),decisionMoney(res.fy.p80[i])]);
+      const html='<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>CASE funding decision</title>'+
+        '<style>body{font:16px/1.5 system-ui;color:#17202b;max-width:65rem;margin:2rem auto;padding:0 1rem}table{border-collapse:collapse;width:100%;margin:1rem 0}th,td{text-align:left;vertical-align:top;border-bottom:1px solid #ccc;padding:.4rem;overflow-wrap:anywhere}h2{margin:1.8rem 0 .5rem}section{overflow:auto}a{color:#204d88}</style>'+
+        '<main><h1>CASE funding decision</h1><p>'+escapeHtml(m.outputBasis+' USD · Base FY'+m.baseYearFY+' · '+m.ranAt)+'</p>'+
+        table(["Decision measure","Value"],facts)+'<h2>Fiscal-year profile</h2><p>Each FY P80 describes that year’s own distribution. Program funding uses the distribution of total cost.</p>'+
+        table(["Fiscal year","Mean","Marginal FY P80"],fy)+'<h2>Cost drivers</h2><section>'+table(["Cost line","WBS","Spearman ρ with total","Distribution","Assumption","Source"],top)+'</section>'+
+        '<h2>Reproduce the run</h2>'+table(["Setting","Recorded value"],[["Run ID",m.runId],["Model fingerprint",m.modelFingerprint],["Engine",m.engineVersion],["Methods",m.methodVersion],
+          ["Quantile convention",m.quantileConvention],["Seed",m.seed],["Iterations",m.iterations],["Sampling",m.sampling],["Uncertainty layers",JSON.stringify(m.layers)],
+          ["Latent correlation",m.corrMode+" · global "+m.rho+" · A "+m.rhoA+" · B "+m.rhoB+" · C "+m.rhoC],["Correlation rationale",m.corrRationale]])+
+        '<p><a download="CASE-run-model.json" href="data:application/json;charset=utf-8,'+companion+'">Download the editable model captured for this run</a></p></main></html>';
+      state.reviewDecision=d;
+      saveState();
+      downloadTextFile(html,"CASE-Decision-"+m.runId+".html","text/html;charset=utf-8");
     }
 
     function runProvenanceRows(meta = {}){
@@ -17723,6 +17794,15 @@ try{
       wire._didRun = true;
       $("#traceClose").addEventListener("click",()=>$("#estimateInspector").close());
       $("#traceLine").addEventListener("change",renderEstimateInspector);
+      $("#decisionPercentile").addEventListener("input",renderDecisionSummary);
+      $("#decisionReference").addEventListener("change",renderDecisionSummary);
+      $("#decisionDownload").addEventListener("click",downloadDecisionReport);
+      if(state.reviewDecision?.runId && state.reviewDecision.runId===state.lastMeta?.runId){
+        $("#decisionPercentile").value=state.reviewDecision.percentile;
+        $("#decisionReference").value=state.reviewDecision.reference;
+        if(state.reviewDecision.budget!==null) setMoneyInput($("#inBudget"),state.reviewDecision.budget);
+        renderDecisionSummary();
+      }
       for(const role of ["Qty","Rate"]) $("#build"+role+"Name").addEventListener("change",()=>buildUpInput(role));
       $("#buildApply").addEventListener("click",applyQuantityRate);
       $("#btnTraceRun").addEventListener("click",()=>openEstimateInspector(null,true));
