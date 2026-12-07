@@ -2144,7 +2144,8 @@ body.layout-stack.layout-swap #cardInputs{ order: 2; }
                 <option value="TRI">Triangular</option>
                 <option value="PERT">PERT (Beta‑PERT)</option>
                 <option value="NORM">Normal</option>
-                <option value="LOGN">Lognormal</option>
+                <option value="LOGN_Q">Lognormal (fit P10 and P90)</option>
+                <option value="LOGN">Lognormal (legacy base median)</option>
                 <option value="UNIF">Uniform</option>
               </select>
               <button class="btn sm ghost" id="bulkApplyDist" title="Apply the selected distribution to all selected lines">Apply</button>
@@ -4110,9 +4111,19 @@ function fyStartUTC(fy){
       }
 
       if(dist === "NORM"){
-        const sd = Math.max(1e-9, (c-a)/4);
+        const sd = (c-a)/4;
         const z = invNorm(u);
         return clampFn(b0 + sd*z);
+      }
+
+      if(dist === "LOGN_Q"){
+        // A zero sampled quantity scales a valid cost model to zero.
+        if(b0 === 0) return 0;
+        if(!(min > 0 && max >= min)) throw new Error("Lognormal P10 and P90 must be positive and ordered.");
+        if(max === min) return min;
+        const mu = (Math.log(min)+Math.log(max))/2;
+        const sigma = (Math.log(max)-Math.log(min))/(2*1.2815515655446004);
+        return Math.exp(mu + sigma*invNorm(u));
       }
 
       if(dist === "LOGN"){
@@ -4181,6 +4192,7 @@ function fyStartUTC(fy){
         _vm = makeFormulaLookup(_raw, line.appn, _conv, _baseInfo.bases);
       }
       const baseVal = getLineBaseDeterministic(line, _vm);
+      if(line.dist === "LOGN_Q" && !(baseVal > 0 && Number(line.lowPct) > -100 && Number(line.highPct) >= Number(line.lowPct))) return;
       const seed = (hash32([
         line.id, line.name, line.wbs, line.dist, baseVal, line.lowPct, line.highPct
       ].join("|")) ^ 0x9e3779b9) >>> 0;
@@ -5618,7 +5630,7 @@ if(typeof s.layers.costUnc === "undefined") s.layers.costUnc = true;
         tri:"TRI", triangular:"TRI",
         pert:"PERT", betapert:"PERT", betapertbeta:"PERT",
         norm:"NORM", normal:"NORM",
-        logn:"LOGN", lognormal:"LOGN",
+        logn:"LOGN", lognormal:"LOGN", lognq:"LOGN_Q",
         unif:"UNIF", uniform:"UNIF"
       };
       return map[s] || "TRI";
@@ -7119,8 +7131,9 @@ return;
         ["DET","Deterministic"],
         ["TRI","Triangular"],
         ["PERT","PERT (Beta‑PERT)"],
-        ["NORM","Normal (truncated @ 0)"],
-        ["LOGN","Lognormal"],
+        ["NORM","Normal (costs censored at zero)"],
+        ["LOGN_Q","Lognormal (fit P10 and P90)"],
+        ["LOGN","Lognormal (legacy base median)"],
         ["UNIF","Uniform"]
       ];
     }
@@ -7505,7 +7518,8 @@ return;
         case "TRI":  return { short:"Mode @ Base", long:"Triangular: base cost is the mode; Low/High define min/max." };
         case "PERT": return { short:"PERT (mode)", long:"PERT: base cost is the mode; Low/High define min/max. (λ=4)" };
         case "NORM": return { short:"~±2σ bounds", long:"Normal: mean = base cost. σ is approximated as (max−min)/4 using Low/High as bounds." };
-        case "LOGN": return { short:"Lo/Hi=P10/P90", long:"Lognormal: base cost is treated as the median. Low/High are treated as P10/P90 to infer spread." };
+        case "LOGN_Q": return { short:"Fit P10 and P90", long:"The entered percentages define both percentiles. The implied median is their geometric mean. The point estimate uses the base." };
+        case "LOGN": return { short:"Legacy: median = base", long:"Historical fit: base sets the median. Only the ratio of the two bounds determines spread." };
         default:     return { short:"Custom", long:"Distribution semantics not recognized." };
       }
     }
@@ -7722,6 +7736,7 @@ function setStatus(kind, title, msg){
           case "PERT": return {low:-10, high:30};
           case "NORM": return {low:-20, high:20};
           case "LOGN": return {low:-20, high:50};
+          case "LOGN_Q": return {low:-20, high:50};
           case "UNIF": return {low:-10, high:10};
           default: return {low:-10, high:25};
         }
@@ -7765,6 +7780,7 @@ function setStatus(kind, title, msg){
         case "PERT": return {low:-10, high:30};
         case "NORM": return {low:-20, high:20};
         case "LOGN": return {low:-20, high:50};
+        case "LOGN_Q": return {low:-20, high:50};
         case "UNIF": return {low:-10, high:10};
         default: return {low:-10, high:25};
       }
@@ -8405,7 +8421,7 @@ function setStatus(kind, title, msg){
 
       // Distribution
       const dist = String(ln.dist||"DET").toUpperCase();
-      if(!["DET","TRI","PERT","NORM","LOGN","UNIF"].includes(dist)){
+      if(!["DET","TRI","PERT","NORM","LOGN","LOGN_Q","UNIF"].includes(dist)){
         errors.push(`${tag}: distribution "${ln.dist}" is not recognized.`);
         setField("dist","error","Distribution not recognized.");
       }
@@ -8443,6 +8459,11 @@ function setStatus(kind, title, msg){
       const low = Number(ln.lowPct), high = Number(ln.highPct);
       const lowOk = Number.isFinite(low);
       const highOk = Number.isFinite(high);
+      if(dist === "LOGN_Q" && (!(base > 0) || low <= -100)){
+        const msg = "The percentile fit requires a positive base and a Low % greater than −100.";
+        errors.push(`${tag}: ${msg}`);
+        setField(base > 0 ? "lowPct" : (mode === "FORMULA" ? "baseExpr" : "baseCost"),"error",msg);
+      }
       if(!lowOk){ errors.push(`${tag}: low % must be numeric.`); setField("lowPct","error","Low % must be numeric."); }
       if(!highOk){ errors.push(`${tag}: high % must be numeric.`); setField("highPct","error","High % must be numeric."); }
       if(lowOk && highOk){
@@ -8605,6 +8626,7 @@ function applyLineRowUI(tr, ln, varMap){
       if(!tr || !ln) return;
       const idx = Number(tr.dataset && tr.dataset.idx);
       const v = validateLine(ln, { index: (Number.isFinite(idx)?idx:null), varLookup: varMap });
+      setFitDescription(tr,ln,v.base);
 
       const setFieldIssue = (k)=>{
         let el = tr.querySelector(`[data-k="${k}"]`);
@@ -8821,6 +8843,11 @@ function applyLineRowUI(tr, ln, varMap){
       if(Number.isFinite(low) && Number.isFinite(high) && high < low){ bad.lowPct=true; bad.highPct=true; errs.push("Low/High order"); }
 
       const dist = String(v?.dist||"DET").toUpperCase();
+      if(dist==="LOGN_Q" && (low <= -100 || (type==="SCALAR" && !(Number(v.value)>0)))){
+        bad.lowPct = low <= -100;
+        bad.value = type==="SCALAR" && !(Number(v.value)>0);
+        errs.push("Percentile fit requires positive endpoints");
+      }
       if(dist==="DET" && (Math.abs(low)>1e-9 || Math.abs(high)>1e-9)) warn.distDetIgnores = true;
 
       const review1950 = v.byFY === 1950 && v.byFYConfirmed !== true;
@@ -8840,6 +8867,7 @@ function applyLineRowUI(tr, ln, varMap){
     function applyVarRowUI(tr, v, counts){
       if(!tr || !v) return;
       const r = varValidation(v, counts);
+      setFitDescription(tr,v,v.type==="FY_SERIES" ? 1 : v.value, v.type==="FY_SERIES");
 
       const setField = (k, isBad)=>{
         const el = tr.querySelector(`[data-k="${k}"]`);
@@ -10009,6 +10037,16 @@ function _tokenizeExpr(expr){
         _formulaPrevRAF = null;
         refreshFormulaPreviews();
       });
+    }
+
+    function setFitDescription(tr, item, base, multiplier=false){
+      const cell = tr.querySelector('select[data-k="dist"]')?.parentElement;
+      if(!cell) return;
+      let el = cell.querySelector(".fitMedian");
+      if(item.dist !== "LOGN_Q"){ el?.remove(); return; }
+      if(!el){ el=document.createElement("div"); el.className="small muted fitMedian"; cell.appendChild(el); }
+      const low = base*(1+Number(item.lowPct)/100), high = base*(1+Number(item.highPct)/100);
+      el.textContent = low > 0 && high >= low ? "Implied median " + Math.exp((Math.log(low)+Math.log(high))/2).toLocaleString(undefined,{maximumFractionDigits:4}) + (multiplier ? "×" : "") : "Enter positive, ordered percentiles.";
     }
 
     function updateDistSem(tr, ln){
@@ -12167,7 +12205,7 @@ function validateInputs(){
 
   // Semantics notes
   if(hasNormSem) warnings.push("Normal distribution uses σ ≈ (max−min)/4 (Low/High treated as bounds around the mean).");
-  if(hasLognSem) warnings.push("Lognormal treats base cost as the median; Low/High are treated as P10/P90 to infer spread.");
+  if(hasLognSem) warnings.push("Legacy lognormal keeps the base as the median and uses the ratio of the two bounds to infer spread.");
 
   // Scenario items (first)
   if(sc.errors.length){
@@ -18814,8 +18852,8 @@ function openDetailsAncestors(el){
           "DET: no uncertainty (base only).",
           "UNIF: min/max = base×(1+Low%), base×(1+High%).",
           "TRI/PERT: min/max from Low/High; base is the mode (most likely).",
-          "NORM: mean=base; σ≈(max−min)/4 using Low/High as bounds (truncated at 0).",
-          "LOGN: base treated as median; Low/High treated as P10/P90 to infer spread."
+          "NORM: mean=base; σ≈(max−min)/4 using Low/High as bounds (negative cost draws are recorded as zero).",
+          "LOGN_Q fits both entered percentiles. LOGN keeps the historical base median and fits the percentile ratio."
         ],
         more: "help-lineguide"
       },
@@ -19426,7 +19464,7 @@ const CASE_GLOSSARY = {
   triangular: { label:"Triangular (TRI)", short:"Bounded, peaked at base (most-likely).", definition:"Beginner: Bounded with a most-likely at the base.\n\nAnalyst: Good when you can defend min/most-likely/max.\n\nSME: Triangular(a,b,c) with b=base." },
   pert: { label:"PERT (Beta‑PERT, λ=4)", short:"Smoothed bounded distribution.", definition:"Beginner: Like triangular but smoother.\n\nAnalyst: Common in cost risk; places more weight near base.\n\nSME: Beta‑PERT with λ=4; sample via Beta(α,β) scaled to [a,c]." },
   normal: { label:"Normal (NORM)", short:"Bell curve around base (with zero clamp).", definition:"Beginner: Bell curve around base.\n\nAnalyst: Use carefully; normal allows negative values. CASE clamps cost at 0.\n\nSME: σ≈(c−a)/4; sample base+σ·Z." },
-  lognormal: { label:"Lognormal (LOGN)", short:"Right-skewed, nonnegative distribution.", definition:"Beginner: Right-skewed and nonnegative.\n\nAnalyst: Often realistic for costs with upside tail.\n\nSME: CASE treats base as median and bounds as P10/P90 to infer log σ." },
+  lognormal: { label:"Lognormal (LOGN)", short:"Right-skewed, nonnegative distribution.", definition:"Beginner: Right-skewed and nonnegative.\n\nAnalyst: Often realistic for costs with upside tail.\n\nSME: Fit P10 and P90 to obtain median √(P10 × P90). The deterministic point estimate uses the base. Legacy LOGN keeps the base as median and only fits spread." },
   correlation: { label:"Correlation", short:"Dependence between lines; affects tail risk.", definition:"Beginner: Costs move together when they share drivers.\n\nAnalyst: Ignoring correlation can understate P80/P90.\n\nSME: CASE uses a Gaussian copula (correlated normals → uniforms → inverse-CDF sampling)." },
   rho: { label:"ρ (Correlation coefficient)", short:"Correlation strength used by the copula.", definition:"Beginner: ρ ranges from −1 to +1.\n\nAnalyst: Positive ρ is common in shared-driver cost elements.\n\nSME: ρ applies to the latent normal variables in the copula, using an equicorrelation matrix." },
   equicorrelation: { label:"Equicorrelation", short:"Same ρ between every pair in a set.", definition:"Beginner: Everyone in a set shares the same correlation.\n\nAnalyst: Simple and defensible for group-level shared drivers.\n\nSME: Off-diagonal entries are constant ρ." },
@@ -21539,7 +21577,7 @@ function initHelpCenter(){
 <details class="helpDetails">
   <summary>How bounds work in CASE (low% / high%)</summary>
   <p><b>Beginner:</b> Bounds are percentages around the base. For $10M with low −20% and high +30%, the effective range is about $8M to $13M.</p>
-  <p><b>SME:</b> CASE uses a=base*(1+low%), c=base*(1+high%), b=base as the mode for TRI/PERT. NORM uses σ≈(c−a)/4; LOGN treats bounds as approximate P10/P90 and base as the median.</p>
+  <p><b>SME:</b> CASE uses a=base*(1+low%), c=base*(1+high%), b=base as the mode for TRI/PERT. NORM uses σ≈(c−a)/4; LOGN_Q fits both percentiles and displays their geometric mean as the median. Legacy LOGN fixes the median at the base.</p>
 </details>
 
 <details class="helpDetails">
@@ -21920,7 +21958,7 @@ function initHelpCenter(){
     <div>
       <b>Uncertainty</b>
       <ul>
-        <li><b>Dist</b>: DET/TRI/PERT/NORM/LOGN/UNIF</li>
+        <li><b>Dist</b>: DET/TRI/PERT/NORM/LOGN_Q/LOGN/UNIF</li>
         <li><b>Low/High %</b>: bounds around base</li>
         <li><b>Corr Group</b>: A/B/C if correlated</li>
       </ul>
@@ -22035,12 +22073,12 @@ function initHelpCenter(){
                           <li><span class="glossDot" data-glosskey="triangular">Triangular</span>: mode = <span class="helpCode">base</span>, min/max from Low/High. Inverse‑CDF with breakpoint <span class="helpCode">F=(mode−min)/(max−min)</span>.</li>
                           <li><span class="glossDot" data-glosskey="pert">PERT</span> (Beta‑PERT, λ=4) uses the base as the mode and transforms the supplied probability using the beta quantile. LHS stratifies cost-line probabilities before correlation. Variables use a separate seeded Monte Carlo stream.</li>
                           <li>Correlation settings describe latent Gaussian draws. The Pearson correlation of dollar costs and the Spearman correlation of their ranks can each differ from the entered value.</li>
-                          <li><span class="glossDot" data-glosskey="normal">Normal</span> (truncated @ 0): mean = <span class="helpCode">base</span>, σ ≈ (max−min)/4, draw via <span class="helpCode">base + σ·Φ⁻¹(u)</span>, then clamp at 0.</li>
-                          <li><span class="glossDot" data-glosskey="lognormal">Lognormal</span>: requires base &gt; 0. CASE treats Low/High as P10/P90 to infer σ: <span class="helpCode">σ = ln(P90/P10)/(2·1.28155)</span>, and uses μ=ln(base).</li>
+                          <li><span class="glossDot" data-glosskey="normal">Normal</span> (costs censored at zero): underlying mean = <span class="helpCode">base</span>, σ ≈ (max−min)/4, draw via <span class="helpCode">base + σ·Φ⁻¹(u)</span>, then clamp at 0.</li>
+                          <li><span class="glossDot" data-glosskey="lognormal">Lognormal</span>: requires base &gt; 0. For LOGN_Q enter P10 and P90 as percentages relative to base. The log-space spread is <span class="helpCode">σ = ln(P90/P10)/(2·1.28155)</span>. The median is √(P10 × P90). Legacy LOGN instead uses μ=ln(base).</li>
                           <li><span class="glossDot" data-glosskey="uniform">Uniform</span>: draw uniformly between min/max.</li>
                         </ul>
 
-                        <p class="muted small">If base ≤ 0 for lognormal, CASE falls back to deterministic for that draw.</p>
+                        <p class="muted small">The percentile fit requires positive, ordered inputs. A sampled zero quantity yields zero cost. Legacy LOGN retained the historical fallback for nonpositive bases.</p>
                       
 
 <!-- MATH_EXPAND_V5_0_5 -->
@@ -22050,7 +22088,7 @@ function initHelpCenter(){
   <li><b>TRI</b>: triangular(a,b,c) inverse-CDF.</li>
   <li><b>PERT</b>: Beta‑PERT with λ=4; mean=(a+4b+c)/6; sample Beta(α,β) scaled to [a,c].</li>
   <li><b>NORM</b>: σ≈(c−a)/4; sample base+σ·Z; clamp at 0 for costs.</li>
-  <li><b>LOGN</b>: base treated as median; bounds treated as approximate P10/P90 to infer σ in log-space.</li>
+  <li><b>LOGN_Q</b> fits both percentiles. <b>LOGN</b> retains the historical base median and infers spread from their ratio.</li>
 </ul>
 
 <h4>Worked example</h4>
