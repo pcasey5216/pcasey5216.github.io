@@ -5266,7 +5266,7 @@ let state = loadState() || defaultState();
 
     // -------- Schema guard + migration (keeps older saved states working) --------
     const APP_VERSION = DIAG_BUILD;
-    const APP_SCHEMA = 2;
+    const APP_SCHEMA = 3;
     function migrateStateInPlace(){
       if(!state || typeof state !== "object") state = defaultState();
       // meta
@@ -5706,7 +5706,7 @@ if(typeof s.layers.costUnc === "undefined") s.layers.costUnc = true;
     
     // -------- Import/Export (Scenario Package + CSV) --------
     const PACK_SCHEMA_VERSION = "1.1";
-    const SCENARIO_PKG_SCHEMA_VERSION = 1;
+    const SCENARIO_PKG_SCHEMA_VERSION = 2;
 
     function readCsvRecords(text){
       const input = String(text ?? "").replace(/^\uFEFF/, "");
@@ -6019,7 +6019,7 @@ if(typeof s.layers.costUnc === "undefined") s.layers.costUnc = true;
           errs.push({level:"bad", msg:"Scenario package missing 'scenario' object."});
           return null;
         }
-        if(Number(obj.schemaVersion) !== SCENARIO_PKG_SCHEMA_VERSION){
+        if(![1,SCENARIO_PKG_SCHEMA_VERSION].includes(Number(obj.schemaVersion))){
           throw new Error("Unsupported scenario package schema " + obj.schemaVersion + ".");
         }
         const payload = { ...sc, provenance: {
@@ -11679,6 +11679,8 @@ renderHealth();
           ranAt: res.meta.ranAt,
           runId: res.meta.runId,
           modelFingerprint: res.meta.modelFingerprint,
+          methodVersion: res.meta.methodVersion || "Historical method unrecorded",
+          priorMethodComparison: res.meta.priorMethodComparison || null,
           layers: normalizeLayers(res.meta.layers || state.settings.layers),
           pePct: (isFiniteNumber(res.summary.pePercentile) ? Number(res.summary.pePercentile) : Number(res.summary.pePctl)) || 0,
           p50: Number(res.summary.p50)||0,
@@ -11705,6 +11707,8 @@ renderHealth();
       card.classList.remove("hidden");
       const note = $("#compareNote");
       if(note) note.textContent = `Last ${hist.length} run${hist.length===1?"":"s"}`;
+      const comparison=hist[hist.length-1].priorMethodComparison;
+      if(note && comparison) note.textContent += " · Prior P80 " + fmtMoneyFull(comparison.priorP80) + " → " + fmtMoneyFull(hist[hist.length-1].p80) + ". Analytical methods changed. " + (comparison.sameInputs ? "Captured inputs agree." : "Inputs may also differ.");
       try{ initRunCompareResizable(); }catch(e){}
 
       tb.innerHTML = "";
@@ -11714,7 +11718,7 @@ renderHealth();
 
         const tdAt = document.createElement("td");
         tdAt.textContent = String(r.ranAt || "—");
-        tdAt.title = r.runId || "";
+        tdAt.title = [r.runId,r.methodVersion].filter(Boolean).join(" · ");
         tr.appendChild(tdAt);
 
         const tdLay = document.createElement("td");
@@ -14380,6 +14384,7 @@ try{ renderConvergenceAdvisor(res.conv, res.meta ? res.meta.iterations : null); 
         ["WBSTemplate", meta.inputs?.wbsTemplateId], ["RanAt", meta.ranAt],
         ["InputSnapshot", meta.inputs ? "Captured at run start" : "Unavailable for this historical run"]
       ];
+      if(meta.priorMethodComparison) fields.push(["PreviousMethodComparison",JSON.stringify(meta.priorMethodComparison)]);
       return fields.map(([name, value])=>[name, csvSafe(value ?? "")].join(","));
     }
 
@@ -16930,6 +16935,13 @@ try{
           rhoC: Number(inputs.settings.rhoC)||0
         };
 
+        const prior=state.lastMeta, priorSummary=state.lastSummary;
+        if(prior && Number.isFinite(priorSummary?.p80) && prior.methodVersion!==res.meta.methodVersion){
+          res.meta.priorMethodComparison={priorRunId:prior.runId || null,priorMethod:prior.methodVersion || "Historical method unrecorded",
+            priorP80:priorSummary.p80,priorMean:priorSummary.mean,priorP50:priorSummary.p50,sameInputs:!!prior.inputs && modelSignature(prior.inputs)===modelSignature(inputs)};
+          if(!(state.runHistory||[]).some(row=>prior.runId ? row.runId===prior.runId : row.ranAt===prior.ranAt && row.p80===priorSummary.p80))
+            pushRunHistory({meta:prior,summary:priorSummary});
+        }
         applyResults(res);
         diag.lastRunOk = true;
         diag.lastRunMs = res.meta.ms;

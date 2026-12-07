@@ -8,9 +8,11 @@ async function main(){
     const p=await browser.newPage();
     await p.goto(process.env.CASE_TEST_URL || pathToFileURL(path.resolve(__dirname,'../Cost_Analysis_Simulation_Engine.html')).href);
     const click=selector=>p.locator(selector).evaluate(el=>el.click());
+    if(await p.locator('#btnWelcomeClose').isVisible()) await p.locator('#btnWelcomeClose').click();
     await click('#btnExampleLoadLcc');
+    await p.locator('#btnExampleClose').click();
     const kitId=await p.evaluate(()=>state.lines.find(l=>l.baseExpr==='KITS * KIT_UNIT_COST').id);
-    await p.locator('#linesTbody tr').filter({has:p.locator('input[data-k=name][value="Production Kits (ƒx)"]')}).locator('[data-act=trace]').evaluate(b=>b.click());
+    await p.locator('#linesTbody tr').filter({has:p.locator('input[data-k=name][value="Production Kits (ƒx)"]')}).locator('[data-act=trace]').click();
     assert.match(await p.locator('#traceEquation').textContent(),/KITS \* KIT_UNIT_COST/);
     await p.locator('[data-boe=source]').fill('Fictional unit quote, revision A');
     await p.locator('[data-boe=source]').press('Tab');

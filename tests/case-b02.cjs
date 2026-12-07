@@ -109,6 +109,11 @@ async function exercise() {
     const legacy = await csv();
     assert.match(legacy, /Unavailable for this historical run/);
     assert.doesNotMatch(legacy, /LineInputs|WBS Rollup by FY \(Mean\)/);
+    await run();
+    assert.match(await page.locator('#compareNote').textContent(),/Prior P80.*Analytical methods changed/);
+    const history=await page.evaluate(()=>state.lastMeta.priorMethodComparison);
+    assert.equal(history.priorP80,JSON.parse(legacyFixture).lastSummary.p80);
+    assert.equal(history.sameInputs,false);
     console.log('PASS run ownership, stale edits, series, seed, exact WBS/FY, restored PE, rerun (' + browser.version() + ')');
   } finally {
     await browser.close();
