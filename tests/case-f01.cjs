@@ -82,7 +82,8 @@ async function benchmark(kind, trials){
         state.lines=Array.from({length:100},(_,i)=>({
           ...newLine(), id:'bench-'+i, name:'Cost '+i, wbs:(1+Math.floor(i/10))+'.'+(1+i%10),
           baseMode:'NUMBER', baseCost:1000+i, dist:'TRI', lowPct:-20, highPct:40,
-          start:'2025-10-01', end:'2035-09-30'
+          start:'2025-10-01', end:'2035-09-30', phase:'PARTIAL_FISCAL',
+          phasing:{type:'FLAT', start:'2025-10-01', end:'2035-09-30', fy:{}}
         }));
       }
       state.settings.sampling='LHS'; state.settings.seed=12345;
@@ -136,6 +137,7 @@ async function benchmark(kind, trials){
       return values.length ? Math.round(values[Math.floor(values.length/2)]*10)/10 : null;
     };
     const last=runs.at(-1);
+    if(kind==='100-line') assert.equal(last.FYs,10,'benchmark spans ten fiscal years');
     console.log(JSON.stringify({browser:b.version(),kind,trials,lines:last.lines,FYs:last.FYs,execution:last.execution,
       medianMs:median('ms'),firstFeedbackMs:median('firstFeedbackMs'),firstTrialProgressMs:median('firstTrialProgressMs'),
       medianLongTasks:median('longTasks'),medianLongestTaskMs:median('longestTaskMs'),peakRendererMiB,mean:last.mean}));
@@ -145,6 +147,7 @@ async function benchmark(kind, trials){
 (async()=>{
   if(process.argv.includes('--benchmark')){
     for(const kind of ['starter','raven','100-line']){
+      if(process.env.CASE_BENCH_MODEL && kind!==process.env.CASE_BENCH_MODEL) continue;
       for(const trials of (kind==='100-line' ? [10000,100000] : [200,10000])) await benchmark(kind,trials);
     }
   }else await regression();
