@@ -8683,6 +8683,18 @@ function applyLineRowUI(tr, ln, varMap){
       }
       return (crypto.randomUUID?.() || String(Math.random()).slice(2)).toUpperCase().slice(0,10);
     }
+    function optionalVariableYear(raw){
+      if(raw == null || String(raw).trim() === "") return null;
+      const year = Number(raw);
+      return Number.isFinite(year) ? clampInt(year,1950,2100) : null;
+    }
+
+    function setVariableYear(v, raw){
+      v.byFY = optionalVariableYear(raw);
+      if(v.byFY === 1950) v.byFYConfirmed = Number(raw) === 1950;
+      else delete v.byFYConfirmed;
+    }
+
     function newVar(seed){
       const v = (seed && typeof seed==="object") ? seed : {};
       const type = normalizeVarType(v.type || "SCALAR");
@@ -8690,6 +8702,7 @@ function applyLineRowUI(tr, ln, varMap){
       const basis0 = normalizeVarBasis(v.basis, unit);
       const series = (type==="FY_SERIES") ? sanitizeVarSeries(v.series || v.value) : Object.create(null);
       const scalarVal = Number.isFinite(Number(v.value)) ? Number(v.value) : 0;
+      const byFY = type==="SCALAR" && varUsesBasis(unit) && basis0==="BY" ? optionalVariableYear(v.byFY) : null;
       return {
         id: String(v.id || newId()),
         type,
@@ -8700,7 +8713,8 @@ function applyLineRowUI(tr, ln, varMap){
         unit,
         // FY series supports BY only for dollar-like units (values assumed in estimate BY dollars)
         basis: (type==="FY_SERIES" && varUsesBasis(unit)) ? "BY" : basis0,
-        byFY: (type==="SCALAR" && varUsesBasis(unit) && basis0==="BY" && v.byFY != null && String(v.byFY).trim() !== "" && Number.isFinite(Number(v.byFY))) ? clampInt(Number(v.byFY), 1950, 2100) : null,
+        byFY,
+        ...(byFY === 1950 ? {byFYConfirmed: v.byFYConfirmed === true} : {}),
         dist: (String(v.dist||"DET").toUpperCase()),
         lowPct: Number.isFinite(Number(v.lowPct)) ? Number(v.lowPct) : 0,
         highPct: Number.isFinite(Number(v.highPct)) ? Number(v.highPct) : 0,
@@ -8774,8 +8788,10 @@ function applyLineRowUI(tr, ln, varMap){
       const dist = String(v?.dist||"DET").toUpperCase();
       if(dist==="DET" && (Math.abs(low)>1e-9 || Math.abs(high)>1e-9)) warn.distDetIgnores = true;
 
-      const level = errs.length ? "bad" : ((warn.negDollar || warn.distDetIgnores || warn.basis || warn.byFY || warn.seriesEmpty) ? "warn" : "ok");
+      const review1950 = v.byFY === 1950 && v.byFYConfirmed !== true;
+      const level = errs.length ? "bad" : ((review1950 || warn.negDollar || warn.distDetIgnores || warn.basis || warn.byFY || warn.seriesEmpty) ? "warn" : "ok");
       const msg = errs.length ? (`Fix: ${errs.slice(0,4).join(", ")}${errs.length>4?"…":""}`) :
+        review1950 ? "Review FY1950. Older versions could save a blank BY FY as 1950. Confirm FY1950 or clear the field to inherit the estimate Base Year." :
         (warn.seriesEmpty) ? "Warning: FY series is empty." :
         (warn.negDollar) ? "Warning: dollar value is negative." :
         (warn.distDetIgnores) ? "Warning: DET ignores Low/High %." :
@@ -8872,6 +8888,7 @@ function applyLineRowUI(tr, ln, varMap){
               placeholder="FY${clampInt(state.settings.baseYearFY,1950,2100)}"
               style="width:100%"
               ${(!isSeries && usesB && basis==="BY") ? "" : "disabled"}>
+            ${v.byFY === 1950 && !v.byFYConfirmed ? '<div class="hint">Earlier versions could save a blank year as 1950. Clear to inherit, or <button type="button" class="btn sm" data-act="confirmByFY">Confirm FY1950</button></div>' : ""}
           </td>
           <td>
             <select data-k="dist" style="width:100%">
@@ -16512,14 +16529,7 @@ $("#btnReset").addEventListener("click", ()=>{
         if(!k) return;
 
         if(["value","lowPct","highPct"].includes(k)) v[k] = Number(e.target.value);
-        else if(k==="byFY"){
-          const s = String(e.target.value||"").trim();
-          if(!s){ v.byFY = null; }
-          else {
-            const y = Number(s);
-            v.byFY = Number.isFinite(y) ? clampInt(y, 1950, 2100) : null;
-          }
-        }
+        else if(k==="byFY") setVariableYear(v, e.target.value);
         else v[k] = e.target.value;
 
         // Lightweight UI feedback (no full rerender while typing)
@@ -16584,14 +16594,7 @@ $("#btnReset").addEventListener("click", ()=>{
           v.byFY = null;
         }
 
-        if(k === "byFY"){
-          const s = String(e.target.value||"").trim();
-          if(!s) v.byFY = null;
-          else {
-            const y = Number(s);
-            v.byFY = Number.isFinite(y) ? clampInt(y, 1950, 2100) : null;
-          }
-        }
+        if(k === "byFY") setVariableYear(v, e.target.value);
 
         if(k === "dist"){
           v.dist = String(e.target.value||"DET").toUpperCase();
@@ -16613,6 +16616,14 @@ $("#btnReset").addEventListener("click", ()=>{
         const idx = (state.vars||[]).findIndex(x=>x.id===id);
         if(idx<0) return;
 
+        if(act==="confirmByFY"){
+          pushUndo("Confirm variable base year");
+          setVariableYear(state.vars[idx], 1950);
+          saveState();
+          renderVarsTable();
+          renderHealth();
+          return;
+        }
         if(act==="series"){
           openVarSeriesModal(id);
           return;
@@ -17134,14 +17145,6 @@ $("#btnCopySummary").addEventListener("click", async ()=>{
           }
         }
 
-        if(k === "byFY"){
-          const s = String(e.target.value||"").trim();
-          if(!s) v.byFY = null;
-          else {
-            const y = Number(s);
-            v.byFY = Number.isFinite(y) ? clampInt(y, 1950, 2100) : null;
-          }
-        }
         if(k === "dist"){
           updateDistSem(tr, line);
         }
@@ -17198,14 +17201,6 @@ $("#btnCopySummary").addEventListener("click", async ()=>{
           if(k === "phase"){
             setRampSkewEnabled(tr, line.phase === "TRAP");
           }
-          if(k === "byFY"){
-          const s = String(e.target.value||"").trim();
-          if(!s) v.byFY = null;
-          else {
-            const y = Number(s);
-            v.byFY = Number.isFinite(y) ? clampInt(y, 1950, 2100) : null;
-          }
-        }
         if(k === "dist"){
             updateDistSem(tr, line);
             if(state.settings.distPreview){
@@ -21609,6 +21604,7 @@ function initHelpCenter(){
                 <section class="helpSection" id="help-vars">
                   <h3>Variables</h3>
                   <p>Variables are named inputs you can reuse across multiple cost lines. Define <strong>Scalar</strong> variables (single values) and <strong>FY series</strong> variables (values by fiscal year), then reference them inside line formulas (ƒx). FY series variables can be referenced as <span class="helpCode">VAR_FY2026</span> (specific year) or <span class="helpCode">VAR</span> (sum across FYs). For dollar scalar variables in <strong>BY</strong>, you can optionally specify a <strong>BY fiscal year</strong> (blank = use the estimate Base Year). If it differs from the estimate Base Year, CASE converts it to the estimate Base Year using the cost line’s APPN index series. The expression engine is safe and does not use <span class="helpCode">eval()</span>.</p>
+                  <p>For a missing index year, CASE uses the most recent earlier index, then the earliest later index if needed. A table with no known levels uses 1.0. A saved FY1950 without a confirmation marker is retained and flagged for review. Clear it to inherit the estimate base year, or confirm FY1950 in Variables.</p>
                   <h4>Naming</h4>
                   <ul>
                     <li>Names must be unique (case-insensitive).</li>
