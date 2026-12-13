@@ -22,7 +22,7 @@ function casePlot(result,kind,baseline=null){
     }
   };
   if(kind==="rank"){
-    const drivers=(result.rankDrivers||state.lastRankDrivers||[]).filter(d=>Number.isFinite(d.rho)).slice(0,8);
+    const drivers=(result.rankDrivers||[]).filter(d=>Number.isFinite(d.rho)).slice(0,8);
     const mid=500;
     body+=rule(mid,top,mid,bottom);
     drivers.forEach((d,i)=>{
@@ -90,7 +90,7 @@ function casePlot(result,kind,baseline=null){
       const px=x(s.p80),py=y(rank);
       body+=rule(px,py,px,bottom,teal,'stroke-dasharray="4 4"')+
         `<circle cx="${px}" cy="${py}" r="5" fill="${teal}" stroke="#fff" stroke-width="2"/>`+
-        txt(px+(px<440?10:-10),py+24,"P80  "+fmt(s.p80),px<440?"start":"end",14,teal);
+        txt(px+(px<642?12:-12),py+(px<642 || py<105?24:-14),"P80  "+fmt(s.p80),px<642?"start":"end",14,teal);
       note=overlay?"Solid = current run   ·   Dashed = pinned "+baseline.meta.runId.slice(0,8)+" ("+overlay.length.toLocaleString("en-US")+" trials)":"Share of trials at or below each total cost, including ties.";
     }
   }
@@ -129,7 +129,7 @@ function renderDeskCharts(){
   $("#plotArea").innerHTML=svg||'<p>'+(r?'Rerun to restore the trial distribution. Fiscal-year results remain in the saved summary.':'Run the estimate to see its cost distribution and funding confidence.')+'</p>';
   $("#savePlot").disabled=$("#plotData").disabled=!svg;
   $("#summaryGrid").hidden=!valid;
-  if(svg)refreshOutputCanvasesOnToggle();
+  if(svg && $("#runTables").open)refreshOutputCanvasesOnToggle();
 }
 function setupCharts(){
   const details=document.createElement("details");

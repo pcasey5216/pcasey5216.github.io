@@ -257,3 +257,76 @@ body.estimating .app {padding:0; width:100%; max-width:none; gap:0; display:bloc
 #desk .desk-head button:focus-visible {outline-color:#91eeda}
 #desk #deskScenario {flex-direction:row;}
 #desk #branchRows button b {font-size:15px}
+#desk #branchRows button>span:not(:first-child){padding-left:3px;}
+#desk #branchRows button>span:last-child{border-left:1px solid #dce6e8;}
+#desk #branchRows button b {cursor:pointer;}
+#desk #branchRows button[aria-expanded]>span:first-child{font-weight:650;}
+#desk #btnRun:is(:hover,:focus){color:#102c32;}
+#desk #deskConfig #rhoGroupsWrap:not([style*="display: none"]){grid-column:span 2;display:flex;gap:9px;}
+#desk #deskConfig #rhoGroupsWrap>label{flex:1;min-width:0;}
+#desk #deskConfig .layerChecks .chk {flex-direction:row;gap:7px;background:white;border:1px solid var(--line);border-radius:4px;}
+#desk input[type=checkbox] {accent-color:var(--accent);}
+#desk #linesTable[data-view=all] :is(td,th):is(:nth-child(5),:nth-child(9),:nth-child(15),:nth-child(16)){min-width:100px!important;}
+#desk #linesTable :is(td,th):nth-child(7){min-width:118px!important;}
+#desk #linesTable[data-view=schedule] :is(td,th):is(:nth-child(15),:nth-child(16)){min-width:86px!important;}
+#desk #linesTable .phSummary {color:var(--muted);}
+#desk #linesTable .fieldError, #desk #linesTable .invalid {border:1px solid var(--bad)!important;color:var(--bad);}
+#desk #deskMessages #statusBox.bad {color:#862029;background:#fff1f1;}
+#desk #deskMessages #statusBox:not(.idle) {gap:10px;line-height:1.55;}
+#desk #deskMessages #statusBox.good {background:#f9fcfd; padding:7px 12px; border-left:2px solid var(--accent);}
+#desk #statusBox strong {margin-right:6px;}
+#desk #statusText {display:inline;}
+@media(min-width:961px){
+  #desk .desk-head {position:sticky;top:0;z-index:120;}
+  html:has(.estimating) {scroll-padding-top:76px;}
+  #desk .desk-head #deskScenario {max-width:min(26vw,430px);}
+}
+@media(max-width:680px){
+  #desk [role=tablist] {display:grid;grid-template-columns:1.05fr .9fr .8fr 1fr 1.26fr;gap:0;overflow:visible;}
+  #desk [role=tab] {min-width:0;padding:2px 1px;min-height:45px;white-space:normal;font-size:12px;line-height:1.25;}
+  #desk #deskConfig #rhoGroupsWrap:not([style*="display: none"]){grid-column:auto;flex-wrap:wrap;}
+  #desk #deskConfig #rhoGroupsWrap>label {flex:1 1 90px;}
+}
+@media(max-width:360px){
+  #desk [role=tab] {font-size:11px;}
+  #desk .desk-head #deskBasis {max-width:53%;white-space:normal;}
+  #desk #deskStatus {max-width:40%;}
+}
+#desk #directAssign {display:flex;gap:10px;align-items:flex-end;margin-bottom:12px;flex-wrap:wrap;}
+#desk #directAssign label {flex:0 1 280px;}
+#desk #wbsLibTree {background:#fff;border-radius:4px;border:1px solid var(--line);padding:0;}
+#desk .wbsNode {border-radius:0;border-bottom:1px solid var(--line);}
+#desk .wbsNode:hover {background:var(--soft);}
+#desk .badge {border-radius:4px;background:#e6f4ed;color:#1a614f;}
+#desk .badge.missing {color:#81410d;background:#fff5df;}
+#desk .wbsNode .badge {border:0;}
+#desk #wbsLibraryCard .row label {max-width:100%;min-width:0!important;}
+#desk .desk-head {z-index:98;}
+@media(max-width:680px){
+  #desk #linesTable[data-view=cost] tr {display:flex;align-items:stretch;width:max-content;min-width:100%;}
+  #desk #linesTable[data-view=cost] tr>:is(th,td) {display:flex;flex:none;align-items:center;justify-content:flex-start;width:85px;}
+  #desk #linesTable[data-view=cost] tr>:first-child {width:30px;justify-content:center;}
+  #desk #linesTable[data-view=cost] tr>:nth-child(2) {width:clamp(130px,calc(100vw - 205px),270px);min-width:130px!important;}
+  #desk #linesTable[data-view=cost] tr>:nth-child(6) {order:-1;width:145px;min-width:145px!important;}
+  #desk #linesTable[data-view=cost] tr>:nth-child(1),#desk #linesTable[data-view=cost] tr>:nth-child(2){order:-2;}
+  #desk #linesTable[data-view=cost] tr>:nth-child(7) {width:122px;}
+  #desk #linesTable[data-view=cost] tr>:nth-child(17){width:144px;gap:4px;}
+  #desk #linesTable[data-view=cost] tr>:nth-child(17) button{min-height:32px;min-width:28px;}
+  #desk #linesTable[data-view=cost] thead {position:sticky;top:0;z-index:6;}
+  #desk #linesTable[data-view=cost] tr>:is(:nth-child(5),:nth-child(8),:nth-child(9),:nth-child(n+12):nth-child(-n+16),:nth-child(18)){display:none;}
+  #desk #linesTable[data-view=cost] .baseCell {width:100%;}
+  #desk #wbsLibTree .wbsNode{flex-wrap:wrap;}
+  #desk #wbsLibTree .wbsLeft{max-width:100%;}
+  #desk .wbsNode .wbsBadges {width:100%;}
+  #desk #drawers .cardBody button {white-space:normal;max-width:100%;}
+  #desk #wbsLibraryCard .row {display:flex;flex-wrap:wrap;}
+}
+#desk #wbsLibStatus {white-space:normal;overflow-wrap:anywhere;max-width:100%;}
+#desk #wbsLibraryCard .row>div {min-width:0;max-width:100%;flex-wrap:wrap;}
+#desk #wbsLibraryCard .row>label:has([type=checkbox]){display:flex;flex-direction:row;align-items:center;gap:6px;}
+#desk #wbsLibraryCard .row>label input[type=checkbox]{width:auto;}
+#desk .sheet-title #deskColumns{min-width:0;}
+#desk #deskScenario:after{display:none;}
+#desk .sheet-title #deskColumns:focus-visible{outline-offset:1px;}
+/* Keep the highlighted action above the tour mask without lifting its neighbors. */
+#desk .desk-head:has(.tourActiveEl) {position:static;z-index:auto;}

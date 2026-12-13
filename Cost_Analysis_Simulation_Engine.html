@@ -2046,6 +2046,79 @@ body.estimating .app {padding:0; width:100%; max-width:none; gap:0; display:bloc
 #desk .desk-head button:focus-visible {outline-color:#91eeda}
 #desk #deskScenario {flex-direction:row;}
 #desk #branchRows button b {font-size:15px}
+#desk #branchRows button>span:not(:first-child){padding-left:3px;}
+#desk #branchRows button>span:last-child{border-left:1px solid #dce6e8;}
+#desk #branchRows button b {cursor:pointer;}
+#desk #branchRows button[aria-expanded]>span:first-child{font-weight:650;}
+#desk #btnRun:is(:hover,:focus){color:#102c32;}
+#desk #deskConfig #rhoGroupsWrap:not([style*="display: none"]){grid-column:span 2;display:flex;gap:9px;}
+#desk #deskConfig #rhoGroupsWrap>label{flex:1;min-width:0;}
+#desk #deskConfig .layerChecks .chk {flex-direction:row;gap:7px;background:white;border:1px solid var(--line);border-radius:4px;}
+#desk input[type=checkbox] {accent-color:var(--accent);}
+#desk #linesTable[data-view=all] :is(td,th):is(:nth-child(5),:nth-child(9),:nth-child(15),:nth-child(16)){min-width:100px!important;}
+#desk #linesTable :is(td,th):nth-child(7){min-width:118px!important;}
+#desk #linesTable[data-view=schedule] :is(td,th):is(:nth-child(15),:nth-child(16)){min-width:86px!important;}
+#desk #linesTable .phSummary {color:var(--muted);}
+#desk #linesTable .fieldError, #desk #linesTable .invalid {border:1px solid var(--bad)!important;color:var(--bad);}
+#desk #deskMessages #statusBox.bad {color:#862029;background:#fff1f1;}
+#desk #deskMessages #statusBox:not(.idle) {gap:10px;line-height:1.55;}
+#desk #deskMessages #statusBox.good {background:#f9fcfd; padding:7px 12px; border-left:2px solid var(--accent);}
+#desk #statusBox strong {margin-right:6px;}
+#desk #statusText {display:inline;}
+@media(min-width:961px){
+  #desk .desk-head {position:sticky;top:0;z-index:120;}
+  html:has(.estimating) {scroll-padding-top:76px;}
+  #desk .desk-head #deskScenario {max-width:min(26vw,430px);}
+}
+@media(max-width:680px){
+  #desk [role=tablist] {display:grid;grid-template-columns:1.05fr .9fr .8fr 1fr 1.26fr;gap:0;overflow:visible;}
+  #desk [role=tab] {min-width:0;padding:2px 1px;min-height:45px;white-space:normal;font-size:12px;line-height:1.25;}
+  #desk #deskConfig #rhoGroupsWrap:not([style*="display: none"]){grid-column:auto;flex-wrap:wrap;}
+  #desk #deskConfig #rhoGroupsWrap>label {flex:1 1 90px;}
+}
+@media(max-width:360px){
+  #desk [role=tab] {font-size:11px;}
+  #desk .desk-head #deskBasis {max-width:53%;white-space:normal;}
+  #desk #deskStatus {max-width:40%;}
+}
+#desk #directAssign {display:flex;gap:10px;align-items:flex-end;margin-bottom:12px;flex-wrap:wrap;}
+#desk #directAssign label {flex:0 1 280px;}
+#desk #wbsLibTree {background:#fff;border-radius:4px;border:1px solid var(--line);padding:0;}
+#desk .wbsNode {border-radius:0;border-bottom:1px solid var(--line);}
+#desk .wbsNode:hover {background:var(--soft);}
+#desk .badge {border-radius:4px;background:#e6f4ed;color:#1a614f;}
+#desk .badge.missing {color:#81410d;background:#fff5df;}
+#desk .wbsNode .badge {border:0;}
+#desk #wbsLibraryCard .row label {max-width:100%;min-width:0!important;}
+#desk .desk-head {z-index:98;}
+@media(max-width:680px){
+  #desk #linesTable[data-view=cost] tr {display:flex;align-items:stretch;width:max-content;min-width:100%;}
+  #desk #linesTable[data-view=cost] tr>:is(th,td) {display:flex;flex:none;align-items:center;justify-content:flex-start;width:85px;}
+  #desk #linesTable[data-view=cost] tr>:first-child {width:30px;justify-content:center;}
+  #desk #linesTable[data-view=cost] tr>:nth-child(2) {width:clamp(130px,calc(100vw - 205px),270px);min-width:130px!important;}
+  #desk #linesTable[data-view=cost] tr>:nth-child(6) {order:-1;width:145px;min-width:145px!important;}
+  #desk #linesTable[data-view=cost] tr>:nth-child(1),#desk #linesTable[data-view=cost] tr>:nth-child(2){order:-2;}
+  #desk #linesTable[data-view=cost] tr>:nth-child(7) {width:122px;}
+  #desk #linesTable[data-view=cost] tr>:nth-child(17){width:144px;gap:4px;}
+  #desk #linesTable[data-view=cost] tr>:nth-child(17) button{min-height:32px;min-width:28px;}
+  #desk #linesTable[data-view=cost] thead {position:sticky;top:0;z-index:6;}
+  #desk #linesTable[data-view=cost] tr>:is(:nth-child(5),:nth-child(8),:nth-child(9),:nth-child(n+12):nth-child(-n+16),:nth-child(18)){display:none;}
+  #desk #linesTable[data-view=cost] .baseCell {width:100%;}
+  #desk #wbsLibTree .wbsNode{flex-wrap:wrap;}
+  #desk #wbsLibTree .wbsLeft{max-width:100%;}
+  #desk .wbsNode .wbsBadges {width:100%;}
+  #desk #drawers .cardBody button {white-space:normal;max-width:100%;}
+  #desk #wbsLibraryCard .row {display:flex;flex-wrap:wrap;}
+}
+#desk #wbsLibStatus {white-space:normal;overflow-wrap:anywhere;max-width:100%;}
+#desk #wbsLibraryCard .row>div {min-width:0;max-width:100%;flex-wrap:wrap;}
+#desk #wbsLibraryCard .row>label:has([type=checkbox]){display:flex;flex-direction:row;align-items:center;gap:6px;}
+#desk #wbsLibraryCard .row>label input[type=checkbox]{width:auto;}
+#desk .sheet-title #deskColumns{min-width:0;}
+#desk #deskScenario:after{display:none;}
+#desk .sheet-title #deskColumns:focus-visible{outline-offset:1px;}
+/* Keep the highlighted action above the tour mask without lifting its neighbors. */
+#desk .desk-head:has(.tourActiveEl) {position:static;z-index:auto;}
 
 #desk-fiscal { font-variant-numeric:tabular-nums; min-width:0; }
 #desk-fiscal :is(.fy-tools,.fy-actions,.fy-heading,.fy-controls,.fy-caption) {
@@ -2525,7 +2598,7 @@ body.estimating .app {padding:0; width:100%; max-width:none; gap:0; display:bloc
                 <option value="BY">BY (Base Year)</option>
                 <option value="TY">TY (Then Year)</option>
               </select>
-              <div class="hint" id="outputBasisHint">TY conversion uses appropriation indices (see bottom of Inputs).</div>
+              <div class="hint" id="outputBasisHint">Use Indices to review the levels for each appropriation.</div>
             </label>
 
             <!-- Inflation indices editor moved to bottom (v4.1.5) -->
@@ -2724,7 +2797,7 @@ body.estimating .app {padding:0; width:100%; max-width:none; gap:0; display:bloc
 
 
               <div class="hint" style="margin-top:10px">
-                Tip: Scenario changes do not affect your browser autosave unless you press <span class="kbd">Save</span>.
+                The working estimate autosaves in this browser. Save a named scenario to keep a separate copy.
               </div>
             </div>
           </details>
@@ -6226,7 +6299,8 @@ if(typeof s.layers.costUnc === "undefined") s.layers.costUnc = true;
       const button = $("#btnExport");
       if(!stamp || !button) return;
       const meta = state.lastSummary && state.lastMeta;
-      $("#workspaceName").textContent = state.workspaceIdentity?.name || state.provenance?.packageName || "Working estimate";
+      const activeName=String(state.workspaceIdentity?.name || state.provenance?.packageName || "Working estimate");
+      $("#workspaceName").textContent = activeName.replace(/^Example \(Full Program LCC\): RAVENSHIELD Avionics Upgrade \(fictional\)/,"RAVENSHIELD");
       $("#workspaceBasis").textContent = (state.settings.outputBasis === "TY" ? "Then-year dollars" : "Base-year dollars") + " · Base FY" + state.settings.baseYearFY;
       refreshComparisonStatus();
       let edited = false;
@@ -6314,6 +6388,7 @@ if(typeof s.layers.costUnc === "undefined") s.layers.costUnc = true;
       for(const key of ["iterations","seed","baseYearFY"]){
         if(Object.hasOwn(settings,key) && !Number.isInteger(settings[key]))throw new Error("Use a whole number for "+key+".");
       }
+      if(settings.baseYearFY!=null && (settings.baseYearFY<1950 || settings.baseYearFY>2100))throw new Error("Base year must be FY1950 through FY2100.");
       for(const [key,values] of Object.entries({sampling:["MC","LHS"],outputBasis:["BY","TY"],corrMode:["GLOBAL","GROUPS"]})){
         if(Object.hasOwn(settings,key) && !values.includes(settings[key])){
           throw new Error("Unsupported "+key+". Choose "+values.join(" or ")+".");
@@ -6377,8 +6452,9 @@ if(typeof s.layers.costUnc === "undefined") s.layers.costUnc = true;
 
     function parseMoney(x){
       if(x==null) return NaN;
-      const s = String(x).replace(/[\$,]/g,"").trim();
+      const s = String(x).trim();
       if(!s) return NaN;
+      if(s.includes(",") || s.includes("$"))return parseMoneyInput(s);
       return Number(s);
     }
 
@@ -6391,16 +6467,15 @@ if(typeof s.layers.costUnc === "undefined") s.layers.costUnc = true;
       if(!t) return "";
       // accept YYYY-MM-DD or MM/DD/YYYY or DD-MMM-YYYY-ish; fallback to Date parse
       if(/^\d{4}-\d{2}-\d{2}$/.test(t)) return t;
-      const d = new Date(t);
-      if(!isNaN(d.getTime())) return d.toISOString().slice(0,10);
-      // MM/DD/YYYY
+      // MM/DD/YYYY. Preserve invalid dates for the calendar validator.
       const m = t.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
       if(m){
         const mm = String(m[1]).padStart(2,'0');
         const dd = String(m[2]).padStart(2,'0');
         return `${m[3]}-${mm}-${dd}`;
       }
-      return "";
+      const d = new Date(t);
+      return isNaN(d.getTime()) ? "" : d.toISOString().slice(0,10);
     }
 
     function distFromAny(x){
@@ -6413,6 +6488,7 @@ if(typeof s.layers.costUnc === "undefined") s.layers.costUnc = true;
         logn:"LOGN", lognormal:"LOGN", lognq:"LOGN_Q",
         unif:"UNIF", uniform:"UNIF"
       };
+      if(s && !Object.hasOwn(map,s))throw Error("Unsupported cost distribution. Choose a listed CASE distribution.");
       return map[s] || "TRI";
     }
 
@@ -6431,6 +6507,7 @@ if(typeof s.layers.costUnc === "undefined") s.layers.costUnc = true;
         trapezoid:"TRAP",
         ramp:"TRAP"
       };
+      if(s && !Object.hasOwn(map,s))throw Error("Unsupported schedule method. Choose a listed CASE method.");
       return map[s] || "PARTIAL_FISCAL";
     }
 
@@ -9141,6 +9218,7 @@ function setStatus(kind, title, msg){
         if(ids.has(ln.id)) ln.wbs = exact;
       }
       state.ui.wbsAssignMode = false;
+      if(desk.ready){$("#wbsLibraryCard").open=false;desk.branch="";$("#deskSearch").value="";}
       saveState();
       render();
       setStatus("good","WBS assigned.", `Applied ${exact} to ${ids.size} line(s).`);
@@ -14756,8 +14834,8 @@ function updateBudgetProbability(){
       if(!lastResultsFull || !lastResultsFull.totals || lastResultsFull.totals.length<2){
         box.classList.remove("good","warn","bad");
         box.classList.add("status");
-        title.textContent = "Enter a budget to see probability.";
-        textEl.textContent = "Run first, then enter a budget to compute P(total ≤ budget).";
+        title.textContent = "Trial totals unavailable.";
+        textEl.textContent = "Run this estimate to check the covered trial count.";
         return;
       }
 
@@ -15664,6 +15742,7 @@ try{ renderConvergenceAdvisor(res.conv, res.meta ? res.meta.iterations : null); 
       const html='<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>CASE funding decision</title>'+
         '<style>body{font:16px/1.5 system-ui;color:#17202b;max-width:65rem;margin:2rem auto;padding:0 1rem}table{border-collapse:collapse;width:100%;margin:1rem 0}th,td{text-align:left;vertical-align:top;border-bottom:1px solid #ccc;padding:.4rem;overflow-wrap:anywhere}h2{margin:1.8rem 0 .5rem}section{overflow:auto}a{color:#204d88}</style>'+
         '<main><h1>CASE funding decision</h1><p>'+escapeHtml(m.outputBasis+' USD · Base FY'+m.baseYearFY+' · '+m.ranAt)+'</p>'+
+        (m.indexWarnings?.length ? '<p><strong>Provisional index levels</strong> · '+escapeHtml(m.indexWarnings.join(" "))+'</p>' : '')+
         table(["Decision measure","Value"],facts)+(res.totals?.length ? casePlot(res,"cdf") : "")+'<h2>Fiscal-year profile</h2><p>Each FY P80 describes that year’s own distribution. Program funding uses the distribution of total cost.</p>'+
         table(["Fiscal year","Mean","Marginal FY P80"],fy)+'<h2>Cost drivers</h2><p>Spearman ranks measure association with total cost. Shared inputs can move several lines together.</p><section>'+table(["Cost line","WBS","Spearman ρ with total","Distribution","Assumption","Source"],top)+'</section>'+
         exposure+'<h2>Reproduce the run</h2>'+table(["Setting","Recorded value"],[["Estimate",inputs.workspaceIdentity?.name || inputs.provenance?.packageName || "Working estimate"],["Run ID",m.runId],["Model fingerprint",m.modelFingerprint],["Engine",m.engineVersion],["Methods",m.methodVersion],
@@ -15690,6 +15769,7 @@ try{ renderConvergenceAdvisor(res.conv, res.meta ? res.meta.iterations : null); 
         ["WBSTemplate", meta.inputs?.wbsTemplateId], ["RanAt", meta.ranAt],
         ["InputSnapshot", meta.inputs ? "Captured at run start" : "Unavailable for this historical run"]
       ];
+      for(const warning of meta.indexWarnings||[])fields.push(["IndexFallback",warning]);
       if(meta.priorMethodComparison) fields.push(["PreviousMethodComparison",JSON.stringify(meta.priorMethodComparison)]);
       if(meta.layers?.scheduleUnc && meta.inputs){
         const sc = scheduleCaseSettings(meta.inputs.settings);
@@ -18269,6 +18349,7 @@ try{
           runId,
           inputs,
           modelFingerprint: modelFingerprint(inputs),
+          indexWarnings:validateInflation(inputs).warnings,
           engineVersion: DIAG_BUILD,
           methodVersion: "CASE-MC-5.2 / beta-PERT quantile / empirical WBS / lognormal fit v2",
           modelSchema: APP_SCHEMA,
@@ -19885,8 +19966,8 @@ if($("#scenarioSelect")){
           "Steeper curve = less uncertainty; flatter = more uncertainty."
         ]},
         { el:"#rankDriversDetails", title:"Top drivers tornado (Spearman)", bullets:[
-          "Shows which lines most influence total uncertainty (rank correlation).",
-          "Use it to focus sensitivity work on what matters."
+          "Ranks lines by association with total cost. Shared inputs can move multiple lines together.",
+          "Review the equation and its inputs before attributing a change."
         ], pre: ()=>{
           try{ const det = $("#rankDriversDetails"); if(det && det.tagName==="DETAILS") det.open = true; }catch{}
         }},
@@ -20334,6 +20415,14 @@ function openDetailsAncestors(el){
 
     function startTour(mode="quick"){
       tour.steps = getTourSteps(mode);
+      if(desk.ready){
+        for(const step of tour.steps){
+          if(step.el==="#topbar")step.el=".desk-head";
+          if(step.el==="#btnLoadWbs")step.el="#btnWbsLoadLines";
+          if(step.focus==="#cardInputs")step.focus="#desk-inputs";
+          if(step.focus==="#cardOutputs")step.focus="#desk-charts";
+        }
+      }
       tour.idx = 0;
       tour.active = true;
       tour.mode = (/^review/.test(String(mode||"")) ) ? "review" : "quick";
@@ -22801,7 +22890,29 @@ function mountDesk(){
   $("#linesCard>summary").hidden=true;
   move("#drawers","scenarioCard","varsCard","inflationCard","riskRegisterCard","wbsLibraryCard");
   move("#deskConfig","settingsRow","corrRationaleWrap","layersWrap","btnDefaults","btnReset");
-  $("#wbsLibraryCard .cardBody").prepend($("#btnLoadWbs"));
+  const assign=document.createElement("form");
+  assign.id="directAssign";
+  assign.hidden=true;
+  assign.innerHTML='<label>Assign selected lines to WBS <input id="assignCode" required maxlength="120" placeholder="e.g. 1.2.3"></label><button class="primary" type="submit">Apply code</button>';
+  assign.onsubmit=e=>{
+    e.preventDefault();
+    const code=$("#assignCode").value.trim();
+    if(!code || code.split(".").some(k=>!k.trim())){
+      $("#assignCode").setCustomValidity("Enter a WBS code without empty levels.");
+      $("#assignCode").reportValidity();
+      return;
+    }
+    applyWbsToSelected(code);
+  };
+  $("#wbsLibraryCard .cardBody").prepend(assign);
+  $("#assignCode").oninput=e=>e.target.setCustomValidity("");
+  $("#bulkAssignWbs").addEventListener("click",()=>{
+    assign.hidden=false;
+    $("#assignCode").focus();
+    $("#assignCode").select();
+  });
+  $("#bulkClearSel").addEventListener("click",()=>assign.hidden=true);
+
   $("#settingsDesk summary").textContent="Run settings and uncertainty layers";
   $("#inBudget").setAttribute("aria-describedby","budgetText");
   $("#panel-checks").insertAdjacentHTML("beforeend",'<details id="desk-developer"><summary>Input checklist and developer details</summary></details>');
@@ -22854,6 +22965,12 @@ function mountDesk(){
     }
   });
   $("#workspaceHealth").addEventListener("click",e=>{e.stopImmediatePropagation();deskTab("checks");},true);
+  $("#deskSearch").addEventListener("keydown",e=>{
+    if(e.key==="Enter"){
+      e.preventDefault();
+      $("#linesTbody tr:not([hidden]) [data-k=name]")?.focus();
+    }
+  });
   $("#deskSearch").addEventListener("input",()=>{desk.branch="";deskRefresh()});
   $("#deskColumns").addEventListener("change",e=>deskColumns(e.target.value));
   $("#deskAll").onclick=()=>deskSelectBranch("");
@@ -22997,6 +23114,7 @@ function deskRefresh(){
     if(state.lines.some(l=>l.baseMode!=="FORMULA"&&(l.baseCost==null||l.baseCost==="")))throw Error("Enter a base cost for every numeric line.");
     profile=fiscalProfile();
   }catch(e){error=e.message;}
+  $("#directAssign").hidden=!state.ui?.wbsAssignMode || !state.ui?.selectedLineIds?.length;
   const tree=$("#branchRows"), search=$("#deskSearch").value.toLowerCase().trim();
   const titleFor=code=>getWbsTemplate(state.wbsTemplateId)?.nodesByKey?.get(code)?.title?.replace(/ 1\.\.\.n \(Specify\)/g,"")||"";
   const rows=profile?.rows||state.lines.map(l=>({...l,wbs:wbsPrefixes(l.wbs).at(-1)}));
@@ -23025,11 +23143,13 @@ function deskRefresh(){
   $("#deskMissing").setAttribute("aria-pressed",String(desk.branch==="UNASSIGNED"));
   $("#deskFold").textContent=desk.folded.size?"Expand all":"Collapse all";
   $("#treeUnit").textContent=state.settings.outputBasis+" USD";
+  $("#workspaceName").title=$("#workspaceName").textContent;
   const focused=tree.contains(document.activeElement)?document.activeElement.dataset.key:null;
   const previous=tree.scrollTop;
   const frag=document.createDocumentFragment();
   const parents=new Set(groups.flatMap(g=>g.parents));
   const money=v=>profile?fiscalMoney(v):"—";
+  const treeMoney=v=>profile && money(v).length>10 ? fmtMoney(v) : money(v);
   let selected;
   for(const g of groups){
     const k=g.key;
@@ -23038,17 +23158,17 @@ function deskRefresh(){
     button.dataset.key=k;
     const title=k==="UNASSIGNED"?"Unassigned":titleFor(k);
     const label=k==="UNASSIGNED"?title:k+(title?"  "+title:"");
-    const direct=g.direct.length?money(fiscalSum(g.direct.map(r=>r.total))):"—";
+    const direct=g.direct.length?fiscalSum(g.direct.map(r=>r.total)):null;
     button.setAttribute("role","treeitem");
     button.setAttribute("aria-level",g.depth+1);
     button.setAttribute("aria-selected",String(desk.branch===k));
     button.style.setProperty("--depth",Math.min(g.depth,6));
-    button.title=label+" · Direct "+direct+" · Roll-up "+money(g.total);
+    button.title=label+" · Direct "+(direct===null?"—":money(direct))+" · Roll-up "+money(g.total);
     button.setAttribute("aria-label",button.title);
     button.tabIndex=-1;
     const expanded=!!search||!desk.folded.has(k);
     if(parents.has(k))button.setAttribute("aria-expanded",String(expanded));
-    button.innerHTML=`<span><b>${parents.has(k)?(expanded?"⌄":"›"):""}</b>${escapeHtml(label)}</span><span>${direct}</span><span>${money(g.total)}</span>`;
+    button.innerHTML=`<span><b>${parents.has(k)?(expanded?"⌄":"›"):""}</b>${escapeHtml(label)}</span><span>${direct===null?"—":treeMoney(direct)}</span><span>${treeMoney(g.total)}</span>`;
     button.onclick=e=>{
       if(e.target.tagName==="B"&&parents.has(k)){
         if(expanded)desk.folded.add(k);else desk.folded.delete(k);
@@ -23071,7 +23191,15 @@ function deskRefresh(){
     const inspect=tr.querySelector("[data-act=trace]");
     if(inspect)inspect.title="Assumptions, sources and equation for "+r?.name;
     const select=tr.querySelector('[data-k="dist"]');
-    if(select)select.title=distSemantics(select.value).long;
+    if(select){
+      select.title=distSemantics(select.value).long;
+      const labels={PERT:"PERT",TRI:"Triangular",DET:"Fixed",NORM:"Normal",LOGN_Q:"Logn P10/90",LOGN:"Logn base",UNIF:"Uniform"};
+      for(const option of select.options){
+        if(!labels[option.value] || option.textContent===labels[option.value])continue;
+        option.title=option.textContent;
+        option.textContent=labels[option.value];
+      }
+    }
     const name=tr.querySelector('[data-k="name"]');
     if(name)name.title=name.value;
   }
@@ -23510,6 +23638,18 @@ const runEvidence = (() => {
       return db;
     }).catch(storageFailed).finally(() => {
       restored = true;
+      const id=state.lastMeta?.runId, saved=recent.get(id);
+      // Only join the two stores on an exact run, method and captured-input match.
+      if(!lastResultsFull && !activeSimulation && id && saved?.meta?.runId===id &&
+         saved.totals?.length===state.lastMeta.iterations && state.lastMeta.inputs &&
+         state.lastMeta.methodVersion===saved.meta.methodVersion && state.lastFy &&
+         modelSignature(saved.meta.inputs)===modelSignature(state.lastMeta.inputs) &&
+         stableModelJSON(state.lastSummary)===stableModelJSON(saved.summary)){
+        lastResultsFull={...getLastResultsForExport(),totals:Array.from(saved.totals),conv:saved.conv||null};
+        refreshRunStamp();
+        updateBudgetProbability();
+        if(desk.active==="charts")renderDeskCharts();
+      }
       if(isOpen()) renderComparison();
       if(pin) changed();
     });
@@ -23521,6 +23661,7 @@ const runEvidence = (() => {
   function record(result){
     if(!result?.meta?.inputs || !result.meta.runId || !result.totals?.length || diagnosticChild) return;
     const saved = snapshot(result), id = saved.meta.runId;
+    saved.conv=result.conv || null;
     recent.set(id,saved);
     candidateId = id;
     const keep = new Set(["pin", ...historyIds()]);
@@ -23531,7 +23672,6 @@ const runEvidence = (() => {
         for(const key of e.target.result) if(!keep.has(key)) store.delete(key);
       };
     });
-    if(isOpen()) renderComparison();
   }
   function clear(){
     pin = null;
@@ -24135,7 +24275,7 @@ function casePlot(result,kind,baseline=null){
     }
   };
   if(kind==="rank"){
-    const drivers=(result.rankDrivers||state.lastRankDrivers||[]).filter(d=>Number.isFinite(d.rho)).slice(0,8);
+    const drivers=(result.rankDrivers||[]).filter(d=>Number.isFinite(d.rho)).slice(0,8);
     const mid=500;
     body+=rule(mid,top,mid,bottom);
     drivers.forEach((d,i)=>{
@@ -24203,7 +24343,7 @@ function casePlot(result,kind,baseline=null){
       const px=x(s.p80),py=y(rank);
       body+=rule(px,py,px,bottom,teal,'stroke-dasharray="4 4"')+
         `<circle cx="${px}" cy="${py}" r="5" fill="${teal}" stroke="#fff" stroke-width="2"/>`+
-        txt(px+(px<440?10:-10),py+24,"P80  "+fmt(s.p80),px<440?"start":"end",14,teal);
+        txt(px+(px<642?12:-12),py+(px<642 || py<105?24:-14),"P80  "+fmt(s.p80),px<642?"start":"end",14,teal);
       note=overlay?"Solid = current run   ·   Dashed = pinned "+baseline.meta.runId.slice(0,8)+" ("+overlay.length.toLocaleString("en-US")+" trials)":"Share of trials at or below each total cost, including ties.";
     }
   }
@@ -24242,7 +24382,7 @@ function renderDeskCharts(){
   $("#plotArea").innerHTML=svg||'<p>'+(r?'Rerun to restore the trial distribution. Fiscal-year results remain in the saved summary.':'Run the estimate to see its cost distribution and funding confidence.')+'</p>';
   $("#savePlot").disabled=$("#plotData").disabled=!svg;
   $("#summaryGrid").hidden=!valid;
-  if(svg)refreshOutputCanvasesOnToggle();
+  if(svg && $("#runTables").open)refreshOutputCanvasesOnToggle();
 }
 function setupCharts(){
   const details=document.createElement("details");
@@ -24971,15 +25111,16 @@ function setupCharts(){
                   </div>
 
                   <h3>5‑Minute Quick Start</h3>
-                  <p>This is the fastest path to a defensible “first run” you can iterate on.</p>
+                  <p>Start with the synthetic estimate, open a named scenario from the header, or import an editable package.</p>
                   <ol>
-                    <li>Click <span class="helpCode">Recommended defaults</span> to apply stable settings (does not change your cost lines).</li>
-                    <li>Add or edit at least one cost line: <span class="helpCode">Base cost</span>, <span class="helpCode">Distribution</span>, and <span class="helpCode">Start/End</span>.</li>
-                    <li>Pick a phasing method (Fiscal / Partial Fiscal / Trapezoid). Use Trapezoid when cost ramps up/down over time.</li>
-                    <li>Click <span class="helpCode">Run</span> to simulate.</li>
-                    <li>Read the KPIs (Mean / P50 / P80) and the S‑curve. Use <span class="helpCode">P80 − P50</span> as a simple risk margin.</li>
-                    <li>After a run, use top‑bar <span class="helpCode">Export</span> for results CSV, and <span class="helpCode">Export Pack</span> to share inputs for reproducibility.</li>
+                    <li>In <b>WBS &amp; Inputs</b>, search by code or line name. Expand the tree with the arrows. Direct cost belongs to that code. Roll-up includes its descendants.</li>
+                    <li>Edit a base cost or use <b>Edit</b> for an equation. The grid uses base-year inputs. Choose <b>Dates &amp; phasing</b> to change timing. Use Alt + arrow keys between editable cells.</li>
+                    <li>In <b>FY Profile</b>, check the point estimate by year. A dash means the year does not apply. A dagger marks a provisional index. Select an amount to inspect its source.</li>
+                    <li>Choose <b>Run settings</b> to review base year, output basis, sampling and uncertainty layers. Review <b>Diagnostics</b> before running.</li>
+                    <li>Choose <b>Run estimate</b>. Charts shows the last successful run. The header flags subsequent edits. Choose <b>Download decision report</b> for a briefing with its captured model.</li>
+                    <li>In <b>Compare Runs</b>, pin a baseline before editing and rerunning. The pin is stored on this device independently of the six recent runs. Export evidence JSON to keep both input snapshots.</li>
                   </ol>
+                  <p>Use Export for the last completed results CSV. To transfer current inputs, use the scenario menu’s Export Package. Clear browser data only after downloading any models or evidence you need.</p>
                   <div class="helpCallout">
                     <strong>Tip:</strong> Hold <span class="helpCode">Shift</span> while clicking <span class="helpCode">Run</span> to execute a quick self‑check (inputs + wiring) before you brief.
                   </div>
@@ -25101,7 +25242,7 @@ function setupCharts(){
   <b>5) Run & interpret</b>
   <ul>
     <li>Pick iterations + sampling method</li>
-    <li>Read P50/P80/P90 + Budget Probability</li>
+    <li>Check P50, P80, P90 and the covered trial count at the proposed budget.</li>
     <li>Use Top Drivers to prioritize refinement</li>
   </ul>
 </details>
@@ -25510,7 +25651,8 @@ function setupCharts(){
 </details>
 
 <details class="helpDetails">
-  <summary>Advanced: choosing a budget point</summary>
+  <summary>Choosing a budget point</summary>
+  <p>CASE reports the sorted trial at zero-based index round(p × (N − 1)). The ≥ buttons instead find the minimum cent budget covering ceil(p × N) trials. Ties count. With totals $1 through $504, P80 displays $403 but 403 of 504 is below 80%. The floor is $404.</p>
   <p>Common choices: P50 for balanced planning, P80 for conservative budgeting, or a policy-driven confidence level. Tail choice should match consequence of overrun.</p>
 </details>
 

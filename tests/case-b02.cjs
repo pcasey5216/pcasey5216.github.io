@@ -75,7 +75,10 @@ async function exercise() {
     assert.equal(edited, clean);
     assert.equal(after, clean);
     assert.match(beforeReload, /edited since run/i);
-    assert.match(await stamp(), /summary only/i);
+    await page.waitForFunction(()=>runEvidence.ready);
+    assert.match(await stamp(), /edited since run/i);
+    assert.doesNotMatch(await stamp(), /summary only/i);
+    assert.deepEqual(await page.evaluate(()=>[lastResultsFull.totals.length,lastResultsFull.totals[0],lastResultsFull.totals.at(-1)]),[10000,100,100]);
     assert.equal(pe, '$100');
     assert.equal(await page.locator('#statPEPct .v').textContent(), 'P100');
     assert.deepEqual(rootFy.slice(1).map(s => s.trim()), ['$50', '$50', '$100']);

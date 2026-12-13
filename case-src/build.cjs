@@ -7,7 +7,7 @@ for(const ext of ['css','js']){
   const begin='/* CASE workbench '+ext+' */',end='/* End CASE workbench '+ext+' */';
   const names=['workspace','fiscal','compare','checks','charts'];
   const files=names.map(name=>path.join(__dirname,name+'.'+ext));
-  const contents=files.filter(file=>fs.existsSync(file)).map(file=>fs.readFileSync(file,'utf8').trim()).join('\n\n').replace(/\r\n/g,'\n');
+  const contents=files.map(file=>fs.readFileSync(file,'utf8').trim()).join('\n\n').replace(/\r\n/g,'\n');
   const block=begin+'\n'+contents+'\n'+end;
   if(html.includes(begin))html=html.slice(0,html.indexOf(begin))+block+html.slice(html.indexOf(end)+end.length);
   else {

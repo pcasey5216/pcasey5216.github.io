@@ -76,7 +76,29 @@ function mountDesk(){
   $("#linesCard>summary").hidden=true;
   move("#drawers","scenarioCard","varsCard","inflationCard","riskRegisterCard","wbsLibraryCard");
   move("#deskConfig","settingsRow","corrRationaleWrap","layersWrap","btnDefaults","btnReset");
-  $("#wbsLibraryCard .cardBody").prepend($("#btnLoadWbs"));
+  const assign=document.createElement("form");
+  assign.id="directAssign";
+  assign.hidden=true;
+  assign.innerHTML='<label>Assign selected lines to WBS <input id="assignCode" required maxlength="120" placeholder="e.g. 1.2.3"></label><button class="primary" type="submit">Apply code</button>';
+  assign.onsubmit=e=>{
+    e.preventDefault();
+    const code=$("#assignCode").value.trim();
+    if(!code || code.split(".").some(k=>!k.trim())){
+      $("#assignCode").setCustomValidity("Enter a WBS code without empty levels.");
+      $("#assignCode").reportValidity();
+      return;
+    }
+    applyWbsToSelected(code);
+  };
+  $("#wbsLibraryCard .cardBody").prepend(assign);
+  $("#assignCode").oninput=e=>e.target.setCustomValidity("");
+  $("#bulkAssignWbs").addEventListener("click",()=>{
+    assign.hidden=false;
+    $("#assignCode").focus();
+    $("#assignCode").select();
+  });
+  $("#bulkClearSel").addEventListener("click",()=>assign.hidden=true);
+
   $("#settingsDesk summary").textContent="Run settings and uncertainty layers";
   $("#inBudget").setAttribute("aria-describedby","budgetText");
   $("#panel-checks").insertAdjacentHTML("beforeend",'<details id="desk-developer"><summary>Input checklist and developer details</summary></details>');
@@ -129,6 +151,12 @@ function mountDesk(){
     }
   });
   $("#workspaceHealth").addEventListener("click",e=>{e.stopImmediatePropagation();deskTab("checks");},true);
+  $("#deskSearch").addEventListener("keydown",e=>{
+    if(e.key==="Enter"){
+      e.preventDefault();
+      $("#linesTbody tr:not([hidden]) [data-k=name]")?.focus();
+    }
+  });
   $("#deskSearch").addEventListener("input",()=>{desk.branch="";deskRefresh()});
   $("#deskColumns").addEventListener("change",e=>deskColumns(e.target.value));
   $("#deskAll").onclick=()=>deskSelectBranch("");
@@ -272,6 +300,7 @@ function deskRefresh(){
     if(state.lines.some(l=>l.baseMode!=="FORMULA"&&(l.baseCost==null||l.baseCost==="")))throw Error("Enter a base cost for every numeric line.");
     profile=fiscalProfile();
   }catch(e){error=e.message;}
+  $("#directAssign").hidden=!state.ui?.wbsAssignMode || !state.ui?.selectedLineIds?.length;
   const tree=$("#branchRows"), search=$("#deskSearch").value.toLowerCase().trim();
   const titleFor=code=>getWbsTemplate(state.wbsTemplateId)?.nodesByKey?.get(code)?.title?.replace(/ 1\.\.\.n \(Specify\)/g,"")||"";
   const rows=profile?.rows||state.lines.map(l=>({...l,wbs:wbsPrefixes(l.wbs).at(-1)}));
@@ -300,11 +329,13 @@ function deskRefresh(){
   $("#deskMissing").setAttribute("aria-pressed",String(desk.branch==="UNASSIGNED"));
   $("#deskFold").textContent=desk.folded.size?"Expand all":"Collapse all";
   $("#treeUnit").textContent=state.settings.outputBasis+" USD";
+  $("#workspaceName").title=$("#workspaceName").textContent;
   const focused=tree.contains(document.activeElement)?document.activeElement.dataset.key:null;
   const previous=tree.scrollTop;
   const frag=document.createDocumentFragment();
   const parents=new Set(groups.flatMap(g=>g.parents));
   const money=v=>profile?fiscalMoney(v):"—";
+  const treeMoney=v=>profile && money(v).length>10 ? fmtMoney(v) : money(v);
   let selected;
   for(const g of groups){
     const k=g.key;
@@ -313,17 +344,17 @@ function deskRefresh(){
     button.dataset.key=k;
     const title=k==="UNASSIGNED"?"Unassigned":titleFor(k);
     const label=k==="UNASSIGNED"?title:k+(title?"  "+title:"");
-    const direct=g.direct.length?money(fiscalSum(g.direct.map(r=>r.total))):"—";
+    const direct=g.direct.length?fiscalSum(g.direct.map(r=>r.total)):null;
     button.setAttribute("role","treeitem");
     button.setAttribute("aria-level",g.depth+1);
     button.setAttribute("aria-selected",String(desk.branch===k));
     button.style.setProperty("--depth",Math.min(g.depth,6));
-    button.title=label+" · Direct "+direct+" · Roll-up "+money(g.total);
+    button.title=label+" · Direct "+(direct===null?"—":money(direct))+" · Roll-up "+money(g.total);
     button.setAttribute("aria-label",button.title);
     button.tabIndex=-1;
     const expanded=!!search||!desk.folded.has(k);
     if(parents.has(k))button.setAttribute("aria-expanded",String(expanded));
-    button.innerHTML=`<span><b>${parents.has(k)?(expanded?"⌄":"›"):""}</b>${escapeHtml(label)}</span><span>${direct}</span><span>${money(g.total)}</span>`;
+    button.innerHTML=`<span><b>${parents.has(k)?(expanded?"⌄":"›"):""}</b>${escapeHtml(label)}</span><span>${direct===null?"—":treeMoney(direct)}</span><span>${treeMoney(g.total)}</span>`;
     button.onclick=e=>{
       if(e.target.tagName==="B"&&parents.has(k)){
         if(expanded)desk.folded.add(k);else desk.folded.delete(k);
@@ -346,7 +377,15 @@ function deskRefresh(){
     const inspect=tr.querySelector("[data-act=trace]");
     if(inspect)inspect.title="Assumptions, sources and equation for "+r?.name;
     const select=tr.querySelector('[data-k="dist"]');
-    if(select)select.title=distSemantics(select.value).long;
+    if(select){
+      select.title=distSemantics(select.value).long;
+      const labels={PERT:"PERT",TRI:"Triangular",DET:"Fixed",NORM:"Normal",LOGN_Q:"Logn P10/90",LOGN:"Logn base",UNIF:"Uniform"};
+      for(const option of select.options){
+        if(!labels[option.value] || option.textContent===labels[option.value])continue;
+        option.title=option.textContent;
+        option.textContent=labels[option.value];
+      }
+    }
     const name=tr.querySelector('[data-k="name"]');
     if(name)name.title=name.value;
   }

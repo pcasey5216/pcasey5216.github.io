@@ -54,6 +54,18 @@ const runEvidence = (() => {
       return db;
     }).catch(storageFailed).finally(() => {
       restored = true;
+      const id=state.lastMeta?.runId, saved=recent.get(id);
+      // Only join the two stores on an exact run, method and captured-input match.
+      if(!lastResultsFull && !activeSimulation && id && saved?.meta?.runId===id &&
+         saved.totals?.length===state.lastMeta.iterations && state.lastMeta.inputs &&
+         state.lastMeta.methodVersion===saved.meta.methodVersion && state.lastFy &&
+         modelSignature(saved.meta.inputs)===modelSignature(state.lastMeta.inputs) &&
+         stableModelJSON(state.lastSummary)===stableModelJSON(saved.summary)){
+        lastResultsFull={...getLastResultsForExport(),totals:Array.from(saved.totals),conv:saved.conv||null};
+        refreshRunStamp();
+        updateBudgetProbability();
+        if(desk.active==="charts")renderDeskCharts();
+      }
       if(isOpen()) renderComparison();
       if(pin) changed();
     });
@@ -65,6 +77,7 @@ const runEvidence = (() => {
   function record(result){
     if(!result?.meta?.inputs || !result.meta.runId || !result.totals?.length || diagnosticChild) return;
     const saved = snapshot(result), id = saved.meta.runId;
+    saved.conv=result.conv || null;
     recent.set(id,saved);
     candidateId = id;
     const keep = new Set(["pin", ...historyIds()]);
@@ -75,7 +88,6 @@ const runEvidence = (() => {
         for(const key of e.target.result) if(!keep.has(key)) store.delete(key);
       };
     });
-    if(isOpen()) renderComparison();
   }
   function clear(){
     pin = null;

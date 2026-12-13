@@ -2,7 +2,9 @@
 const {chromium}=require('playwright');
 const fs=require('node:fs'),path=require('node:path'),{pathToFileURL}=require('node:url');
 const [out,stage]=process.argv.slice(2);
-const entry=pathToFileURL(path.resolve(__dirname,'../Cost_Analysis_Simulation_Engine.html')).href;
+fs.mkdirSync(out,{recursive:true});
+const count=Number(process.env.CASE_TRIALS || 10000);
+const entry=pathToFileURL(process.env.CASE_HTML||path.resolve(__dirname,'../Cost_Analysis_Simulation_Engine.html')).href;
 (async()=>{
   const b=await chromium.launch({executablePath:process.env.CHROME_PATH || 'C:/Program Files/Google/Chrome/Application/chrome.exe'});
   const results=[], errors=[];
@@ -22,7 +24,10 @@ const entry=pathToFileURL(path.resolve(__dirname,'../Cost_Analysis_Simulation_En
         console.log(await p.evaluate(()=>({title:document.title,settings:state.settings,keys:Object.keys(localStorage),
           gates:['5000000','5,000,000','$5,000,000','5M','5,,00'].map(s=>{document.querySelector('#inBudget').value=s;return [s,parseMoneyInput(s),getTourSteps('presenter_demo')[2].waitForState()]})})));
       }
-      const row=await p.evaluate(async()=>{
+      const row=await p.evaluate(async count=>{
+        const n=document.querySelector('#inIterations');
+        n.value=String(count); n.dispatchEvent(new Event('change',{bubbles:true}));
+        document.querySelector('#inBudget').value='';
         const frame=()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
         await frame();
         const el=document.querySelector('#linesTbody [data-k="baseCost"]');
@@ -38,8 +43,8 @@ const entry=pathToFileURL(path.resolve(__dirname,'../Cost_Analysis_Simulation_En
         while(!state.lastMeta?.runId && performance.now()-t < 15000)await new Promise(r=>setTimeout(r,5));
         if(!state.lastMeta?.runId)throw Error(document.querySelector('#statusBox').textContent);
         const {ms,seed,iterations,sampling,inputs,outputBasis}=state.lastMeta;
-        return {handler,paint,elapsed:performance.now()-t,ms,seed,iterations,sampling,outputBasis,base:inputs.lines[0].baseCost,pe:state.lastSummary.pe,mean:state.lastSummary.mean,p80:state.lastSummary.p80};
-      });
+        return {handler,paint,elapsed:performance.now()-t,ms,seed,iterations,sampling,outputBasis,base:inputs.lines.find(l=>l.baseMode==='NUMBER').baseCost,pe:state.lastSummary.pe,mean:state.lastSummary.mean,p80:state.lastSummary.p80};
+      },count);
       if(i>=0)results.push({load,...row});
       await p.close();
     }
