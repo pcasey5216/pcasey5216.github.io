@@ -2389,7 +2389,7 @@ body.layout-stack.layout-swap #cardInputs{ order: 2; }
             </summary>
             <div class="cardBody">
               <div class="hint" id="inflationByOnlyHint" style="margin-top:0">
-                Set <b>Output basis</b> to <b>TY</b> to edit appropriation indices. (You can keep this collapsed most of the time.)
+                Dollar and rate inputs from another base year use these indices even for BY output.
               </div>
 <div id="inflationEditor" class="inflationEditor" aria-label="Inflation indices editor">
               <div class="inflationHeader">
@@ -3699,7 +3699,7 @@ function nowStamp(){
       const y = Number(m[1]), mo = Number(m[2])-1, d = Number(m[3]);
       if(!Number.isFinite(y) || !Number.isFinite(mo) || !Number.isFinite(d)) return null;
       const dt = new Date(Date.UTC(y, mo, d));
-      return Number.isNaN(dt.getTime()) ? null : dt;
+      return dt.getUTCFullYear() === y && dt.getUTCMonth() === mo && dt.getUTCDate() === d ? dt : null;
     }
     function fiscalYearOfUTC(dateUTC){
       const y = dateUTC.getUTCFullYear();
@@ -5535,7 +5535,6 @@ if(typeof s.layers.costUnc === "undefined") s.layers.costUnc = true;
       pruneSelectedIds();
       saveState();
       render();
-      clearResultsForNewInputs();
       setStatus("good", (mode==="redo") ? "Redo complete." : "Undo complete.",
         entry.label ? ((mode==="redo") ? ("Redid: " + entry.label) : ("Undid: " + entry.label)) : "");
     }
@@ -5604,7 +5603,7 @@ if(typeof s.layers.costUnc === "undefined") s.layers.costUnc = true;
       // Don't record per-click selection toggles
       if(el.classList && el.classList.contains("rowSelect")) return false;
       // Track common editable fields (lines + vars + settings where we add data-k)
-      if(el.dataset && el.dataset.k) return true;
+      if(el.dataset && (el.dataset.k || el.dataset.inflation)) return true;
       // Track fx/phasing modal textarea, etc.
       const id = String(el.id||"");
       if(id==="fxText" || id==="phStart" || id==="phEnd") return true;
@@ -5741,6 +5740,7 @@ if(typeof s.layers.costUnc === "undefined") s.layers.costUnc = true;
           meta: state.meta || null,
           lastMeta: state.lastMeta || null,
           reviewDecision: state.reviewDecision || null,
+          lastBudget: state.lastBudget ?? null,
           runHistory: state.runHistory || [],
           lastSummary: state.lastSummary || null,
           lastFy: state.lastFy || null,
@@ -5911,8 +5911,6 @@ if(typeof s.layers.costUnc === "undefined") s.layers.costUnc = true;
       const out = [];
       const usedIds = new Set();
       const sourceOrder = [];
-      const today = new Date().toISOString().slice(0,10);
-      const dfltEnd = new Date(Date.now()+1000*60*60*24*180).toISOString().slice(0,10);
 
       (lines||[]).forEach((ln, i)=>{
         const row = Number(ln?._row || ln?.__row || (i+2));
@@ -5961,8 +5959,8 @@ if(typeof s.layers.costUnc === "undefined") s.layers.costUnc = true;
         // Phasing (friendly columns + JSON)
         const phDef = ((ln?.phasing && typeof ln.phasing === "object" && !Array.isArray(ln.phasing)) ? ln.phasing :
                        ((ln?.Phasing && typeof ln.Phasing === "object" && !Array.isArray(ln.Phasing)) ? ln.Phasing : null));
-        const start = parseDateLoose(ln?.start ?? ln?.Start ?? ln?.start_date ?? ln?.startDate) || parseDateLoose(phDef?.start) || today;
-        const end = parseDateLoose(ln?.end ?? ln?.End ?? ln?.end_date ?? ln?.endDate) || parseDateLoose(phDef?.end) || dfltEnd;
+        const start = parseDateLoose(ln?.start ?? ln?.Start ?? ln?.start_date ?? ln?.startDate) || parseDateLoose(phDef?.start);
+        const end = parseDateLoose(ln?.end ?? ln?.End ?? ln?.end_date ?? ln?.endDate) || parseDateLoose(phDef?.end);
 
         const phase = phaseFromAny(
           ln?.phase_method ?? ln?.phaseMethod ?? ln?.phase ?? ln?.Phase ?? ln?.PhasingPhase ??
@@ -5985,6 +5983,9 @@ if(typeof s.layers.costUnc === "undefined") s.layers.costUnc = true;
           if(pt) phObj = { type: pt, start, end, fy:{}, rampPct, skew };
         }
         phObj = sanitizePhasingDef(phObj, { start, end, phase, rampPct, skew });
+        if(!ln?.fyDriver && phObj.type !== "CUSTOM_FY" && (!parseDateUTC(start) || !parseDateUTC(end))){
+          errs.push({level:"warn", msg:"Row " + row + " needs calendar dates. Enter start and end before running."});
+        }
 
         // APPN
         const apRaw = String(ln?.appn ?? ln?.APPN ?? ln?.Appn ?? ln?.appropriation ?? ln?.appropriationcode ?? ln?.colorofmoney ?? "").trim();
@@ -7098,7 +7099,10 @@ function safeParseJSON(raw){
       }
       if(p.settings && Object.hasOwn(p.settings,"layers") && !record(p.settings.layers)) throw new Error("Invalid uncertainty layers.");
       for(const [appn,table] of Object.entries(p.inflationTables || {})){
-        if(!record(table) || !record(table.levels)) throw new Error("Invalid inflation table for " + appn + ".");
+        if(!normalizeAppn(appn) || !record(table) || !record(table.levels)) throw new Error("Invalid inflation table for " + appn + ".");
+        for(const [fy,value] of Object.entries(table.levels)){
+          if(!/^FY\d{4}$/.test(fy) || !Number.isFinite(value) || value <= 0) throw new Error(appn + " " + fy + " needs a positive numeric index level. Omit a missing value.");
+        }
       }
       const riskError = riskInputError(p.settings?.riskEvents);
       if(riskError) throw new Error(riskError);
@@ -7655,9 +7659,6 @@ return;
         if(typeof state.inflationTables[c].label === "undefined") state.inflationTables[c].label = appnCommonLabel(c);
         if(!state.inflationTables[c].levels || typeof state.inflationTables[c].levels !== "object") state.inflationTables[c].levels = {};
       }
-      // seed BY as 1.000 if absent
-      const byKey = `FY${clampInt(state.settings?.baseYearFY ?? fiscalYearOfUTC(new Date()), 1950, 2100)}`;
-      if(typeof state.inflationTables[c].levels[byKey] === "undefined") state.inflationTables[c].levels[byKey] = 1.0;
       return state.inflationTables[c];
     }
 
@@ -7684,6 +7685,10 @@ return;
       for(const a of activeRiskAllocations(st)){
         if(Number.isInteger(a.fy) && a.fy >= 1950 && a.fy <= 2100) fySet.add("FY" + a.fy);
       }
+      // A rate or dollar variable may originate before the first cost year.
+      for(const v of st.vars || []){
+        if(varUsesBasis(v.unit) && v.basis === "BY" && Number.isInteger(v.byFY)) fySet.add("FY"+v.byFY);
+      }
       // always include BY key
       const byFY = clampInt(st.settings?.baseYearFY ?? fiscalYearOfUTC(new Date()), 1950, 2100);
       fySet.add(`FY${byFY}`);
@@ -7692,58 +7697,6 @@ return;
         for(let y=byFY;y<byFY+5;y++) fySet.add(`FY${y}`);
       }
       return Array.from(fySet).sort((a,b)=>Number(a.slice(2))-Number(b.slice(2)));
-    }
-
-    function inflationCoverageReport(st, fyKeys){
-      const warnings = [];
-      const s = st.settings || {};
-      const outBasis = (String(s.outputBasis||"BY").toUpperCase()==="TY") ? "TY" : "BY";
-      if(outBasis!=="TY") return {warnings, missing:false, detail:""};
-
-      const byKey = `FY${clampInt(s.baseYearFY ?? fiscalYearOfUTC(new Date()), 1950, 2100)}`;
-      const used = new Set();
-      for(const ln of [...(st.lines||[]), ...activeRiskAllocations(st)]){
-        const c = normalizeAppn(ln.appn) || "3400";
-        used.add(c);
-      }
-
-      const compress = (years)=>{
-        const ys = Array.from(new Set((years||[]).filter(y=>Number.isFinite(y)).map(y=>Number(y)))).sort((a,b)=>a-b);
-        if(!ys.length) return "";
-        const out = [];
-        let a = ys[0], b = ys[0];
-        for(let i=1;i<ys.length;i++){
-          const y = ys[i];
-          if(y === b+1){ b = y; continue; }
-          out.push(a===b ? `FY${a}` : `FY${a}–FY${b}`);
-          a = b = y;
-        }
-        out.push(a===b ? `FY${a}` : `FY${a}–FY${b}`);
-        return out.join(", ");
-      };
-
-      const missingBits = [];
-      for(const appn of Array.from(used).sort()){
-        const t = st.inflationTables?.[appn];
-        if(!t){ missingBits.push(`${appn}: no table`); continue; }
-        if(typeof t.levels[byKey] === "undefined") missingBits.push(`${appn}: missing ${byKey}`);
-
-        const missYears = [];
-        for(const fy of fyKeys){
-          const v = t.levels[fy];
-          const num = Number(v);
-          if(!(typeof v !== "undefined" && Number.isFinite(num) && num > 0)){
-            missYears.push(Number(String(fy).slice(2)));
-          }
-        }
-        if(missYears.length){
-          missingBits.push(`${appn}: missing ${missYears.length}/${fyKeys.length}${compress(missYears) ? ` (${compress(missYears)})` : ""}`);
-        }
-      }
-      if(missingBits.length){
-        warnings.push("Inflation (TY): some index levels are missing. CASE will forward‑fill from the nearest available year; use Auto‑fill gaps for cleaner tables.");
-      }
-      return {warnings, missing: missingBits.length>0, detail: missingBits.join(" • ")};
     }
 
     function renderInflationEditor(){
@@ -7759,8 +7712,7 @@ return;
       if(bySpan2) bySpan2.textContent = byTxt;
       const byOnly = $("#inflationByOnlyHint");
       if(byOnly) byOnly.style.display = (outBasis==="TY") ? "none" : "";
-      editor.style.display = (outBasis==="TY") ? "" : "none";
-      if(outBasis!=="TY") return;
+      editor.style.display = "";
 
       const fyKeys = getGlobalFyKeysForInflation(state);
       // Ensure tables exist for any used APPN (and seed BY)
@@ -7815,12 +7767,12 @@ return;
       }
 
       // missing hint
-      const rep = inflationCoverageReport(state, fyKeys);
+      const rep = validateInflation(state);
       const h = $("#inflationMissingHint");
       if(h){
         if(rep.missing){
           h.style.display = "";
-          h.textContent = rep.detail ? `Missing / partial tables: ${rep.detail} — Quick fix: Auto-fill gaps.` : "Some index levels are missing. Quick fix: Auto-fill gaps.";
+          h.textContent = rep.detail;
         } else {
           h.style.display = "none";
           h.textContent = "";
@@ -7951,8 +7903,8 @@ return;
     function runQuickFix(action){
       const a = String(action||"").trim();
       if(a === "inflAutoFillAll"){
+        pushUndo("Fill missing index levels");
         const r = autoFillInflationAllTables(state);
-        clearResultsForNewInputs();
         saveState();
         render();
         if(r.totalFilled>0){
@@ -8600,6 +8552,7 @@ function setStatus(kind, title, msg){
       const ids = selectedSet();
       const exact = wbsClean(wbsKey);
       if(!exact || ids.size===0) return;
+      pushUndo("Assign WBS");
       for(const ln of (state.lines||[])){
         if(ids.has(ln.id)) ln.wbs = exact;
       }
@@ -8930,9 +8883,9 @@ function setStatus(kind, title, msg){
           }
         }
       }else{
-        base = Number(ln.baseCost);
+        base = ln.baseCost == null || ln.baseCost === "" ? NaN : Number(ln.baseCost);
         if(!Number.isFinite(base) || base < 0){
-          errors.push(`${tag}: base cost must be ≥ 0.`);
+          errors.push(`${tag}: enter a base cost of zero or more.`);
           setField("baseCost","error","Base cost must be a number ≥ 0.");
         }
       }
@@ -8975,8 +8928,10 @@ function setStatus(kind, title, msg){
       // Annual formulas take their fiscal years from the selected series.
       if(!(mode === "FORMULA" && ln.fyDriver)){
       // Dates
+      const customYears = ln.phasing?.type === "CUSTOM_FY" && buildCustomFyWeights(ln.phasing.fy).fyKeys.length;
       const start = parseDateUTC(ln.start);
       const end = parseDateUTC(ln.end);
+      if(!customYears){
       if(!start){ errors.push(`${tag}: start date invalid.`); setField("start","error","Start date is invalid."); }
       if(!end){ errors.push(`${tag}: end date invalid.`); setField("end","error","End date is invalid."); }
       if(start && end && end < start){
@@ -8984,6 +8939,7 @@ function setStatus(kind, title, msg){
         setField("end","error","End date must be on/after Start date.");
       }
 
+      }
       // Phasing selection
       const phase = String(ln.phase||"PARTIAL_FISCAL").toUpperCase();
       if(!["PARTIAL_FISCAL","FISCAL_ROUND","UNIFORM","TRAP"].includes(phase)){
@@ -9018,8 +8974,11 @@ function setStatus(kind, title, msg){
         if(t === "CUSTOM_FY"){
           const fy = (ph && ph.fy && typeof ph.fy === "object") ? ph.fy : {};
           const keys = Object.keys(fy).map(k=>String(k||"").trim().toUpperCase()).filter(k=>/^FY\d{4}$/.test(k)).sort((a,b)=>Number(a.slice(2))-Number(b.slice(2)));
-          if(keys.length===0){
-            warnings.push(`${tag}: Custom FY has no FY weights.`);
+          if(keys.some(k => !Number.isFinite(Number(fy[k])) || Number(fy[k]) < 0)){
+            errors.push(tag + ": custom FY weights must be finite and nonnegative.");
+            setField("phase","error","Use nonnegative fiscal-year weights.");
+          } else if(!customYears){
+            warnings.push(tag + ": Custom FY has no positive weights. CASE will use the line dates.");
             setField("phase","warn","Custom FY has no FY weights.");
           } else {
             let sum=0;
@@ -9062,8 +9021,8 @@ function setStatus(kind, title, msg){
             if(Number.isFinite(w)) sumW += w;
           }
           if(keys.length===0){
-            warnings.push(`${tag}: phasing produced no FY buckets (check Start/End).`);
-            setField("phase","warn","Phasing produced no FY buckets (check Start/End).");
+            errors.push(`${tag}: phasing produced no FY buckets (check Start/End).`);
+            setField("phase","error","Phasing produced no FY buckets (check Start/End).");
           } else if(!Number.isFinite(sumW) || Math.abs(sumW - 1) > 1e-6){
             warnings.push(`${tag}: computed FY weights sum to ${(sumW*100).toFixed(3)}% (expected 100%).`);
             setField("phase","warn",`Computed FY weights sum to ${(sumW*100).toFixed(2)}% (expected 100%).`);
@@ -10275,7 +10234,7 @@ function _tokenizeExpr(expr){
         <td>
           <div class="baseCell">
             <button class="fxToggle" data-act="fx" title="Use a formula (ƒx) instead of a number">ƒx</button>
-            <input data-k="baseCost" class="baseNum" type="number" min="0" step="1000" value="${Number(line?.baseCost||0)}" style="width:100%">
+            <input data-k="baseCost" class="baseNum" type="number" min="0" step="1000" value="${line.baseCost == null || line.baseCost === "" ? "" : Number(line.baseCost)}" style="width:100%">
           </div>
         </td>
       `;
@@ -11171,7 +11130,7 @@ function _tokenizeExpr(expr){
       $("#inSeed").value = state.settings.seed;
       $("#inSampling").value = state.settings.sampling;
       const _by = $("#inBaseYearFY");
-      if(_by) _by.value = String(clampInt(state.settings.baseYearFY, 1950, 2100));
+      if(_by) _by.value = state.settings.baseYearFY ?? "";
       const _ob = $("#inOutputBasis");
       if(_ob) _ob.value = (String(state.settings.outputBasis||"BY").toUpperCase()==="TY") ? "TY" : "BY";
       renderInflationEditor();
@@ -11181,9 +11140,6 @@ function _tokenizeExpr(expr){
       const ra = $("#inRhoA"); if(ra) ra.value = state.settings.rhoA;
       const rb = $("#inRhoB"); if(rb) rb.value = state.settings.rhoB;
       const rc = $("#inRhoC"); if(rc) rc.value = state.settings.rhoC;
-      $("#inRhoA").value = Number(state.settings.rhoA||0);
-      $("#inRhoB").value = Number(state.settings.rhoB||0);
-      $("#inRhoC").value = Number(state.settings.rhoC||0);
       const _cr = $("#inCorrRationale"); if(_cr) _cr.value = String(state.settings.corrRationale||"");
       updateCorrUI();
 
@@ -12577,18 +12533,23 @@ function validateScenario(scn){
 
   // iterations
   const it = Number(st.settings?.iterations);
-  if(!Number.isFinite(it) || it < 200){
-    errors.push("Iterations must be at least 200.");
-    set("inIterations","error","Iterations must be a number ≥ 200.");
+  if(!Number.isInteger(it) || it < 200 || it > 200000){
+    errors.push("Iterations must be a whole number from 200 to 200,000.");
+    set("inIterations","error",errors.at(-1));
   }else if(it > 50000){
     warnings.push("Iterations above 50,000 may feel slow in the browser.");
     set("inIterations","warn","May be slow above 50,000 iterations.");
   }
 
+  const seed = st.settings?.seed;
+  if(seed == null || seed === "" || !Number.isInteger(Number(seed)) || seed < 0 || seed > 999999999){
+    errors.push("Enter a whole-number seed from 0 to 999,999,999.");
+    set("inSeed","error",errors.at(-1));
+  }
   // base year FY
   const by = Number(st.settings?.baseYearFY);
-  if(!Number.isFinite(by) || by < 1950 || by > 2100){
-    errors.push("Base Year FY must be between 1950 and 2100.");
+  if(!Number.isInteger(by) || by < 1950 || by > 2100){
+    errors.push("Base Year FY must be a whole number from 1950 to 2100.");
     set("inBaseYearFY","error","Base Year FY must be between 1950 and 2100.");
   }
 
@@ -12628,7 +12589,7 @@ function validateScenario(scn){
   };
 
   if(corrMode==="GLOBAL"){
-    const rhoRaw = Number(st.settings?.rho);
+    const rhoRaw = st.settings?.rho == null || st.settings.rho === "" ? NaN : Number(st.settings.rho);
     if(!Number.isFinite(rhoRaw)){
       (corrEnabled ? errors : warnings).push("Global correlation (ρ) must be a number.");
       set("inRho", corrEnabled ? "error" : "warn", "Global correlation (ρ) must be numeric.");
@@ -12660,7 +12621,7 @@ function validateScenario(scn){
       ["inRhoC","ρC", Number(st.settings?.rhoC), counts.C, minRhoC, "C"],
     ];
     for(const [id, nm, r, k, minR, grp] of checks){
-      if(!Number.isFinite(r)){
+      if(!Number.isFinite(r) || st.settings["rho"+grp] == null || st.settings["rho"+grp] === ""){
         (corrEnabled ? errors : warnings).push(`${nm} must be a number.`);
         set(id, corrEnabled ? "error" : "warn", `${nm} must be numeric.`);
         continue;
@@ -12700,86 +12661,69 @@ function validateScenario(scn){
   return {errors, warnings, fields, bounds:{corrMode, maxRho, minRhoGlobal, counts, minRhoA, minRhoB, minRhoC, corrEnabled, rhoPad}};
 }
 
-function validateInflation(indices){
-  const st = indices || state;
-  const errors = [];
-  const warnings = [];
-  const fields = Object.create(null); // key "APPN|FY" -> {level,msg}
-
-  const outBasis = (String(st.settings?.outputBasis||"BY").toUpperCase()==="TY") ? "TY" : "BY";
-  if(outBasis !== "TY") return {errors, warnings, fields, detail:"", missing:false, gapsDetail:""};
-
-  const fyKeys = getGlobalFyKeysForInflation(st);
-  const byFY = clampInt(st.settings?.baseYearFY ?? fiscalYearOfUTC(new Date()), 1950, 2100);
-  const byKey = `FY${byFY}`;
-
-  const used = new Set();
-  for(const ln of (st.lines||[])) used.add(normalizeAppn(ln.appn) || "3400");
-
-  const missingBits = [];
-  const gapsBits = [];
-
-  for(const appn of Array.from(used).filter(Boolean).sort()){
-    const t = st.inflationTables?.[appn];
-    if(!t){ missingBits.push(`${appn}: no table`); continue; }
-
-    // BY key must be positive (used as denominator).
-    const byVal = Number(t.levels?.[byKey]);
-    if(!(Number.isFinite(byVal) && byVal > 0)){
-      warnings.push(`Inflation (TY): ${appn} has non-positive ${byKey}. Factor(FY)=Index(FY)/Index(${byKey}) may be unstable.`);
-      fields[`${appn}|${byKey}`] = {level:"warn", msg:`Base-year (denominator) index should be > 0.`};
+function requiredIndexYears(st){
+  const required = new Map();
+  const by = "FY" + st.settings.baseYearFY;
+  const thenYear = st.settings.outputBasis === "TY";
+  const conversions = new Map();
+  for(const v of st.vars || []){
+    if(varUsesBasis(v.unit) && v.basis === "BY" && v.byFY != null && v.byFY !== "" && "FY"+v.byFY !== by){
+      conversions.set(String(v.name).toUpperCase(),"FY"+v.byFY);
     }
-
-    // Track known years to detect internal gaps.
-    const knownYears = [];
-    const missingYears = [];
-
-    for(const fy of fyKeys){
-      const raw = t.levels?.[fy];
-      const num = Number(raw);
-      const ok = (typeof raw !== "undefined" && Number.isFinite(num) && num > 0);
-
-      if(ok){
-        knownYears.push(fyNumFromKey(fy));
-      }else{
-        missingYears.push(fyNumFromKey(fy));
-        fields[`${appn}|${fy}`] = {level:"warn", msg:"Missing/invalid index (CASE will forward-fill; Auto-fill gaps recommended)."};
-        if(typeof raw !== "undefined" && !(Number.isFinite(num))){
-          warnings.push(`Inflation (TY): ${appn} ${fy} is not numeric (CASE will forward-fill).`);
-        } else if(typeof raw !== "undefined" && Number.isFinite(num) && num <= 0){
-          warnings.push(`Inflation (TY): ${appn} ${fy} is ≤ 0 (index level should be > 0).`);
-        }
+  }
+  if(!thenYear && !conversions.size) return required;
+  const add = (code,fy)=>{
+    const appn = normalizeAppn(code) || "3400";
+    if(!required.has(appn)) required.set(appn,new Set([by]));
+    required.get(appn).add(fy);
+  };
+  const vars = buildVarValueMap(st);
+  const plan = st.settings.layers?.scheduleUnc && scheduleCaseSettings(st.settings);
+  for(const line of st.lines || []){
+    if(conversions.size){
+      for(const key of traceTokens(line,st.lines)){
+        if(conversions.has(key)) add(line.appn,conversions.get(key));
       }
     }
-
-    if(missingYears.length){
-      missingBits.push(`${appn}: missing ${missingYears.length}/${fyKeys.length}${compressFYRanges(missingYears) ? ` (${compressFYRanges(missingYears)})` : ""}`);
-    }
-
-    // Gap warning: missing years strictly between min/max known.
-    const kn = knownYears.filter(Number.isFinite).sort((a,b)=>a-b);
-    if(kn.length >= 2){
-      const minK = kn[0], maxK = kn[kn.length-1];
-      const gapYears = missingYears.filter(y=>Number.isFinite(y) && y>minK && y<maxK);
-      if(gapYears.length){
-        gapsBits.push(`${appn}: gaps ${compressFYRanges(gapYears)}`);
+    if(!thenYear || normalizeInflRule(line.inflRule) === "OFF") continue;
+    const years = fiscalFormulaYears(line,vars) || buildLinePhasingCalc(line).fyKeys;
+    for(const fy of years) add(line.appn,fy);
+    if(plan && plan.probability > 0 && line.scheduleEffect && years.length){
+      const slip = clampInt(plan.slipYears,0,10);
+      for(const fy of years) add(line.appn,"FY"+(Number(fy.slice(2))+slip));
+      if(line.scheduleEffect === "LABOR"){
+        const end = Number(years.at(-1).slice(2))+slip;
+        for(let n=1;n<=clampInt(plan.extraYears,0,10);n++) add(line.appn,"FY"+(end+n));
       }
     }
   }
-
-  if(gapsBits.length){
-    warnings.push(`Inflation (TY): gaps detected in index tables. Use Auto-fill gaps to interpolate/forward-fill. (${gapsBits.join(" • ")})`);
+  if(thenYear){
+    for(const a of activeRiskAllocations(st)){
+      if(a.percent > 0 && Number.isInteger(a.fy)) add(a.appn,"FY"+a.fy);
+    }
   }
-  if(missingBits.length){
-    warnings.push("Inflation (TY): some index levels are missing. CASE will forward‑fill from the nearest available year; use Auto‑fill gaps for cleaner tables.");
-  }
-
-  return {errors, warnings, fields, detail: missingBits.join(" • "), missing: missingBits.length>0, gapsDetail: gapsBits.join(" • ")};
+  return required;
 }
 
-function validatePhasing(phasing){
-  // Stub for now (Phase 4.2.1). We will harden this in later batches.
-  return {errors:[], warnings:[]};
+function validateInflation(st = state){
+  const errors = [], warnings = [], fields = Object.create(null);
+  for(const [appn, years] of requiredIndexYears(st)){
+    const table = st.inflationTables?.[appn]?.levels || {};
+    for(const fy of years){
+      const key = appn+"|"+fy;
+      const amount = getIndexLevelForFY(st,appn,fy);
+      if((Object.hasOwn(table,fy) && !Number.isFinite(table[fy])) || !(amount > 0)){
+        const msg = appn + " · " + fy + " requires a positive numeric index level.";
+        errors.push(msg);
+        fields[key] = {level:"error",msg};
+      }else if(!Object.hasOwn(table,fy)){
+        const msg = appn + " · " + fy + " missing index. CASE uses " + amount + ".";
+        warnings.push(msg);
+        fields[key] = {level:"warn",msg};
+      }
+    }
+  }
+  return {errors,warnings,fields,missing:warnings.length>0,detail:warnings.join(" ")};
 }
 
 function applyFieldIssue(el, issue){
@@ -12793,7 +12737,7 @@ function applyFieldIssue(el, issue){
 
 function applyScenarioValidationUI(v){
   const m = v && v.fieldIssues && v.fieldIssues.scenario ? v.fieldIssues.scenario : {};
-  const ids = ["inIterations","inBaseYearFY","inOutputBasis","inCorrMode","inRho","inRhoA","inRhoB","inRhoC"];
+  const ids = ["inIterations","inSeed","inBaseYearFY","inOutputBasis","inCorrMode","inRho","inRhoA","inRhoB","inRhoC"];
   for(const id of ids){
     const el = document.getElementById(id);
     applyFieldIssue(el, m[id] || null);
@@ -12944,27 +12888,22 @@ function validateInputs(){
     }
   });
 
-  // Inflation (TY only)
+  // Check only index levels consumed by this model, including BY conversions.
   const infl = validateInflation(state);
   errors.push(...infl.errors);
   warnings.push(...infl.warnings);
-  Object.assign(fieldIssues.inflation, infl.fields || {});
-  if(infl.warnings && infl.warnings.length){
-    const firstKey = Object.keys(infl.fields||{}).find(k => infl.fields[k]?.level==="warn");
-    const fixAction = infl.missing ? "inflAutoFillAll" : null;
-    const fixLabel = infl.missing ? "Auto-fill gaps" : null;
-
-    const pushItem = (target)=>{
-      const it = { level:"warn", text: infl.warnings[0], target };
-      if(fixAction){ it.fixAction = fixAction; it.fixLabel = fixLabel; }
-      items.push(it);
-    };
-
-    if(firstKey){
-      const [appn, fy] = firstKey.split("|");
-      pushItem({type:"inflation", appn, fy});
-    }else{
-      pushItem({type:"inflation", appn:"3400", fy:`FY${clampInt(state.settings?.baseYearFY ?? fiscalYearOfUTC(new Date()), 1950, 2100)}`});
+  Object.assign(fieldIssues.inflation, infl.fields);
+  for(const [key,issue] of Object.entries(infl.fields)){
+    const [appn,fy] = key.split("|");
+    items.push({level:issue.level, text:issue.msg, target:{type:"inflation",appn,fy}});
+  }
+  if(state.settings.layers?.scheduleUnc){
+    try{
+      const years = state.lines.map(line=>fiscalFormulaYears(line,rawVar) || buildLinePhasingCalc(line).fyKeys);
+      compileScheduleCase(state.settings,state.lines,years);
+    }catch(err){
+      errors.push(err.message);
+      items.push({level:"error",text:err.message,target:{type:"scenario",id:"scheduleCaseEditor"}});
     }
   }
 
@@ -12994,42 +12933,13 @@ function validateInputs(){
 }
 
 function validateState(){
-      // Clamp only at run-time (keeps typing smooth).
-      const v = validateInputs();
-      const nLines = Math.max(1, state.lines.length || 1);
+  // Reject invalid settings without silently rewriting them or the prior run.
+  return validateInputs().errors;
+}
 
-      state.settings.iterations = clampInt(state.settings.iterations, 200, 200000);
-      state.settings.seed = clampInt(state.settings.seed, 0, 999999999);
-      state.settings.sampling = (state.settings.sampling === "MC" ? "MC" : "LHS");
-      state.settings.corrMode = (String(state.settings.corrMode||"GLOBAL").toUpperCase()==="GROUPS" ? "GROUPS" : "GLOBAL");
-
-      const maxRho = 0.99;
-
-      if(state.settings.corrMode === "GLOBAL"){
-        const minRho = (nLines > 1) ? (-1/(nLines-1) + 1e-6) : 0;
-        state.settings.rho = clamp(Number(state.settings.rho)||0, minRho, maxRho);
-      }else{
-        // Clamp each group rho based on its current group size. If size <= 1, keep as-is.
-        const counts = v.bounds?.counts || {A:0,B:0,C:0};
-        const clampG = (val, k)=>{
-          if(k <= 1) return Number(val)||0;
-          const minR = (-1/(k-1) + 1e-6);
-          return clamp(Number(val)||0, minR, maxRho);
-        };
-        state.settings.rhoA = clampG(state.settings.rhoA, counts.A);
-        state.settings.rhoB = clampG(state.settings.rhoB, counts.B);
-        state.settings.rhoC = clampG(state.settings.rhoC, counts.C);
-        // Global rho still stored, but ignored.
-        state.settings.rho = Number(state.settings.rho)||0;
-      }
-
-      // Normalize line corrGroup values
-      (state.lines||[]).forEach(ln=>{
-        const g = String(ln.corrGroup||"").trim().toUpperCase();
-        ln.corrGroup = (g==="A"||g==="B"||g==="C") ? g : "";
-      });
-
-      return v.errors;
+    function numericSetting(id){
+      const field = document.getElementById(id);
+      return field.value === "" ? null : field.valueAsNumber;
     }
 
     function setRampSkewEnabled(tr, isTrap){
@@ -14244,16 +14154,14 @@ function updateBudgetProbability(){
       bEl.setAttribute("aria-invalid", String(invalid));
       bEl.setAttribute("aria-describedby","budgetText");
       if(invalid || !bEl.value.trim()){
-        state.lastBudget=null;
-        saveStateDebounced();
+        if(state.lastBudget!=null){ state.lastBudget=null; saveStateDebounced(); }
         box.classList.remove("good","warn","bad");
         if(invalid) box.classList.add("bad");
         title.textContent=invalid ? "Invalid budget" : "Enter a budget to see coverage.";
         textEl.textContent="Use nonnegative dollars, valid comma groups and whole cents. Examples include $5,000,000 and 5M.";
         return;
       }
-      state.lastBudget=b;
-      saveStateDebounced();
+      if(state.lastBudget!==b){state.lastBudget=b; saveStateDebounced();}
       if(!lastResultsFull || !lastResultsFull.totals || lastResultsFull.totals.length<2){
         box.classList.remove("good","warn","bad");
         box.classList.add("status");
@@ -17623,10 +17531,10 @@ try{
       if(selfCheck){ selfTest(); return; }
       cancelSimulation(false);
       // Pull from UI
-      state.settings.iterations = clampInt($("#inIterations").value, 200, 200000);
-      state.settings.seed = clampInt($("#inSeed").value, 0, 999999999);
+      state.settings.iterations = numericSetting("inIterations");
+      state.settings.seed = numericSetting("inSeed");
       state.settings.sampling = $("#inSampling").value;
-      state.settings.baseYearFY = clampInt($("#inBaseYearFY")?.value, 1950, 2100);
+      state.settings.baseYearFY = numericSetting("inBaseYearFY");
       state.settings.outputBasis = (String($("#inOutputBasis")?.value||state.settings.outputBasis||"BY").toUpperCase()==="TY") ? "TY" : "BY";
       // CSRUH layers (if present)
       state.settings.layers = normalizeLayers(state.settings.layers);
@@ -17635,8 +17543,7 @@ try{
       const lco = $("#chkLayerCorr"); if(lco) state.settings.layers.corr = !!lco.checked;
       state.settings.layers.scheduleUnc = !!$("#chkLayerSchedUnc")?.checked;
 
-      // rho will be clamped based on number of lines in validateState()
-      state.settings.rho = Number($("#inRho").value)||0;
+      for(const suffix of ["","A","B","C"]) state.settings["rho"+suffix] = numericSetting("inRho"+suffix);
 
       saveState();
 
@@ -17655,11 +17562,10 @@ try{
         renderHealth();
         return;
       }
-      // reflect clamped rho to UI
-      $("#inRho").value = state.settings.rho;
       renderHealth();
 
       if(errs.length){
+        diag.lastRunOk = false;
         setStatus("bad", "Fix inputs before running.", errs[0] + (errs.length>1 ? ` (+${errs.length-1} more)` : ""));
         return;
       }
@@ -17807,7 +17713,7 @@ try{
       if(state.reviewDecision?.runId && state.reviewDecision.runId===state.lastMeta?.runId){
         $("#decisionPercentile").value=state.reviewDecision.percentile;
         $("#decisionReference").value=state.reviewDecision.reference;
-        if(state.reviewDecision.budget!==null) setMoneyInput($("#inBudget"),state.reviewDecision.budget);
+        if(state.lastBudget===undefined && state.reviewDecision.budget!==null) setMoneyInput($("#inBudget"),state.reviewDecision.budget);
         renderDecisionSummary();
       }
       for(const role of ["Qty","Rate"]) $("#build"+role+"Name").addEventListener("change",()=>buildUpInput(role));
@@ -18248,9 +18154,9 @@ $("#btnReset").addEventListener("click", ()=>{
         const code = normalizeAppn(prompt("Enter 4-digit APPN code (e.g., 3400, 3600, 3080):", "3400"));
         if(!code) return;
         const label = prompt("Label for this index series (e.g., RDT&E, AF or O&M, SF):", appnCommonLabel(code)) || appnCommonLabel(code);
+        pushUndo("Add index table");
         ensureInflationTable(code);
         state.inflationTables[code].label = String(label).trim() || appnCommonLabel(code);
-        clearResultsForNewInputs();
         saveState();
         render();
         setStatus("good","Index table added.", `${code} ready for FY index levels.`);
@@ -18258,6 +18164,7 @@ $("#btnReset").addEventListener("click", ()=>{
 
       $("#btnInflationFill1")?.addEventListener("click", ()=>{
         const fyKeys = getGlobalFyKeysForInflation(state);
+        pushUndo("Replace index levels");
         const used = new Set(["3400","3600","3080"]);
         for(const ln of (state.lines||[])) used.add(normalizeAppn(ln.appn) || "3400");
         for(const k of Object.keys(state.inflationTables||{})) used.add(normalizeAppn(k));
@@ -18265,7 +18172,6 @@ $("#btnReset").addEventListener("click", ()=>{
           const t = ensureInflationTable(appn);
           for(const fy of fyKeys) t.levels[fy] = 1.0;
         }
-        clearResultsForNewInputs();
         saveState();
         render();
         setStatus("good","Filled.", "All visible FY index levels set to 1.000 (no inflation).");
@@ -18296,12 +18202,14 @@ $("#btnReset").addEventListener("click", ()=>{
           if(el.value==="" || !Number.isFinite(v)){
             delete t.levels[fy];
           } else {
-            t.levels[fy] = Math.max(0, v);
+            t.levels[fy] = v;
           }
-          clearResultsForNewInputs();
           saveState();
-          // light re-render so warnings/hints update
-          renderInflationEditor();
+          // Keep the active field mounted while entering a multi-digit level.
+          const hint = $("#inflationMissingHint");
+          hint.textContent = validateInflation(state).detail;
+          hint.style.display = hint.textContent ? "" : "none";
+          scheduleFormulaPreviewRefresh();
           renderHealth();
         }
       });
@@ -18313,18 +18221,18 @@ $("#btnReset").addEventListener("click", ()=>{
         const appn = normalizeAppn(btn.getAttribute("data-appn")) || "";
         if(!appn) return;
         if(action==="inflFillOne"){
+          pushUndo("Replace index levels");
           const fyKeys = getGlobalFyKeysForInflation(state);
           const t = ensureInflationTable(appn);
           for(const fy of fyKeys) t.levels[fy] = 1.0;
-          clearResultsForNewInputs();
           saveState();
           render();
           setStatus("good","Filled.", `${appn} set to 1.000 across visible FYs.`);
         }
         if(action==="inflAutoFillOne"){
+          pushUndo("Fill missing index levels");
           const fyKeys = getGlobalFyKeysForInflation(state);
           const r = autoFillInflationTable(appn, fyKeys);
-          clearResultsForNewInputs();
           saveState();
           render();
           if(r.filled>0) setStatus("good","Auto-filled.", `${appn}: filled ${r.filled} missing year(s).`);
@@ -18332,8 +18240,8 @@ $("#btnReset").addEventListener("click", ()=>{
         }
         if(action==="inflDelete"){
           if(confirm(`Remove inflation table for ${appn}? (Cost line APPN values are unchanged.)`)){
+            pushUndo("Remove index table");
             if(state.inflationTables && state.inflationTables[appn]) delete state.inflationTables[appn];
-            clearResultsForNewInputs();
             saveState();
             render();
             setStatus("good","Removed.", `${appn} inflation table removed.`);
@@ -18615,14 +18523,14 @@ $("#btnCopySummary").addEventListener("click", async ()=>{
 
 
       $("#inIterations").addEventListener("change", ()=> {
-        const nv = clampInt($("#inIterations").value, 200, 200000);
+        const nv = numericSetting("inIterations");
         if(nv !== Number(state.settings.iterations)) pushUndo("Change iterations");
         state.settings.iterations = nv;
         saveState();
         renderHealth();
       });
       $("#inSeed").addEventListener("change", ()=> {
-        const nv = clampInt($("#inSeed").value, 0, 999999999);
+        const nv = numericSetting("inSeed");
         if(nv !== Number(state.settings.seed)) pushUndo("Change random seed");
         state.settings.seed = nv;
         saveState();
@@ -18636,9 +18544,10 @@ $("#btnCopySummary").addEventListener("click", async ()=>{
         renderHealth();
       });
       $("#inBaseYearFY")?.addEventListener("change", ()=> {
-        const nv = clampInt($("#inBaseYearFY").value, 1950, 2100);
+        const nv = numericSetting("inBaseYearFY");
         if(nv !== Number(state.settings.baseYearFY)) pushUndo("Change base year (BY FY)");
         state.settings.baseYearFY = nv;
+        renderInflationEditor();
         saveState();
         renderHealth();
       });
@@ -18668,10 +18577,10 @@ $("#btnCopySummary").addEventListener("click", async ()=>{
           refreshDistPreviews();
         });
       }
-      $("#inRho").addEventListener("change", ()=> { state.settings.rho = Number($("#inRho").value)||0; saveState(); renderHealth(); });
-      $("#inRhoA").addEventListener("change", ()=> { state.settings.rhoA = Number($("#inRhoA").value)||0; saveState(); renderHealth(); });
-      $("#inRhoB").addEventListener("change", ()=> { state.settings.rhoB = Number($("#inRhoB").value)||0; saveState(); renderHealth(); });
-      $("#inRhoC").addEventListener("change", ()=> { state.settings.rhoC = Number($("#inRhoC").value)||0; saveState(); renderHealth(); });
+      $("#inRho").addEventListener("change", ()=> { state.settings.rho = numericSetting("inRho"); saveState(); renderHealth(); });
+      $("#inRhoA").addEventListener("change", ()=> { state.settings.rhoA = numericSetting("inRhoA"); saveState(); renderHealth(); });
+      $("#inRhoB").addEventListener("change", ()=> { state.settings.rhoB = numericSetting("inRhoB"); saveState(); renderHealth(); });
+      $("#inRhoC").addEventListener("change", ()=> { state.settings.rhoC = numericSetting("inRhoC"); saveState(); renderHealth(); });
       $("#inCorrRationale")?.addEventListener("input", ()=> { state.settings.corrRationale = String($("#inCorrRationale").value||""); saveState(); });
 
       $("#btnCorrDetails")?.addEventListener("click", (e)=>{ e.preventDefault(); openCorrDetailsModal(); });
@@ -18692,7 +18601,7 @@ $("#btnCopySummary").addEventListener("click", async ()=>{
           line.baseExpr = bindLineReferences(e.target.value, state.lines);
           line.baseMode = "FORMULA";
         }else if(k === "baseCost"){
-          line.baseCost = Number(e.target.value);
+          line.baseCost = e.target.value === "" ? null : Number(e.target.value);
           line.baseMode = "NUMBER";
         }else if(["lowPct","highPct","rampPct","skew"].includes(k)){
           line[k] = Number(e.target.value);
@@ -18853,6 +18762,7 @@ $("#btnCopySummary").addEventListener("click", async ()=>{
 
         }else if(act==="fx"){
           const ln = state.lines[idx];
+          pushUndo("Change cost input mode");
           const prev = normalizeBaseMode(ln.baseMode);
           ln.baseMode = (prev === "FORMULA") ? "NUMBER" : "FORMULA";
           if(typeof ln.baseExpr === "undefined" || ln.baseExpr == null) ln.baseExpr = "";
