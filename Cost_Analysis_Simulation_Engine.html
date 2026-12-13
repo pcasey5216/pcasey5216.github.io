@@ -20197,7 +20197,6 @@ if($("#scenarioSelect")){
           gateText:"Run with Correlation on. Keep all other inputs and settings identical to layer 1, or go back to recapture it.",
           pre: function(){
             this.beforeId=lastResultsFull?.meta?.runId;
-            
           },
           waitForState: function(){return layerCheckpoint(this,true);}
         },
