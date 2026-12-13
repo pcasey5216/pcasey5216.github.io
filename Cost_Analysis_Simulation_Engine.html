@@ -2631,11 +2631,11 @@ body.layout-stack.layout-swap #cardInputs{ order: 2; }
                   </label>
 
                   <div style="flex:1 1 210px">
-                    <div class="hint muted" style="margin:0 0 6px">Quick set</div>
+                    <div class="hint muted" style="margin:0 0 6px">Minimum coverage · rounds up to cents</div>
                     <div class="row" style="gap:8px; flex-wrap:nowrap">
-                      <button class="btn" id="btnUseP50" title="Set budget to the current P50 result.">P50</button>
-                      <button class="btn" id="btnUseP80" title="Set budget to the current P80 result.">P80</button>
-                      <button class="btn" id="btnUseP90" title="Set budget to the current P90 result.">P90</button>
+                      <button class="btn" id="btnUseP50" title="Smallest budget covering at least 50% of trials.">≥50%</button>
+                      <button class="btn" id="btnUseP80" title="Smallest budget covering at least 80% of trials.">≥80%</button>
+                      <button class="btn" id="btnUseP90" title="Smallest budget covering at least 90% of trials.">≥90%</button>
                     </div>
                   </div>
                 </div>
@@ -3567,26 +3567,24 @@ function clamp(x, a, b){ return Math.max(a, Math.min(b, x)); }
 
     // Currency input helpers (Budget total)
     function parseMoneyInput(v){
-      if(v == null) return NaN;
-      let s = String(v).trim();
-      if(!s) return NaN;
-      // allow $ and commas/spaces; allow K/M/B suffixes; allow parentheses for negative
-      let neg = false;
-      if(s.includes('(') && s.includes(')')){
-        neg = true;
-        s = s.replace(/[()]/g,'');
-      }
-      s = s.replace(/[$,\s]/g,'');
-      const m = s.match(/^(-?\d*\.?\d+)([kKmMbB])?$/);
+      const m = String(v ?? "").trim().match(/^\$?\s*((?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?|\.\d+)\s*([kmb]?)$/i);
       if(!m) return NaN;
-      let num = Number(m[1]);
-      if(!Number.isFinite(num)) return NaN;
-      const suf = m[2] ? m[2].toUpperCase() : '';
-      if(suf==='K') num *= 1e3;
-      else if(suf==='M') num *= 1e6;
-      else if(suf==='B') num *= 1e9;
-      if(neg) num = -Math.abs(num);
-      return num;
+      const [whole,fraction=""] = m[1].replaceAll(",","").split(".");
+      const places = { "":2, K:5, M:8, B:11 }[m[2].toUpperCase()];
+      if(fraction.slice(places).match(/[1-9]/)) return NaN;
+      const cents=Number(whole+fraction.slice(0,places).padEnd(places,"0"));
+      return Number.isSafeInteger(cents) && cents < 2**52 ? cents/100 : NaN;
+    }
+    // Quantiles keep their recorded convention. A funding floor uses a count and whole cents.
+    function coverageFloor(totals, percent){
+      if(!totals?.length || !Number.isInteger(percent) || percent<0 || percent>100) return null;
+      const need=Math.ceil(percent*totals.length/100);
+      if(!need) return 0;
+      const cost=totals[need-1];
+      let cents=Math.max(0,Math.floor(cost*100));
+      if(!Number.isSafeInteger(cents) || cents>=2**52-1) return null;
+      if(cents/100<cost) cents++;
+      return upperBound(totals,cents/100)>=need ? cents/100 : null;
     }
     function readMoneyInput(el){
       return el ? parseMoneyInput(el.value) : NaN;
@@ -12255,7 +12253,8 @@ renderHealth();
         const tr = document.createElement("tr");
 
         const tdAt = document.createElement("td");
-        tdAt.textContent = String(r.ranAt || "—");
+        tr.dataset.runId=r.runId||"";
+        tdAt.textContent = (r.runId ? r.runId.slice(0,8)+" · " : "")+String(r.ranAt || "—");
         tdAt.title = [r.runId,r.methodVersion].filter(Boolean).join(" · ");
         tr.appendChild(tdAt);
 
@@ -14241,6 +14240,20 @@ function updateBudgetProbability(){
       if(!bEl || !box || !title || !textEl) return;
 
       const b = readMoneyInput(bEl);
+      const invalid=bEl.value.trim()!=="" && !Number.isFinite(b);
+      bEl.setAttribute("aria-invalid", String(invalid));
+      bEl.setAttribute("aria-describedby","budgetText");
+      if(invalid || !bEl.value.trim()){
+        state.lastBudget=null;
+        saveStateDebounced();
+        box.classList.remove("good","warn","bad");
+        if(invalid) box.classList.add("bad");
+        title.textContent=invalid ? "Invalid budget" : "Enter a budget to see coverage.";
+        textEl.textContent="Use nonnegative dollars, valid comma groups and whole cents. Examples include $5,000,000 and 5M.";
+        return;
+      }
+      state.lastBudget=b;
+      saveStateDebounced();
       if(!lastResultsFull || !lastResultsFull.totals || lastResultsFull.totals.length<2){
         box.classList.remove("good","warn","bad");
         box.classList.add("status");
@@ -14249,38 +14262,28 @@ function updateBudgetProbability(){
         return;
       }
 
-      if(!Number.isFinite(b) || b < 0){
-        box.classList.remove("good","warn","bad");
-        box.classList.add("warn");
-        title.textContent = "Enter a nonnegative budget value.";
-        textEl.textContent = "Tip: use the P50/P80/P90 quick-set buttons.";
-        return;
-      }
-
       const arr = lastResultsFull.totals;
       const k = upperBound(arr, b); // count <= b
       const p = k / arr.length;
-      const pct = Math.round(p*1000)/10; // 0.1% precision
-      const implied = Math.round(p*100);
+      const pct = (100*k/arr.length).toFixed(4).replace(/\.?0+$/, "");
       const p50 = lastResultsFull.summary?.p50;
       const p80 = lastResultsFull.summary?.p80;
 
-      const good = p >= 0.8;
+      const good = 100*k >= 80*arr.length;
       box.classList.remove("good","warn","bad");
       box.classList.add(good ? "good" : (p >= 0.5 ? "warn" : "bad"));
 
-      title.textContent = `P(not exceed) ≈ ${pct}% (≈ P${implied})`;
+      title.textContent = `P(not exceed) ≈ ${pct}% · ${k} of ${arr.length} · ${good ? "80% target met" : "Below 80% target"}`;
       const delta50 = (Number.isFinite(p50) ? (b - p50) : null);
       const delta80 = (Number.isFinite(p80) ? (b - p80) : null);
       const parts = [
-        `Budget: ${fmtMoneyM(b)}`,
+        `Budget: ${decisionMoney(b)}`,
         Number.isFinite(delta50) ? `vs P50: ${fmtMoney(delta50)}` : null,
         Number.isFinite(delta80) ? `vs P80: ${fmtMoney(delta80)}` : null
       ].filter(Boolean);
       textEl.textContent = parts.join(" • ");
 
-      state.lastBudget = b;
-      saveStateDebounced();
+
     }
 async function copyTSV(lines){
       const text = lines.join("\n");
@@ -15045,7 +15048,7 @@ try{ renderConvergenceAdvisor(res.conv, res.meta ? res.meta.iterations : null); 
       renderWbsFy(res.wbs, res.wbs?.byFy, res.summary);
       // default budget (first run): set to P80 if empty
       const bEl = $("#inBudget");
-      if(bEl && !Number.isFinite(readMoneyInput(bEl))) setMoneyInput(bEl,res.summary.p80);
+      if(bEl && !bEl.value.trim()) setMoneyInput(bEl,coverageFloor(res.totals,80));
       updateBudgetProbability();
 
       // CSRUH: keep a short compare history
@@ -15107,7 +15110,8 @@ try{ renderConvergenceAdvisor(res.conv, res.meta ? res.meta.iterations : null); 
       const probability=validBudget && totals?.length ? percentileOfValue(totals,budget) :
         (validBudget && sameRun && previous.budget===budget ? previous.probability : null);
       const ref=reference==="mean" ? s.mean : s.pe;
-      return {runId:res.meta?.runId,percentile,reference:reference==="mean"?"mean":"pe",referenceValue:ref,
+      const floor=totals?.length ? coverageFloor(totals,percentile) : sameRun && previous.percentile===percentile ? previous.floor : null;
+      return {runId:res.meta?.runId,floor,percentile,reference:reference==="mean"?"mean":"pe",referenceValue:ref,
         budget:validBudget ? budget : null,probability,funding,contingency:Number.isFinite(funding)&&Number.isFinite(ref) ? funding-ref : null};
     }
     function selectedDecision(res){
@@ -15123,7 +15127,7 @@ try{ renderConvergenceAdvisor(res.conv, res.meta ? res.meta.iterations : null); 
       $("#decisionDownload").disabled=!canExport;
       if(!res?.meta?.inputs){ label.textContent="Run the model to prepare a reproducible decision report."; return; }
       if(!d){ label.textContent="Enter a whole percentile from 0 to 100."; return; }
-      label.textContent=canExport ? "P"+d.percentile+" funding "+decisionMoney(d.funding)+" · Contingency "+decisionMoney(d.contingency)+" "+res.meta.outputBasis :
+      label.textContent=canExport ? "P"+d.percentile+" funding "+decisionMoney(d.funding)+" · Contingency "+decisionMoney(d.contingency)+" "+res.meta.outputBasis + (Number.isFinite(d.floor) ? " · Minimum for ≥"+d.percentile+"% coverage "+decisionMoney(d.floor) : " · Rerun to verify coverage") :
         "This summary does not contain the selected percentile. Rerun to restore the trial distribution.";
     }
     function downloadDecisionReport(){
@@ -15137,7 +15141,7 @@ try{ renderConvergenceAdvisor(res.conv, res.meta ? res.meta.iterations : null); 
       const probability=Number.isFinite(d.probability) ? (d.probability*100).toFixed(2)+"%" : d.budget===null ? "Budget not entered" : "Trial data unavailable";
       const facts=[["Point estimate",decisionMoney(res.summary.pe)],["Expected cost",decisionMoney(res.summary.mean)],
         ["P"+d.percentile+" funding",decisionMoney(d.funding)],["Contingency relative to "+refName.toLowerCase(),decisionMoney(d.contingency)],
-        ["Budget",d.budget===null ? "Not entered" : decisionMoney(d.budget)],["Probability total cost ≤ budget",probability]];
+        ["Minimum for ≥"+d.percentile+"% empirical coverage (whole cents)",decisionMoney(d.floor)],["Budget",d.budget===null ? "Not entered" : decisionMoney(d.budget)],["Probability total cost ≤ budget",probability]];
       const top=(res.rankDrivers||[]).slice(0,8).map(driver=>{
         const line=inputs.lines.find(l=>l.id===driver.id);
         return [driver.name,driver.wbs,Number(driver.rho).toFixed(3),line?.dist||"",line?.boe?.assumptions||"",line?.boe?.source||""];
@@ -18493,15 +18497,17 @@ $("#btnCopySummary").addEventListener("click", async ()=>{
 
       // Budget probability wiring
       wireMoneyInput($("#inBudget"), ()=> updateBudgetProbability());
-      $("#btnUseP50").addEventListener("click", ()=>{
-        if(state.lastSummary){ setMoneyInput($("#inBudget"), state.lastSummary.p50); updateBudgetProbability(); }
-      });
-      $("#btnUseP80").addEventListener("click", ()=>{
-        if(state.lastSummary){ setMoneyInput($("#inBudget"), state.lastSummary.p80); updateBudgetProbability(); }
-      });
-      $("#btnUseP90").addEventListener("click", ()=>{
-        if(state.lastSummary){ setMoneyInput($("#inBudget"), state.lastSummary.p90); updateBudgetProbability(); }
-      });
+      for(const target of [50,80,90]){
+        $("#btnUseP"+target).addEventListener("click", ()=>{
+          const amount=coverageFloor(lastResultsFull?.totals,target);
+          if(amount===null){
+            $("#budgetText").textContent="Run again to calculate a verified funding floor from trial totals.";
+            return;
+          }
+          setMoneyInput($("#inBudget"),amount);
+          updateBudgetProbability();
+        });
+      }
 
       // Phase 4.4.2: Rank drivers (Spearman) wiring
       $("#rankTopN")?.addEventListener("change", ()=>{
@@ -19451,6 +19457,19 @@ if($("#scenarioSelect")){
       
       
       // Presenter demo (locked) — slide-deck-aligned teleprompter tour
+      let layerOne=null;
+      function pairedInputs(meta){
+        const m=meta.inputs;
+        return modelSignature({...m,settings:{...m.settings,layers:{...m.settings.layers,corr:false}}});
+      }
+      function layerCheckpoint(step,on){
+        const m=lastResultsFull?.meta;
+        if(!m?.runId || !m.inputs || m.runId===step.beforeId || !m.layers.costUnc || m.layers.corr!==on ||
+           !state.runHistory.some(row=>row.runId===m.runId)) return false;
+        if(!on){ layerOne=m; return true; }
+        return !!layerOne && m.runId!==layerOne.runId && m.methodVersion===layerOne.methodVersion &&
+          state.runHistory.some(row=>row.runId===layerOne.runId) && pairedInputs(m)===pairedInputs(layerOne);
+      }
       const presenterDemo = [
         { el:"#scenarioCard", focus:"#scenarioSelect", title:"Presenter demo — Load built‑in Baseline", bullets:[
           "<b>Action:</b> In Scenarios, pick a built‑in Baseline (e.g., “RAVENSHIELD — Baseline”) and click <b>Load</b>.",
@@ -19498,8 +19517,8 @@ if($("#scenarioSelect")){
             try{ setActiveStep("results", {scroll:true}); }catch{}
             try{ document.getElementById("inBudget")?.scrollIntoView({block:"center", inline:"nearest"}); }catch{}
           },
-          gateText:"Enter a budget amount to continue.",
-          waitForState: ()=> (Number(document.getElementById("inBudget")?.value||0) > 0)
+          gateText:"Enter a positive budget, such as 5,000,000, $5,000,000 or 5M.",
+          waitForState: ()=> readMoneyInput($("#inBudget")) > 0
         },
 
         { el:"#layersWrap", title:"Checkpoint B — Turn on CSRUH layered runs (Advanced)", bullets:[
@@ -19518,29 +19537,19 @@ if($("#scenarioSelect")){
             }catch{}
             try{ document.getElementById("layersWrap")?.scrollIntoView({block:"center", inline:"nearest"}); }catch{}
           },
-          gateText:"Enable Cost uncertainty (layer) to continue.",
-          waitForState: ()=> !!document.getElementById("chkLayerCostUnc")?.checked
+          gateText:"Enable Cost uncertainty and turn Correlation off.",
+          waitForState: ()=> $("#chkLayerCostUnc").checked && !$("#chkLayerCorr").checked
         },
 
         { el:"#btnRun", title:"Checkpoint B — Run layer 1 (cost uncertainty only)", bullets:[
           "<b>Action:</b> Click <b>Run</b> with Correlation OFF."
         ],
-          gateText:"Run layer 1 to continue.",
+          gateText:"Run with Cost uncertainty on and Correlation off.",
           pre: function(){
-            try{ setActiveStep("results", {scroll:false}); }catch{}
-            try{ ensureUiPrefs(); if(!state.uiPrefs.showAdvanced){ state.uiPrefs.showAdvanced=true; saveUiPrefs(); applyAdvancedUI(); } }catch{}
-            try{
-              this._preRows = document.querySelectorAll("#compareTable tbody tr").length;
-              this._preRunAt = window.__caseLastRunAt || 0;
-            }catch{ this._preRows = 0; this._preRunAt = 0; }
+            this.beforeId=lastResultsFull?.meta?.runId;
+            layerOne=null;
           },
-          waitForState: function(){
-            try{
-              const rows = document.querySelectorAll("#compareTable tbody tr").length;
-              const ranThisStep = (window.__caseLastRunAt||0) > (this._preRunAt||0);
-              return ranThisStep && rows > (this._preRows||0);
-            }catch(e){ return false; }
-          }
+          waitForState: function(){return layerCheckpoint(this,false);}
         },
 
         { el:"#chkLayerCorr", title:"Checkpoint B — Turn on correlation layer", bullets:[
@@ -19565,22 +19574,12 @@ if($("#scenarioSelect")){
         { el:"#btnRun", title:"Checkpoint B — Run layer 2 (+ correlation)", bullets:[
           "<b>Action:</b> Click <b>Run</b> again to capture the +correlation layer."
         ],
-          gateText:"Run layer 2 to continue.",
+          gateText:"Run with Correlation on. Keep all other inputs and settings identical to layer 1, or go back to recapture it.",
           pre: function(){
-            try{ setActiveStep("results", {scroll:false}); }catch{}
-            try{ ensureUiPrefs(); if(!state.uiPrefs.showAdvanced){ state.uiPrefs.showAdvanced=true; saveUiPrefs(); applyAdvancedUI(); } }catch{}
-            try{
-              this._preRows = document.querySelectorAll("#compareTable tbody tr").length;
-              this._preRunAt = window.__caseLastRunAt || 0;
-            }catch{ this._preRows = 0; this._preRunAt = 0; }
+            this.beforeId=lastResultsFull?.meta?.runId;
+            
           },
-          waitForState: function(){
-            try{
-              const rows = document.querySelectorAll("#compareTable tbody tr").length;
-              const ranThisStep = (window.__caseLastRunAt||0) > (this._preRunAt||0);
-              return ranThisStep && rows > (this._preRows||0);
-            }catch(e){ return false; }
-          }
+          waitForState: function(){return layerCheckpoint(this,true);}
         },
 
         { el:"#compareCard", focus:"#compareTable", title:"Checkpoint B — Run compare (what moved P80?)", bullets:[
@@ -19914,6 +19913,7 @@ function openDetailsAncestors(el){
     function tourNext(){
       if(!tour.active) return;
       const prev = tour.steps[tour.idx];
+      if(!_gateSatisfied(prev)) return;
       const nextIdx = Math.min(tour.steps.length-1, tour.idx+1);
       const next = tour.steps[nextIdx];
       tour._dir = 1;
@@ -20001,7 +20001,7 @@ function openDetailsAncestors(el){
       if(typeof step.waitForState === "function"){
         timer = setInterval(()=>{
           update();
-          if(_gateSatisfied(step) && timer){ clearInterval(timer); timer = null; }
+          // Keep checking editable conditions until the step changes.
         }, 150);
         cleanups.push(()=>{ try{ if(timer) clearInterval(timer); }catch{} });
       }
