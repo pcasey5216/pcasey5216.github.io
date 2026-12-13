@@ -7,8 +7,10 @@ async function main(){
   try{
     const p=await browser.newPage();
     await p.goto(process.env.CASE_TEST_URL || pathToFileURL(path.resolve(__dirname,'../Cost_Analysis_Simulation_Engine.html')).href);
-    const click=selector=>p.locator(selector).evaluate(el=>el.click());
+    p.setDefaultTimeout(15000);
+    const click=selector=>p.locator(selector).click();
     if(await p.locator('#btnWelcomeClose').isVisible()) await p.locator('#btnWelcomeClose').click();
+    await click('#deskScenario');
     await click('#btnExampleLoadLcc');
     await p.locator('#btnExampleClose').click();
     const kitId=await p.evaluate(()=>state.lines.find(l=>l.baseExpr==='KITS * KIT_UNIT_COST').id);
@@ -26,7 +28,11 @@ async function main(){
     const pack=await p.evaluate(()=>buildScenarioPackageFromState(state));
     assert.match(JSON.stringify(pack),/Fictional unit quote, revision A/);
     await p.evaluate(id=>{state.lines.find(l=>l.id===id).boe.source='Later draft';saveState();},kitId);
-    await p.locator('[data-result-trace]').filter({hasText:'Production Kits'}).evaluate(b=>b.click());
+    await click('#tab-charts');
+    await click('#runTables > summary');
+    const trace=p.locator('[data-result-trace]').filter({hasText:'Production Kits'});
+    if(!await trace.isVisible()) await p.locator('#lineResultsCard .cardHeader h2').click();
+    await trace.click();
     assert.equal(await p.locator('[data-boe=source]').inputValue(),'Fictional unit quote, revision A');
     assert.equal(await p.locator('[data-boe=source]').getAttribute('readonly'),'');
     assert.match(await p.locator('#traceValue').textContent(),/Run mean/);

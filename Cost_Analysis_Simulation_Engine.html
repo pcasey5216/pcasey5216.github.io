@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <title>CASE — Cost Analysis &amp; Simulation Engine (v5.2.0-review)</title>
+  <title>CASE — Cost Analysis &amp; Simulation Engine (v5.3.0-review)</title>
   <style>
     :root{
       --bg:#0b1220; --panel:#101a33; --panel2:#0f1930; --text:#e8eefc; --muted:#a9b6d6;
@@ -1786,6 +1786,534 @@ body.layout-stack.layout-swap #cardInputs{ order: 2; }
     }
     [tabindex="0"]:focus-visible, summary:focus-visible, button:focus-visible { outline: 2px solid var(--accent, #75b5ff); outline-offset: 2px; }
 
+/* CASE workbench css */
+/* Worksheet surface. Keep the legacy diagnostic sandbox independent. */
+body.estimating {background:#eef2f4; margin:0; color-scheme:light;}
+body.estimating .app {padding:0; width:100%; max-width:none; gap:0; display:block;}
+.estimating .app>[hidden], #desk [hidden] {display:none !important;}
+#desk {
+  --ink:#192f3d; --text:var(--ink); --paper:#fff; --muted:#526674; --line:#cdd8de;
+  --soft:#eff5f6; --accent:#006f63; --amber:#85510a; --good:#076a4f; --warn:#885000; --bad:#a1272b;
+  --bg:#eef2f4; --panel:#fff; --panel2:#f4f7f9; --shadow:none; --shadow-sm:none; --radius:5px; --radius-sm:4px;
+  --gutter:clamp(16px,2vw,48px); --mono:Consolas,monospace;
+  font:14px/1.4 "Segoe UI",Arial,sans-serif; color:var(--ink); font-variant-numeric:tabular-nums;
+  margin:auto; max-width:2250px; min-height:100svh;
+}
+#desk * {box-sizing:border-box;}
+#desk :where(button,.btn,summary.btn,.fxToggle,.iconBtn) {
+  display:inline-flex; align-items:center; justify-content:center; gap:7px; cursor:pointer; white-space:nowrap;
+  min-height:32px; padding:5px 12px; background:var(--paper); color:var(--ink); border:1px solid #bdcdd4;
+  border-radius:5px; font:600 13px/1.3 "Segoe UI",Arial,sans-serif; box-shadow:none; text-shadow:none; transform:none;
+}
+#desk :is(button,summary.btn):enabled:hover,#desk summary.btn:hover {background:#ecf7f5;border-color:#6d9d96;color:var(--accent);}
+#desk :is(button,select,input):disabled {opacity:.62;cursor:default;}
+#desk :is(input:not([type=checkbox],[type=radio]),select,textarea) {
+  font:inherit; font-size:13px; border:1px solid #b9c9d1; color:var(--ink); background:#fff; border-radius:4px;
+  padding:6px 8px; min-height:32px; min-width:0; box-shadow:none; font-variant-numeric:tabular-nums;
+}
+#desk :is(input,select,textarea)[aria-invalid=true],#desk .fieldError {border-color:var(--bad)!important;background:#fff3f2!important}
+#desk button.primary,#desk #btnAddRow,#desk #decisionDownload {background:var(--accent);color:white;border-color:var(--accent);}
+#desk :is(button.primary,#btnAddRow,#decisionDownload):hover {background:#00564d;color:white}
+#desk :is(button,input,select,textarea,summary,[tabindex]):focus-visible {outline:3px solid #1d7ddd;outline-offset:1px;z-index:3;}
+#desk [role=tabpanel]:focus {outline-offset:3px;}
+#desk :is(.pill,.kbd,code) {font:12px/1.4 var(--mono);border-radius:4px; color:var(--muted); background:var(--soft); border:0; padding:3px 6px;}
+#desk label,#desk h2,#desk h3,#desk .hint,#desk .muted {color:inherit;}
+#desk :is(.hint,.muted){color:var(--muted);font-size:12px;}
+#desk .card,#desk .tableWrap {border:1px solid var(--line);border-radius:5px!important;box-shadow:none;background:var(--paper);min-width:0;}
+#desk .cardHeader,#desk .card>summary,#desk-developer>summary {background:#fff;border:0;border-bottom:1px solid var(--line);color:var(--ink); padding:12px 16px;cursor:pointer;font-weight:600;}
+#desk .card:not([open])>summary {border-bottom:0}
+#desk .cardBody {padding:14px 16px;}
+#desk .status {border-radius:4px;border:1px solid var(--line);background:#fff;box-shadow:none;}
+#desk .status.warn {color:#68400b;background:#fff8e8;border-color:#e3c283;}
+#desk .status.bad {color:#942130;background:#fff5f4;border-color:#cd9894;}
+#desk .status.good {background:#effaf5;border-color:#b4d9ce;}
+#desk .status strong {color:inherit;}
+#desk :is(.mathQInline,.mathQ) {color:var(--muted);background:#e5edef;border:0;}
+#desk th {color:#405864;font-size:12px;background:#edf3f5;box-shadow:none;}
+#desk :is(th,td) {border-color:var(--line);}
+#desk td {color:var(--ink);}
+#desk tr:hover td{background-color:#f2f9f8;}
+#desk .menuPanel {background:#fff;color:var(--ink);border:1px solid var(--line);z-index:110;}
+#desk .menuPanel .menuItem {border:0;display:flex;justify-content:flex-start;white-space:normal;text-align:left;width:100%;}
+#desk .desk-head,#desk .desk-nav,#desk footer,#deskProgress:not(:has([hidden])),.desk-tools,.sheet-title,.profile-top,.live-foot,.tree-foot {
+  display:flex; align-items:center; justify-content:space-between; gap:12px;
+}
+#desk .desk-head {background:#122e3b;color:#fff;min-height:68px;padding:10px var(--gutter);gap:18px;justify-content:flex-start;}
+#desk .desk-brand {display:flex;align-items:center;gap:10px;padding-right:22px;border-right:1px solid #45606a;}
+#desk h1 {font:700 23px/1.3 "Segoe UI",sans-serif;color:white;letter-spacing:.06em;margin:0;}
+#desk :is(.desk-head button,#runStamp){background:none;color:#f2fbff;border-color:#486573;flex:none;min-height:35px;}
+#desk .desk-head button:hover {background:#234754;color:#fff;border-color:#73929e;}
+#desk #deskScenario,#desk #deskBasis {padding:0;border:0;min-width:0;max-width:30vw;}
+#desk #deskScenario {flex-direction:row-reverse;font-size:15px;}
+#workspaceName {white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+#deskScenario svg {flex-shrink:0;color:#a2bcc5;}
+#desk #deskBasis {color:#bdd2da;font-weight:400;}
+#deskStatus {min-width:0;margin-left:auto;}
+#desk #runStamp {font:12px/1.5 "Segoe UI",sans-serif;min-height:auto;padding:0;color:#c2d7df;display:block;overflow-wrap:anywhere;}
+#desk #deskStatus.stale #runStamp {color:#ffdc96;font-weight:600;}
+#deskActions,#deskHelp,#deskEdit,.desk-tools-secondary,#desk [role=tablist] {display:flex;align-items:center;gap:7px;}
+#desk #btnRun {background:#64e2c4;color:#0e3035;border:0;padding:6px 15px;}
+#desk #btnRun svg {fill:currentColor;width:14px;}
+#desk #btnRun:hover {background:#95f0d7;}
+#desk .desk-nav {padding:0 var(--gutter);background:#fff;border-bottom:1px solid var(--line);gap:8px;}
+#desk [role=tablist] {gap:18px;overflow-x:auto;min-width:0;scrollbar-width:thin;}
+#desk [role=tab] {border:0;border-radius:0;border-bottom:3px solid transparent;padding:0 8px;min-height:51px;flex:none;gap:8px;font-size:14px;color:#48606c;}
+#desk [role=tab]:focus-visible {outline-offset:-4px;}
+#desk [role=tab][aria-selected=true]{border-color:var(--accent);color:var(--accent);font-weight:700;}
+#desk #deskHelp :is(#btnHelp,#btnTour,#workspaceHealth){background:transparent;color:#405663;border:0;font-size:13px;padding:5px 7px;}
+#desk #deskHelp #workspaceHealth.workspaceWarning {color:#865007;background:#fff4dc;border:1px solid #f1dfb6;border-radius:4px;min-height:26px;font-size:12px;}
+#desk #deskHelp #workspaceHealth.workspaceWarning:before {content:"△";font-weight:900;}
+#deskProgress:not(:has([hidden])) {background:#d6f3eb;color:#074d45;padding:8px var(--gutter);}
+#desk main,#deskMessages,#desk footer {padding:0 var(--gutter);}
+#desk main {margin:18px 0 14px;}
+#desk .desk-tools {margin-bottom:14px;flex-wrap:wrap;}
+#deskEdit,.desk-tools-secondary {flex-wrap:wrap;}
+#desk #btnAddRow {padding:7px 16px;}
+#desk #drawers>details {margin:0 0 15px!important;}
+#desk #drawers .cardBody :is(.layerBox,.layerChecks,.layerTop,.corrDetailsMini){background:var(--soft);color:var(--ink);border-radius:5px;}
+#desk .layerChecks .chk {color:var(--ink);}
+#deskConfig>button {margin:12px 8px 0 0;}
+#deskConfig #layersWrap {margin-top:10px;}
+#workbench {display:grid;grid-template-columns:clamp(324px,26vw,460px) minmax(0,1fr);gap:16px;align-items:start;}
+#structure,#deskSheet {min-width:0;}
+#structure,#deskSheet,#desk #desk-fiscal,#desk-developer {background:var(--paper);border:1px solid var(--line);border-radius:6px;}
+#desk #desk-fiscal {padding:18px;}
+.sheet-title {height:56px;padding:0 16px;border-bottom:1px solid var(--line);}
+#desk .sheet-title h2 {font-size:17px;letter-spacing:-.02em;margin:0;}
+#desk .sheet-title button,#desk .tree-foot button,#desk #openFiscal,#desk #reviewGaps {border:none;background:transparent;color:var(--accent);padding:4px 0;min-height:24px;}
+#desk #reviewGaps {color:var(--amber);font-size:12px;text-decoration:underline;text-underline-offset:3px;}
+.search-line {position:relative;margin:12px 14px 10px;}
+.search-line svg{position:absolute;left:10px;top:9px;color:var(--muted);}
+#desk #deskSearch {padding-left:34px;width:100%;height:35px;}
+#desk #deskSearch::placeholder {color:var(--muted);}
+#branchNav {display:flex;margin:0 14px 13px;gap:8px;}
+#desk #branchNav button {font-size:12px;min-height:30px;padding:4px 10px;}
+#desk #branchNav button[aria-pressed=true]{background:#e3f5ef;border-color:#94c5b9;color:#00594f;}
+#desk #branchNav #deskMissing:enabled {color:#8c4208;background:#fff1df;border-color:#d6a466;}
+#desk #branchNav #deskMissing[aria-pressed=true] {box-shadow:inset 0 -3px #9d5010;}
+#desk #branchRows button,.branch-head {display:grid;grid-template-columns:minmax(0,1fr) minmax(74px,24%) minmax(76px,24%);gap:4px;
+  text-align:right;padding:0 12px;align-items:center;min-height:39px;font-size:12px;line-height:1.28;border-radius:0;font-weight:400;font-variant-numeric:tabular-nums;}
+.branch-head {background:#edf3f5;font-weight:600;color:#405864;min-height:36px;border-block:1px solid var(--line);}
+#branchRows {max-height:clamp(220px,53vh,680px);overflow:auto;}
+#desk #branchRows button {width:100%;border:0;border-bottom:1px solid #e5eaee;}
+#desk #branchRows button:focus-visible,#desk #branchRows button[aria-selected=true] {outline-offset:-3px;background:#def4ed;box-shadow:inset 3px 0 var(--accent);}
+#desk #branchRows button:hover {background:var(--soft);}
+#desk #branchRows button[aria-expanded] {font-weight:600;}
+#desk #branchRows button>span:first-child,.branch-head span:first-child {text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-left:calc(var(--depth,0)*11px);}
+#branchRows button b {display:inline-block;width:17px;line-height:32px;font-size:17px;color:var(--accent);}
+#branchRows button span:nth-child(2) {color:var(--muted);}
+#branchRows button[data-key=UNASSIGNED] span:first-child{color:var(--amber);font-weight:700;}
+#branchRows button span:nth-child(3){font-weight:600;}
+.tree-foot,.live-foot {min-height:40px;color:var(--muted);font-size:12px;padding:6px 14px;flex-wrap:wrap;}
+#desk .tree-foot button{font-size:12px;}
+#deskCount {color:var(--muted);margin-left:6px;font-size:13px;font-weight:500;}
+#desk #deskColumns {width:auto;max-width:60%;font-weight:500;}
+#desk #linesCard,#desk #linesCard>.cardBody,#desk #linesTableWrap {margin:0!important;border:0;border-radius:0!important;padding:0;overflow:visible;}
+#desk #linesTableWrap {overflow:auto;max-height:clamp(236px,46vh,690px);min-height:164px;scroll-padding-left:230px;}
+#desk #linesTable {table-layout:auto;min-width:0;border-collapse:separate;border-spacing:0; width:100%;}
+#desk #linesTable :is(th,td) {padding:6px 5px;height:51px;border:0;border-right:1px solid #e1e8ec;border-bottom:1px solid #dbe4e8;min-width:0!important;width:auto;vertical-align:middle;background-color:white;}
+#desk #linesTable th {padding:6px 9px;font-weight:600;height:36px;position:sticky;top:0;z-index:2;background:#edf3f5;white-space:nowrap;box-shadow:none;}
+#desk #linesTable :is(th,td):first-child {width:32px;min-width:32px!important;text-align:center;border-right:0;padding-inline:4px;}
+#desk #linesTable :is(th,td):nth-child(2) {min-width:202px!important;max-width:340px;position:sticky;left:0;z-index:1;}
+#desk #linesTable th:nth-child(2){z-index:4;}
+#desk #linesTable :is(th,td):nth-child(3) {min-width:80px!important;width:9%;}
+#desk #linesTable :is(th,td):nth-child(4) {min-width:73px!important;width:8%;}
+#desk #linesTable :is(th,td):nth-child(6) {min-width:151px!important;width:17%;}
+#desk #linesTable :is(th,td):nth-child(7) {min-width:103px!important;width:12%;}
+#desk #linesTable :is(th,td):is(:nth-child(10),:nth-child(11)) {min-width:68px!important;width:7%;}
+#desk #linesTable :is(th,td):is(:nth-child(12),:nth-child(13)){min-width:143px!important;}
+#desk #linesTable :is(th,td):nth-child(14){min-width:168px!important;}
+#desk #linesTable :is(th,td):nth-child(17){white-space:nowrap;width:114px;}
+#desk #linesTable[data-view=cost] tr>:is(:nth-child(5),:nth-child(8),:nth-child(9),:nth-child(n+12):nth-child(-n+16),:nth-child(18)),
+#desk #linesTable[data-view=schedule] tr>:is(:nth-child(n+4):nth-child(-n+11),:nth-child(18)) {display:none;}
+#desk #linesTable tr:is(:hover,:focus-within) td {background-color:#f2f9f9;}
+#desk #linesTable tr.isSelected td {background-color:#e1f4f0;}
+#desk #linesTable tr.noCode [data-k=wbs] {background-color:#fff1db;border:1px solid #ce9144;}
+#desk #linesTable :is(input:not([type=checkbox]),select){background:transparent;padding:4px;border:1px solid transparent;color:var(--ink);min-height:31px;width:100%;min-width:0;font-size:13px;text-overflow:ellipsis;}
+#desk #linesTable input[type=number] {text-align:right;appearance:textfield;}
+#desk #linesTable input::-webkit-inner-spin-button{appearance:none;}
+#desk #linesTable :is(input:not([type=checkbox]),select):is(:hover,:focus) {border-color:#acc8c8;background:white;}
+#desk #linesTable .baseCell {display:flex;min-width:0;gap:4px;}
+#desk #linesTable .baseEval {color:var(--ink);font-size:12px;font-weight:600;min-width:0;white-space:nowrap;}
+#desk #linesTable :is(button,.iconBtn) {font-size:12px;min-height:27px;min-width:22px;padding:3px 5px;border-color:#cfdbdf;border-radius:4px;background:white;color:#284b57;width:auto;}
+#desk #linesTable .fxToggle.active {color:var(--accent);background:#e0f4ee;border-color:#aed6ca;}
+#desk #linesTable .semRow {display:none;}
+#desk #linesTable[data-view=all] .semRow {display:flex;}
+#desk #bulkBar {margin:0;padding:8px 12px;border-radius:0;background:#e1f4ef;border:0;position:relative;inset:0;z-index:5;}
+#desk #bulkBar .right {justify-content:flex-start;}
+#desk #bulkBar .right :is(.bulkSep,label,#bulkDistSelect,#bulkApplyDist){display:none;}
+#desk #bulkBar button {padding:4px 8px;font-size:12px;}
+#desk #noLines{padding:12px 16px;color:var(--muted);}
+#liveProfile {margin:0;padding:18px 20px 10px;border-top:1px solid var(--line);}
+#desk #liveProfile h3 {font-weight:600;font-size:14px;margin:0 0 3px;}
+#liveProfile h3 span{font-size:12px;font-weight:400;color:var(--muted);margin-left:7px;}
+.profile-top strong {font-size:26px;letter-spacing:-.025em;font-weight:650;}
+#yearStrip {display:grid;gap:12px;max-height:182px;overflow-y:auto;margin:16px 0 8px;}
+#yearStrip>div {display:grid;grid-template-columns:65px 1fr minmax(106px,auto);align-items:center;gap:12px;font-size:13px;}
+#yearStrip>div>div {background:#eef3f5;height:15px;border-left:1px solid #8fa5b0;background-image:repeating-linear-gradient(to right,transparent,transparent calc(25% - 1px),#d4e0e4 calc(25% - 1px),#d4e0e4 25%);}
+#yearStrip i {display:block;background:#138676;height:100%;}
+#yearStrip strong {text-align:right;font-weight:600;}
+.live-foot {padding:4px 0 0;min-height:30px;}
+.live-foot span {margin-left:auto;}
+#desk footer {margin:13px auto 20px;font-size:12px;color:var(--muted);flex-wrap:wrap;}
+#desk #deskMessages #statusBox {background:none;color:var(--muted);border:0;padding:4px 0;}
+#desk #deskMessages #statusBox:is(.warn,.bad){background:#fff7e5;color:#784211;padding:8px;}
+#desk #deskMessages #statusBox strong {font-size:13px;}
+#panel-checks>#desk-developer,#panel-compare>.card,#panel-charts>.card {margin-top:14px!important;}
+#desk-developer {padding:0 12px;}
+#desk #desk-developer>summary {border:0;}
+#desk :is(#diagCard,#healthDetails,#selfTestCard) {margin:12px auto;}
+#desk #healthPill {color:var(--ink)!important;}
+#desk .chartBox {background:#122e3b;}
+#desk .chartData {background:white;color:var(--ink);}
+#desk #cardOutputs,#desk #cardOutputs>.cardBody {min-width:0;width:100%;}
+#desk .charts {min-width:0;}
+#desk #panel-compare #compareCard {max-width:100%;overflow:auto;}
+@media (max-width:1160px){
+  #desk .desk-head{gap:10px;}
+  #desk .desk-brand {padding-right:10px;}
+  #desk [role=tablist]{gap:5px;}
+  #desk [role=tab] {font-size:13px;padding:0 6px;}
+  #desk #deskHelp #workspaceHealth {display:none;}
+  #workbench {grid-template-columns:305px minmax(0,1fr);gap:10px;}
+  #desk #branchRows button,.branch-head{padding-inline:8px;}
+}
+@media(max-width:960px){
+  #desk .desk-head{flex-wrap:wrap;gap:4px 12px;}
+  #deskActions {margin-left:auto;}
+  #desk #deskScenario {max-width:40vw;}
+  #desk #deskBasis,#deskStatus{order:3;}
+  #desk #deskBasis {max-width:65%;min-height:22px;}
+  #deskStatus {max-width:48%;}
+  #desk #runStamp {font-size:11px;text-align:right;}
+  #desk .desk-nav{flex-wrap:wrap;gap:0;}
+  #desk [role=tablist] {width:100%;justify-content:space-between;}
+  #desk #deskHelp{position:static;display:flex;}
+  #desk #deskHelp #workspaceHealth{display:flex;}
+  #workbench {grid-template-columns:minmax(0,1fr);}
+  #structure {display:grid;grid-template-columns:auto 1fr auto;align-items:center;}
+  #structure .sheet-title{border:0;gap:18px;}
+  #structure .search-line,#structure #branchNav{margin:7px;}
+  #structure :is(.branch-head,#branchRows,.tree-foot){grid-column:1/-1;}
+  #branchRows {max-height:154px;}
+  #desk .menuPanel {left:0;right:auto;max-width:84vw;}
+}
+@media(max-width:680px){
+  #desk {--gutter:10px;font-size:13px;}
+  #desk .desk-brand {padding-right:8px;gap:6px;}
+  #desk h1 {font-size:18px;}
+  .desk-brand svg {width:19px;}
+  #desk #deskScenario {font-size:13px;max-width:calc(100% - 108px);}
+  #desk #deskBasis {font-size:11px;}
+  #deskActions {order:4;width:100%;}
+  #desk #deskActions button {min-height:36px;flex:1 1 auto;padding-inline:8px;}
+  #deskStatus {max-width:45%;}
+  #desk #deskHelp {width:100%;justify-content:flex-end;}
+  #desk #deskHelp #workspaceHealth{margin-right:auto;}
+  #desk #deskHelp #btnTour {position:relative;}
+  #desk .menuPanel {left:auto;right:0;max-width:78vw;}
+  #desk [role=tab]{padding:0 5px;min-height:40px;}
+  #desk [role=tab] svg{display:none;}
+  #desk main {margin:10px 0;}
+  #desk .desk-tools {gap:8px;margin-bottom:10px;}
+  #desk .desk-tools-secondary {gap:4px;}
+  #desk .desk-tools-secondary button{font-size:12px;padding:4px 7px;}
+  #desk .desk-tools-secondary button svg {display:none;}
+  #structure {grid-template-columns:minmax(0,1fr);}
+  #structure .sheet-title,.sheet-title {height:44px;padding:0 10px;}
+  #desk .sheet-title h2{font-size:15px;}
+  #structure .search-line,#structure #branchNav {margin:3px 10px 7px;}
+  #branchRows {max-height:123px;}
+  #desk #branchRows button,.branch-head {font-size:11px;min-height:31px;}
+  .tree-foot {padding:3px 10px;min-height:30px;}
+  #desk #linesTable :is(th,td):nth-child(2) {min-width:174px!important;max-width:195px;position:static;}
+  #desk #linesTable th:nth-child(2) {position:sticky;top:0;left:auto;}
+  #desk #linesTableWrap{min-height:auto;scroll-padding-left:0;}
+  #desk #liveProfile {padding:12px;}
+  #desk #liveProfile h3 span{display:block;margin:0;}
+  #desk #yearStrip>div {font-size:12px;gap:6px;grid-template-columns:54px 1fr 100px;}
+  #desk #desk-fiscal {padding:11px;}
+  #desk .cardBody{padding:10px;}
+  #desk footer{gap:4px;}
+}
+@media(prefers-reduced-motion:reduce){
+  .estimating *,.estimating *::before,.estimating *::after {animation:none!important;transition:none!important;scroll-behavior:auto!important;}
+}
+
+#desk #workspaceBasis {color:inherit;font-size:inherit}
+#desk #statusBox.idle {display:none}
+#desk #linesTable .cellActions {display:table-cell}
+#desk .desk-head button:focus-visible {outline-color:#91eeda}
+#desk #deskScenario {flex-direction:row;}
+#desk #branchRows button b {font-size:15px}
+
+#desk-fiscal { font-variant-numeric:tabular-nums; min-width:0; }
+#desk-fiscal :is(.fy-tools,.fy-actions,.fy-heading,.fy-controls,.fy-caption) {
+  display:flex; align-items:center; flex-wrap:wrap; gap:8px 16px;
+}
+#desk-fiscal .fy-tools { align-items:flex-end; margin-bottom:18px; gap:8px 12px; }
+#desk-fiscal .fy-tools label { font-weight:600; gap:5px; }
+#desk-fiscal .fy-tools select { width:auto; min-width:132px; font-weight:500; min-height:34px; }
+#desk-fiscal .fy-actions { margin-left:auto; gap:7px; }
+#desk-fiscal .fy-actions button { min-height:34px; }
+#desk-fiscal :is(.fy-heading,.fy-caption,.fy-controls) {
+  justify-content:space-between; color:var(--muted); font-size:12px;
+}
+#desk-fiscal .fy-heading { font-size:13px; }
+#desk-fiscal .fy-heading h2 { color:var(--ink); margin:0; font-weight:650; font-size:17px; }
+#desk-fiscal .fy-controls { margin:6px 0; }
+#desk-fiscal .fy-caption { margin-top:9px; }
+#desk-fiscal .fy-warning { padding:10px 12px; border-left:3px solid #a45808; background:#fff4df; color:#633b0f; margin:10px 0; font-size:13px; line-height:1.55; }
+#desk-fiscal .fy-first { display:none; }
+#desk-fiscal .fy-scroll {
+  max-height:max(300px,calc(100dvh - 362px)); max-width:100%; overflow:auto; border:1px solid var(--line);
+  border-radius:5px; scroll-padding:80px 0 0 min(30vw,330px);
+}
+#desk-fiscal table { min-width:100%; width:max-content; border-collapse:separate; border-spacing:0; font-size:13px; }
+#desk-fiscal tr { background:var(--paper); color:var(--ink); }
+#desk-fiscal :is(th,td) {
+  box-sizing:border-box; color:inherit; vertical-align:middle; font-size:inherit;
+  background:inherit; min-width:120px; padding:0 12px; height:38px; text-align:right; white-space:nowrap;
+  border:0; border-bottom:1px solid var(--line); border-right:1px solid var(--line);
+}
+#desk-fiscal tr > :last-child { border-right:0; font-weight:650; }
+#desk-fiscal tr > th:first-child {
+  left:0; position:sticky; z-index:1; text-align:left;
+  min-width:0; width:clamp(220px,27vw,360px); max-width:clamp(220px,27vw,360px);
+  padding-left:calc(12px + var(--fy-depth,0)*13px); box-shadow:1px 0 0 var(--line);
+}
+#desk-fiscal thead th {
+  background:var(--paper); height:36px; position:sticky; top:0; z-index:4; color:var(--muted);
+  font-size:12px; text-transform:none; letter-spacing:.01em;
+}
+#desk-fiscal thead tr > th:first-child { z-index:5; }
+#desk-fiscal .fy-program > * { position:sticky; top:36px; z-index:2; background:var(--accent); color:white; font-weight:650; height:41px; }
+#desk-fiscal tr.fy-program:hover td { background:var(--accent); }
+#desk-fiscal tr.fy-program > th:first-child { z-index:3; }
+#desk-fiscal .fy-group { font-weight:600; background:var(--soft); }
+#desk-fiscal .fy-line > th { font-weight:400; }
+#desk-fiscal .fy-line:is(:hover,:focus-within) { background:#edf8f6; }
+#desk-fiscal :is(.fy-value,.fy-line-link,.fy-group-link,.fy-link) {
+  border:0; padding:0; cursor:pointer; margin:0; border-radius:0; box-shadow:none; background:transparent;
+  min-height:36px; color:inherit; font:inherit; text-align:inherit; width:100%;
+  white-space:nowrap; overflow:hidden; text-overflow:ellipsis; display:block;
+}
+#desk-fiscal .fy-group-link::before { content:"▾"; margin-right:8px; }
+#desk-fiscal .fy-group-link[aria-expanded=false]::before { content:"▸"; }
+#desk-fiscal :is(.fy-line-link,.fy-link) { color:var(--accent); font-weight:550; }
+#desk-fiscal .fy-link { min-height:28px; width:auto; }
+#desk-fiscal :is(.fy-value,.fy-line-link,.fy-group-link,.fy-link):hover { color:var(--accent); text-decoration:underline; text-underline-offset:3px; }
+#desk-fiscal :is(.fy-value,.fy-line-link,.fy-group-link,.fy-link):focus-visible { outline:2px solid var(--accent); outline-offset:-2px; }
+@media(max-width:700px) {
+  #desk-fiscal .fy-first { display:block; margin:12px 0; max-height:226px; overflow:auto; }
+  #desk-fiscal .fy-first div { display:grid; grid-template-columns:auto 1fr 1fr; text-align:right; font-size:12px; padding:9px 4px; position:relative; border-bottom:1px solid var(--line); }
+  #desk-fiscal .fy-first div > :first-child { text-align:left; }
+  #desk-fiscal .fy-first div:first-child { position:sticky; top:0; z-index:1; background:var(--paper); }
+  #desk-fiscal .fy-first i { position:absolute; left:0; bottom:0; height:2px; background:var(--accent); }
+  #desk-fiscal .fy-tools { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px 8px; }
+  #desk-fiscal .fy-tools select { min-width:0; max-width:100%; font-size:13px; min-height:38px; }
+  #desk-fiscal .fy-actions { margin:0; justify-content:flex-start; gap:6px; }
+  #desk-fiscal .fy-actions button { min-height:38px; padding-inline:6px; font-size:12px; white-space:nowrap; }
+  #desk-fiscal .fy-actions span { font-size:11px; order:2; }
+  #desk-fiscal .fy-actions span:empty { display:none; }
+  #desk-fiscal .fy-scroll { scroll-padding-left:39vw; max-height:66dvh; }
+  #desk-fiscal tr > th:first-child { width:38vw; max-width:38vw; padding-inline:6px; }
+  #desk-fiscal table { font-size:12px; }
+  #desk-fiscal :is(th,td) { padding:0 8px; min-width:108px; }
+  #desk-fiscal :is(.fy-value,.fy-line-link,.fy-group-link) { min-height:42px; }
+}
+@media(max-width:430px) {
+  #desk-fiscal .fy-tools select { padding-inline:5px; }
+  #desk-fiscal .fy-caption { line-height:1.45; }
+}
+
+#runComparison {
+  --baseline: #65518c;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  background: var(--paper);
+  color: var(--ink);
+  padding: clamp(12px, 1.35vw, 24px);
+  border: 1px solid var(--line);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+#runComparison :is(p,h2) { margin: 0; line-height: 1.45; }
+#runComparison h2 { font-size: 18px; margin-right: auto; }
+#runComparison small { display: block; font-size: 12px; color: var(--muted); line-height: 1.5; }
+#runComparison .pair-head, #runComparison .pair-summary { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+#runComparison .pair-summary { justify-content: space-between; color: var(--muted); }
+#runComparison .pair-storage:empty { display: none; }
+#runComparison .pair-controls, #runComparison .pair-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+#runComparison .pair-controls { align-items: center; }
+#runComparison .pair-controls p { color: var(--muted); max-width: 60ch; }
+#runComparison .pair-choice {
+  display: grid;
+  align-items: center;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 5px 8px;
+  border-left: 3px solid var(--accent);
+  padding-left: 12px;
+}
+#runComparison .pair-choice:first-child { border-color: var(--baseline); }
+#runComparison .pair-choice label {
+  display: block;
+  margin: 0;
+  font-size: 13px;
+  color: var(--accent);
+  font-weight: 700;
+}
+#runComparison .pair-choice:first-child label { color: var(--baseline); }
+#runComparison .pair-choice :is(label,p,small) { grid-column: 1 / -1; }
+#runComparison .pair-choice select { min-width: 0; width: 100%; text-overflow: ellipsis; }
+#runComparison .pair-choice select:disabled { opacity: 1; background: var(--soft); color: var(--ink); }
+#runComparison .pair-choice .btn { grid-column: 2; grid-row: 2; }
+#runComparison .pair-caution, #runComparison .pair-storage {
+  background: #fff7e5;
+  color: #674316;
+  border-left: 3px solid var(--amber);
+  padding: 10px 12px;
+}
+#runComparison .pair-scroll {
+  max-height: min(45vh, 450px);
+  overflow: auto;
+  border: 1px solid var(--line);
+}
+#runComparison table { min-width: 0; width: 100%; border-collapse: separate; border-spacing: 0; }
+#runComparison :is(th,td) {
+  padding: 9px 12px;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  font-size: 13px;
+  vertical-align: top;
+  line-height: 1.35;
+  color: var(--ink);
+}
+#runComparison tr:last-child :is(td,th[scope=row]) { border-bottom: none; }
+#runComparison th { font-weight: 600; }
+#runComparison thead th { position: sticky; top: 0; background: var(--soft); z-index: 1; }
+#runComparison thead th:nth-child(2) { color: var(--baseline); }
+#runComparison thead th:nth-child(3) { color: var(--accent); }
+#runComparison .pair-numbers :is(td,th) { white-space: nowrap; text-align: right; }
+#runComparison .pair-numbers tr > :first-child { position: sticky; left: 0; text-align: left; }
+#runComparison .pair-numbers thead th:first-child { z-index: 2; }
+#runComparison .pair-numbers tbody th { background: var(--paper); }
+#runComparison .pair-numbers td:last-child { font-weight: 600; }
+#runComparison .pair-text { table-layout: fixed; }
+#runComparison .pair-text :is(td,th) { white-space: pre-wrap; overflow-wrap: anywhere; }
+#runComparison tbody tr:hover > :is(td,th) { background: var(--soft); }
+#runComparison summary { padding: 8px 0; font-weight: 600; cursor: pointer; }
+@media (max-width: 1200px) {
+  #runComparison .pair-grid { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 760px) {
+  #runComparison .pair-controls { grid-template-columns: minmax(0, 1fr); }
+  #runComparison h2 { width: 100%; }
+  #runComparison :is(th,td) { font-size: 12px; padding: 8px 6px; }
+  #runComparison .pair-numbers tr > :first-child { white-space: normal; min-width: 84px; }
+  #runComparison .pair-choice .btn { min-height: 36px; }
+}
+
+#desk-checks { color:var(--ink); font-size:13px; line-height:1.45; font-variant-numeric:tabular-nums; }
+#desk-checks .checks-layout {
+  display:grid; grid-template-columns:minmax(0,1fr) minmax(300px,30%); gap:16px; align-items:start;
+}
+#desk-checks .checks-layout > * { display:grid; gap:16px; min-width:0; }
+#desk-checks .check-sheet {
+  min-width:0; background:var(--paper); border:1px solid var(--line); border-radius:5px;
+  padding:16px; overflow-wrap:anywhere;
+}
+#desk-checks :is(h2,h3,p,ul,dl,dd) { margin:0; }
+#desk-checks h2 { color:var(--ink); font-size:17px; font-weight:650; }
+#desk-checks h3 { font-size:13px; font-weight:650; }
+#desk-checks :is(.checks-head,.check-row,.check-group li) {
+  display:flex; align-items:center; justify-content:space-between; gap:8px 16px;
+}
+#desk-checks :is(.checks-head,.check-row) { flex-wrap:wrap; }
+#desk-checks :is(.check-pass,.check-fail) { font-weight:600; color:var(--accent); }
+#desk-checks .check-fail { color:#9a2b24; }
+#desk-checks .check-group h3 {
+  background:var(--soft); margin-top:12px; padding:7px 10px; border-left:3px solid var(--accent); color:var(--ink);
+}
+#desk-checks [data-level=warn] h3 { color:#774408; background:#fef5df; border-color:#9f5c0a; }
+#desk-checks [data-level=error]:has(li) h3 { color:#85251a; background:#fff1ef; border-color:#a32315; }
+#desk-checks ul { list-style:none; padding:0; }
+#desk-checks .check-group li { padding:10px 4px; }
+#desk-checks .check-group li + li { border-top:1px solid var(--line); }
+#desk-checks .check-group li > div { min-width:0; }
+#desk-checks :is(small,.check-note,dt) { font-size:12px; line-height:1.5; color:var(--muted); }
+#desk-checks small { display:block; margin-top:3px; }
+#desk-checks .check-note { margin-top:10px; }
+#desk-checks button { font-size:12px; min-height:32px; max-width:100%; white-space:normal; overflow-wrap:anywhere; }
+#desk-checks .check-group button { flex:none; max-width:35%; }
+#desk-checks dl { display:grid; grid-template-columns:auto 1fr; margin-top:8px; }
+#desk-checks :is(dd,dt) { padding:7px 0; background:var(--paper); border-bottom:1px solid var(--line); }
+#desk-checks dd { padding-left:12px; color:var(--ink); text-align:right; }
+#desk-checks #check-engine { margin-top:12px; }
+#desk-checks .check-reconciliation { margin:14px 0; }
+#desk-checks .check-reconciliation h3 { padding-bottom:6px; border-bottom:1px solid var(--line); }
+#desk-checks .check-row { padding:6px 0; border-bottom:1px solid var(--line); }
+@media(max-width:900px){
+  #desk-checks .checks-layout { grid-template-columns:minmax(0,1fr); }
+}
+@media(max-width:550px){
+  #desk-checks .check-sheet { padding:12px; }
+  #desk-checks .check-group li { flex-wrap:wrap; }
+  #desk-checks .check-group button { max-width:100%; min-height:38px; }
+}
+
+#desk #desk-charts {display:grid;grid-template-columns:minmax(0,1fr) clamp(360px,30%,530px);gap:16px;align-items:start;}
+#desk #plots {min-width:0;border:1px solid var(--line);border-radius:6px;background:#fff;}
+#desk :is(#plotControls,#plotLinks,#plotKind) {display:flex;align-items:center;flex-wrap:wrap;gap:6px;}
+#desk #plotControls {justify-content:space-between;padding:12px 16px;border-bottom:1px solid var(--line);}
+#desk #plotLinks {padding:10px 16px;border-block:1px solid var(--line);justify-content:flex-end;}
+#desk #plotKind button {border:0;}
+#desk #plotKind button[aria-pressed=true] {background:#dff3ed;color:#06564d;}
+#desk #plotLinks button {border:0;color:var(--accent);padding-inline:7px;}
+#desk #pinOverlay {display:flex;align-items:center;gap:6px;margin-right:auto;}
+#desk #plotArea {max-width:1020px;margin:auto;overflow:auto;}
+#plotArea svg {display:block;width:100%;min-width:505px;}
+#plotArea p {margin:0;padding:60px 22px;font-size:15px;}
+#desk #summaryGrid {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;padding:16px;}
+#desk #summaryGrid .stat {box-shadow:none;border:0;border-radius:0;background:none;padding:0;}
+#desk #summaryGrid .stat .k {font-size:12px;}
+#desk #summaryGrid .v {font-weight:650;margin-top:5px;letter-spacing:-.01em;}
+#desk #summaryGrid :is(.sub,#statStdev,#statCv,#statPEPct) {display:none;}
+#desk #decisionTools,#desk #briefingToolsCard {min-width:0;width:100%;}
+#desk #briefingToolsCard .row {gap:10px;}
+#desk #briefingToolsCard .row>label {min-width:0;flex-basis:120px;}
+#desk #decisionDownload {flex:1 1 100%;min-height:38px;}
+#desk #decisionSummary {font-size:13px;line-height:1.6;}
+#desk #budgetStatus {padding:12px 10px;}
+#desk #inBudget {font-size:16px;font-weight:600;}
+#desk #driverDetails {border-top:1px solid var(--line);padding-top:12px;}
+#desk :is(#driverDetails,#runTables)>summary {font-weight:600;cursor:pointer;}
+#desk #runTables {background:white;padding:14px 16px;border-radius:6px;border:1px solid var(--line);margin-top:14px;min-width:0;}
+#desk #runTables[open]>summary {margin-bottom:14px;}
+#desk #runTables .chartData {border-radius:3px;padding:8px;}
+#desk .semPill {color:var(--ink);background:var(--soft);}
+#desk #deskBasis {min-height:24px;}
+#desk #btnRun:hover {color:#0e3035;}
+#desk #deskMessages #statusBox.idle {display:none;}
+@media(max-width:1020px){
+  #desk #desk-charts {grid-template-columns:minmax(0,1fr);}
+}
+@media(max-width:680px){
+  #desk #plotControls,#desk #plotLinks {padding:8px;}
+  #desk #plots button {padding:4px 7px;font-size:12px;}
+  #desk #plotKind{gap:2px;}
+  #desk #plotArea svg{min-width:0;}
+  #desk #summaryGrid {display:grid;grid-template-columns:repeat(auto-fit,minmax(85px,1fr));padding:10px;}
+  #desk #summaryGrid .v {font-size:14px;}
+  #desk #runTables {padding:10px;}
+}
+/* End CASE workbench css */
   </style>
   <style>
     #estimateInspector{width:min(46rem,94vw);max-height:86vh;overflow:auto;color:var(--text);background:var(--panel,#182134);border:1px solid var(--border,#667085);border-radius:14px;padding:1.25rem}
@@ -1805,7 +2333,7 @@ body.layout-stack.layout-swap #cardInputs{ order: 2; }
         <div class="logo" aria-hidden="true"></div>
         <div class="titleWrap">
           <h1>CASE</h1>
-          <div class="sub">Cost Analysis &amp; Simulation Engine • schedule phasing + risk simulation • <span class="pill">v5.2.0-review</span></div>
+          <div class="sub">Cost Analysis &amp; Simulation Engine • schedule phasing + risk simulation • <span class="pill">v5.3.0-review</span></div>
         </div>
       </div>
 
@@ -2462,7 +2990,7 @@ body.layout-stack.layout-swap #cardInputs{ order: 2; }
         <div class="footerNote">
           <span>Autosaves locally in your browser (no data leaves the page).</span>
           <span class="pill">FY = Oct 1 – Sep 30</span>
-          <span class="pill" id="buildPill">v5.2.0-review</span>
+          <span class="pill" id="buildPill">v5.3.0-review</span>
         </div>
       </div>
 
@@ -3167,7 +3695,7 @@ body.layout-stack.layout-swap #cardInputs{ order: 2; }
     }
 
 // ---------- Diagnostics (Pass 1: boot/run reliability) ----------
-    const DIAG_BUILD = "v5.2.0-review";
+    const DIAG_BUILD = "v5.3.0-review";
     const diag = {
       build: DIAG_BUILD,
       lastSelfCheckAt: null,
@@ -3352,6 +3880,7 @@ body.layout-stack.layout-swap #cardInputs{ order: 2; }
     }
 
     function resetSavedData(){
+      if(!diagnosticChild)clearComparisonEvidence();
       try{
         // Keys used by the tool
         const keys = [
@@ -5535,6 +6064,7 @@ if(typeof s.layers.costUnc === "undefined") s.layers.costUnc = true;
       pruneSelectedIds();
       saveState();
       render();
+      if(desk.ready)deskTab(desk.active);
       setStatus("good", (mode==="redo") ? "Redo complete." : "Undo complete.",
         entry.label ? ((mode==="redo") ? ("Redid: " + entry.label) : ("Undid: " + entry.label)) : "");
     }
@@ -5712,10 +6242,11 @@ if(typeof s.layers.costUnc === "undefined") s.layers.costUnc = true;
         else if(edited) parts.push("Edited since run");
       }
       const label = parts.filter(Boolean).join(" • ") || "Not run yet";
+      deskSchedule();
       if(stamp.textContent !== label) stamp.textContent = label;
       stamp.title = meta?.runId || "";
       button.textContent = edited ? "Export prior run" : "Export";
-      button.title = edited ? "Export the displayed run with its original inputs. Choose Run to estimate current edits." : "Download the displayed run as CSV.";
+      button.title = !meta ? "Download an editable scenario package." : edited ? "Export the displayed run with its original inputs. Choose Run to estimate current edits." : "Download the displayed run as CSV.";
     }
 
     function loadState(){
@@ -5760,6 +6291,43 @@ if(typeof s.layers.costUnc === "undefined") s.layers.costUnc = true;
     const PACK_SCHEMA_VERSION = "1.1";
     const SCENARIO_PKG_SCHEMA_VERSION = 2;
 
+
+    // Reject oversized files before FileReader allocates their decoded strings.
+    function checkImportFile(file){
+      if(!file || !file.size || file.size > 20 * 1024 * 1024){
+        setStatus("bad","Import failed.","Choose a nonempty CASE file no larger than 20 MiB.");
+        return false;
+      }
+      return true;
+    }
+    function checkImportData(value,depth=0){
+      if(depth>32) throw new Error("Import nesting exceeds 32 levels.");
+      if(typeof value === "number" && !Number.isFinite(value)) throw new Error("Every imported number must be finite.");
+      if(!value || typeof value !== "object") return;
+      for(const key of Object.keys(value)){
+        if(key==="__proto__" || key==="prototype" || key==="constructor") throw new Error("Unsupported property in import.");
+        checkImportData(value[key],depth+1);
+      }
+    }
+    function checkImportSettings(settings){
+      if(!settings) return;
+      for(const key of ["iterations","seed","baseYearFY"]){
+        if(Object.hasOwn(settings,key) && !Number.isInteger(settings[key]))throw new Error("Use a whole number for "+key+".");
+      }
+      for(const [key,values] of Object.entries({sampling:["MC","LHS"],outputBasis:["BY","TY"],corrMode:["GLOBAL","GROUPS"]})){
+        if(Object.hasOwn(settings,key) && !values.includes(settings[key])){
+          throw new Error("Unsupported "+key+". Choose "+values.join(" or ")+".");
+        }
+      }
+      for(const key of Object.keys(defaultModelSettings().layers)){
+        if(settings.layers && Object.hasOwn(settings.layers,key) && typeof settings.layers[key]!=="boolean"){
+          throw new Error("Use true or false for uncertainty layer "+key+".");
+        }
+      }
+      if(settings.scheduleCase != null && (Array.isArray(settings.scheduleCase) || typeof settings.scheduleCase!=="object")){
+        throw new Error("A schedule case must be a record.");
+      }
+    }
     function readCsvRecords(text){
       const input = String(text ?? "").replace(/^\uFEFF/, "");
       if(input.length > 20 * 1024 * 1024) throw new Error("CSV exceeds the 20 MiB import limit.");
@@ -6461,6 +7029,7 @@ if(typeof s.layers.costUnc === "undefined") s.layers.costUnc = true;
       }
 
       // Ensure at least one line
+      if(newLines.length>10000){setStatus("bad","Import blocked.","The combined estimate exceeds 10,000 lines.");return;}
       if(!newLines.length && (importPending.kind === "CSV" || mode !== "REPLACE")){
         setStatus("bad","Import failed.","Resulting line set is empty.");
         return;
@@ -6488,9 +7057,9 @@ if(typeof s.layers.costUnc === "undefined") s.layers.costUnc = true;
       state.lines = newLines.map(l=>({ ...l, id: l.id || (crypto.randomUUID?.() || String(Math.random()).slice(2)) }));
       pushUndoSnapshot("Import lines", prevSnap);
       migrateStateInPlace();
+      clearResultsForNewInputs();
       saveState();
       render();
-      clearResultsForNewInputs();
       closeImportModal();
       setStatus("good","Import applied.","Your inputs were updated. Press Run to refresh outputs.");
     }
@@ -6906,7 +7475,7 @@ function wbsTitleFor(key){
           errs.push("Not a CASE review pack.");
         }
         const arr = Array.isArray(obj.scenarios) ? obj.scenarios : [];
-        if(arr.length < 1) errs.push("Review pack has no scenarios.");
+        if(arr.length < 1 || arr.length > 100) errs.push("A review pack must contain 1 to 100 scenarios.");
         if(errs.length) throw new Error(errs.join(" "));
 
         const incoming = arr.map(s=>({
@@ -6940,9 +7509,9 @@ function wbsTitleFor(key){
           }
         }catch{}
         applyScenarioPayloadToState(base.payload, base);
+        clearResultsForNewInputs();
         saveState();
         render();
-        clearResultsForNewInputs();
         try{ refreshScenarioUI(); }catch{}
 
         setStatus("good","Review pack imported.","Baseline loaded. Press Run to generate outputs.");
@@ -7003,9 +7572,9 @@ function openExampleModal(){
             }
           }catch{}
           applyScenarioPayloadToState(base.payload, base);
+          clearResultsForNewInputs();
           saveState();
           render();
-          clearResultsForNewInputs();
           try{ refreshScenarioUI(); }catch{}
         }else{
           try{ refreshScenarioUI(); }catch{}
@@ -7097,6 +7666,7 @@ function safeParseJSON(raw){
       if(Object.hasOwn(p,"vars") && (!Array.isArray(p.vars) || p.vars.length > 500 || p.vars.some(v=>!record(v)))){
         throw new Error("Variables must be an array of up to 500 records.");
       }
+      checkImportSettings(p.settings);
       if(p.settings && Object.hasOwn(p.settings,"layers") && !record(p.settings.layers)) throw new Error("Invalid uncertainty layers.");
       for(const [appn,table] of Object.entries(p.inflationTables || {})){
         if(!normalizeAppn(appn) || !record(table) || !record(table.levels)) throw new Error("Invalid inflation table for " + appn + ".");
@@ -7374,6 +7944,12 @@ function safeParseJSON(raw){
 
     function clearResultsForNewInputs(){
       cancelSimulation(false);
+      state.lastWbsByFy=null;
+      state.reviewDecision=null;
+      if(desk.ready){
+        desk.branch=""; desk.folded.clear(); $("#deskSearch").value="";
+        if(!tour.active)deskTab("inputs");
+      }
       lastResultsFull = null;
       state.lastMeta = null;
       state.lastSummary = null;
@@ -7451,9 +8027,9 @@ function safeParseJSON(raw){
 return;
       }
       applyScenarioPayloadToState(s.payload, s);
+      clearResultsForNewInputs();
       saveState();
       render();
-      clearResultsForNewInputs();
       setSelectedScenarioId(id);
       refreshScenarioUI();
       try{ window.__caseLastScenarioLoad = { id, at: Date.now() }; }catch{}
@@ -7558,16 +8134,21 @@ return;
     }
 
     function scenarioImportFile(file){
+      if(!checkImportFile(file)) return;
       const reader = new FileReader();
+      reader.onerror = ()=>setStatus("bad","Import failed.","The scenario file could not be read.");
       reader.onload = ()=>{
         const parsed = safeParseJSON(reader.result);
         if(!parsed){ setStatus("bad","Import failed.","Invalid JSON."); return; }
 
         try{
+          checkImportData(parsed);
           const list = Array.isArray(parsed) ? parsed : [parsed];
+          if(list.length>100) throw new Error("Import up to 100 scenarios per file.");
           if(!list.length) throw new Error("No scenarios in file.");
           const scenarios = loadScenarios();
           const incoming = list.map(obj=>{
+            if(obj?.schemaVersion!=null && !["1","1.0",PACK_SCHEMA_VERSION].includes(String(obj.schemaVersion))) throw new Error("Unsupported scenario schema.");
             const payload = sanitizeScenarioPayload(obj?.payload ?? obj);
             const originalId = String(obj.id || "");
             const id = originalId && !scenarios.some(s=>s.id===originalId) ? originalId : newId();
@@ -7978,7 +8559,7 @@ return;
 
 function setStatus(kind, title, msg){
       const box = $("#statusBox");
-      box.classList.remove("good","warn","bad");
+      box.classList.remove("good","warn","bad","idle");
       box.classList.add(kind);
       box.querySelector("strong").textContent = title;
       $("#statusText").textContent = msg;
@@ -8008,6 +8589,7 @@ function setStatus(kind, title, msg){
     }
 
     function updateSelectAllBox(){
+      if(desk.ready)deskSchedule();
       const box = $("#linesSelAll");
       if(!box) return;
       const n = (state.lines||[]).length;
@@ -8068,7 +8650,7 @@ function setStatus(kind, title, msg){
 
     function selectAllLines(on){
       ensureUi();
-      state.ui.selectedLineIds = on ? (state.lines||[]).map(l=>l.id) : [];
+      state.ui.selectedLineIds = on ? (desk.ready ? [...$("#linesTbody").rows].filter(row=>!row.hidden).map(row=>row.dataset.id) : (state.lines||[]).map(l=>l.id)) : [];
       state.ui.lastSelIndex = null;
       syncSelectionUI();
     }
@@ -8084,6 +8666,7 @@ function setStatus(kind, title, msg){
         const a = Math.min(state.ui.lastSelIndex, idx);
         const b = Math.max(state.ui.lastSelIndex, idx);
         for(let i=a;i<=b;i++){
+          if(desk.ready && $("#linesTbody").rows[i]?.hidden)continue;
           const rid = state.lines[i].id;
           if(checked) ids.add(rid);
           else ids.delete(rid);
@@ -8536,6 +9119,7 @@ function setStatus(kind, title, msg){
       state.ui.wbsAssignMode = true;
 
       const card = $("#wbsLibraryCard");
+      if(desk.ready)deskDrawer("wbsLibraryCard");
       if(card) card.open = true;
       if(card && card.scrollIntoView) card.scrollIntoView({behavior:"smooth", block:"start"});
       const search = $("#wbsLibSearch");
@@ -11369,6 +11953,7 @@ renderHealth();
       renderVarsTable();
       refreshWbsFocusHighlights();
       updateUndoRedoUI();
+      deskSchedule();
 
     }
 
@@ -11452,6 +12037,10 @@ renderHealth();
     }
 
     function setActiveStep(step, opts={}){
+      if(desk.ready){
+        if(!tour.active)deskOpen(({lines:"btnAddRow",wbs:"wbsLibraryCard",setup:"inIterations",risk:"layersWrap",schedule:"chartFyCard",results:"cardOutputs"})[step]);
+        return;
+      }
       ensureUiPrefs();
       const s = isWorkflowStep(step) ? step : "setup";
       state.uiPrefs.activeStep = s;
@@ -11888,7 +12477,7 @@ renderHealth();
 
     function applyAdvancedUI(){
       ensureUiPrefs();
-      const show = !!state.uiPrefs.showAdvanced;
+      const show = desk.ready || !!state.uiPrefs.showAdvanced;
       const advEls = [];
 
       const distLabel = $("#inDistPreview")?.closest("label");
@@ -12432,6 +13021,7 @@ renderHealth();
 
 
 function applyStepUI(opts={}){
+      if(desk.ready)return;
       ensureUiPrefs();
       const scroll = !!opts.scroll;
 
@@ -12803,7 +13393,7 @@ function focusValidationTarget(target){
   if(type === "inflation"){
     const card = document.getElementById("inflationCard");
     if(card) card.open = true;
-    const inp = document.querySelector(`input[data-inflation="idx"][data-appn="${target.appn}"][data-fy="${target.fy}"]`);
+    const inp = document.querySelector(`input[data-inflation="idx"][data-appn="${CSS.escape(target.appn)}"][data-fy="${CSS.escape(target.fy)}"]`);
     if(inp){
       inp.scrollIntoView({behavior:"smooth", block:"center"});
       try{ inp.focus(); }catch{}
@@ -13048,6 +13638,7 @@ function validateState(){
 
   applyScenarioValidationUI(v);
   applyInflationValidationUI(v);
+  refreshDeskHealth(v);
   return v;
 }
 
@@ -14961,6 +15552,7 @@ try{ renderConvergenceAdvisor(res.conv, res.meta ? res.meta.iterations : null); 
 
       // CSRUH: keep a short compare history
       pushRunHistory(res);
+      recordComparison(res);
       renderRunCompare();
 
       // persist slim results for quick reload
@@ -15046,7 +15638,7 @@ try{ renderConvergenceAdvisor(res.conv, res.meta ? res.meta.iterations : null); 
       const refName=d.reference==="mean" ? "Expected cost" : "Point estimate";
       const table=(headers,rows)=>'<table><thead><tr>'+headers.map(s=>'<th>'+escapeHtml(s)+'</th>').join('')+'</tr></thead><tbody>'+
         rows.map(row=>'<tr>'+row.map(v=>'<td>'+escapeHtml(String(v??""))+'</td>').join('')+'</tr>').join('')+'</tbody></table>';
-      const probability=Number.isFinite(d.probability) ? (d.probability*100).toFixed(2)+"%" : d.budget===null ? "Budget not entered" : "Trial data unavailable";
+      const probability=Number.isFinite(d.probability) ? (d.probability*100).toFixed(4)+"%"+(res.totals?.length ? " · "+upperBound(res.totals,d.budget)+" of "+res.totals.length : "") : d.budget===null ? "Budget not entered" : "Trial data unavailable";
       const facts=[["Point estimate",decisionMoney(res.summary.pe)],["Expected cost",decisionMoney(res.summary.mean)],
         ["P"+d.percentile+" funding",decisionMoney(d.funding)],["Contingency relative to "+refName.toLowerCase(),decisionMoney(d.contingency)],
         ["Minimum for ≥"+d.percentile+"% empirical coverage (whole cents)",decisionMoney(d.floor)],["Budget",d.budget===null ? "Not entered" : decisionMoney(d.budget)],["Probability total cost ≤ budget",probability]];
@@ -15072,8 +15664,8 @@ try{ renderConvergenceAdvisor(res.conv, res.meta ? res.meta.iterations : null); 
       const html='<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>CASE funding decision</title>'+
         '<style>body{font:16px/1.5 system-ui;color:#17202b;max-width:65rem;margin:2rem auto;padding:0 1rem}table{border-collapse:collapse;width:100%;margin:1rem 0}th,td{text-align:left;vertical-align:top;border-bottom:1px solid #ccc;padding:.4rem;overflow-wrap:anywhere}h2{margin:1.8rem 0 .5rem}section{overflow:auto}a{color:#204d88}</style>'+
         '<main><h1>CASE funding decision</h1><p>'+escapeHtml(m.outputBasis+' USD · Base FY'+m.baseYearFY+' · '+m.ranAt)+'</p>'+
-        table(["Decision measure","Value"],facts)+'<h2>Fiscal-year profile</h2><p>Each FY P80 describes that year’s own distribution. Program funding uses the distribution of total cost.</p>'+
-        table(["Fiscal year","Mean","Marginal FY P80"],fy)+'<h2>Cost drivers</h2><section>'+table(["Cost line","WBS","Spearman ρ with total","Distribution","Assumption","Source"],top)+'</section>'+
+        table(["Decision measure","Value"],facts)+(res.totals?.length ? casePlot(res,"cdf") : "")+'<h2>Fiscal-year profile</h2><p>Each FY P80 describes that year’s own distribution. Program funding uses the distribution of total cost.</p>'+
+        table(["Fiscal year","Mean","Marginal FY P80"],fy)+'<h2>Cost drivers</h2><p>Spearman ranks measure association with total cost. Shared inputs can move several lines together.</p><section>'+table(["Cost line","WBS","Spearman ρ with total","Distribution","Assumption","Source"],top)+'</section>'+
         exposure+'<h2>Reproduce the run</h2>'+table(["Setting","Recorded value"],[["Estimate",inputs.workspaceIdentity?.name || inputs.provenance?.packageName || "Working estimate"],["Run ID",m.runId],["Model fingerprint",m.modelFingerprint],["Engine",m.engineVersion],["Methods",m.methodVersion],
           ["Quantile convention",m.quantileConvention],["Seed",m.seed],["Iterations",m.iterations],["Sampling",m.sampling],["Uncertainty layers",JSON.stringify(m.layers)],
           ["Latent correlation",m.corrMode+" · global "+m.rho+" · A "+m.rhoA+" · B "+m.rhoB+" · C "+m.rhoC],["Correlation rationale",m.corrRationale]])+
@@ -15155,7 +15747,7 @@ try{ renderConvergenceAdvisor(res.conv, res.meta ? res.meta.iterations : null); 
       "start","end","phase_method",
       "phasing_type","ramp_pct","skew",
       "infl_rule","corr_group",
-      "fx_json","phasing_json","corr_json","schedule_effect","extension_annual_by"
+      "fx_json","phasing_json","corr_json","schedule_effect","extension_annual_by","text_encoding"
     ];
     const LINES_CSV_COLS_V1_NORM = LINES_CSV_COLS_V1.map(normKey);
     const LINES_CSV_COLS_V1_SET = new Set(LINES_CSV_COLS_V1_NORM);
@@ -15191,36 +15783,36 @@ try{ renderConvergenceAdvisor(res.conv, res.meta ? res.meta.iterations : null); 
 
         out.push([
           LINES_CSV_SCHEMA_VERSION,
-          csvSafe(tv),
-          csvSafe(ts),
+          csvLineText(tv),
+          csvLineText(ts),
 
-          csvSafe(id),
-          csvSafe(String(ln.name||"")),
-          csvSafe(String(ln.wbs||"")),
-          csvSafe(String(normalizeAppn(ln.appn)||"3400")),
+          csvLineText(id),
+          csvLineText(String(ln.name||"")),
+          csvLineText(String(ln.wbs||"")),
+          csvLineText(String(normalizeAppn(ln.appn)||"3400")),
 
-          csvSafe(String(ln.baseMode||"NUMBER")),
-          (ln.baseCost ?? ""),
-          csvSafe(formulaForOrder(ln.baseExpr, lines)),
+          csvLineText(String(ln.baseMode||"NUMBER")),
+          csvNumeric(ln.baseCost),
+          csvLineText(formulaForOrder(ln.baseExpr, lines)),
 
-          csvSafe(String(ln.dist||"DET")),
-          (ln.lowPct ?? ""),
-          (ln.highPct ?? ""),
+          csvLineText(String(ln.dist||"DET")),
+          csvNumeric(ln.lowPct),
+          csvNumeric(ln.highPct),
 
-          csvSafe(String(ln.start||"")),
-          csvSafe(String(ln.end||"")),
-          csvSafe(String(ln.phase||"PARTIAL_FISCAL")),
+          csvLineText(String(ln.start||"")),
+          csvLineText(String(ln.end||"")),
+          csvLineText(String(ln.phase||"PARTIAL_FISCAL")),
 
-          csvSafe(String(ph?.type || ln.phasingType || "FLAT")),
-          (ln.rampPct ?? ph?.rampPct ?? ""),
-          (ln.skew ?? ph?.skew ?? ""),
+          csvLineText(String(ph?.type || ln.phasingType || "FLAT")),
+          csvNumeric(ln.rampPct ?? ph?.rampPct),
+          csvNumeric(ln.skew ?? ph?.skew),
 
-          csvSafe(String(ln.inflRule||"DEFAULT")),
-          csvSafe(String(ln.corrGroup||"").trim().toUpperCase()),
+          csvLineText(String(ln.inflRule||"DEFAULT")),
+          csvLineText(String(ln.corrGroup||"").trim().toUpperCase()),
 
           jsonForCsv(fx),
           jsonForCsv(ph),
-          jsonForCsv(corr), csvSafe(ln.scheduleEffect || ""), ln.extensionAnnualBY ?? ""
+          jsonForCsv(corr), csvLineText(ln.scheduleEffect || ""), csvNumeric(ln.extensionAnnualBY), "CASE_APOSTROPHE_V1"
         ].join(","));
       }
       return out.join("\n");
@@ -15285,7 +15877,16 @@ try{ renderConvergenceAdvisor(res.conv, res.meta ? res.meta.iterations : null); 
         }
 
         for(const {line:rowNum,fields:parts} of records.slice(1)){
-          const get = (k)=> (idx[k]===undefined ? "" : (parts[idx[k]] ?? ""));
+
+          const encoded = parts[idx.textencoding] === "CASE_APOSTROPHE_V1";
+          const get = k=>{
+            const field=parts[idx[k]] ?? "";
+            if(encoded && field.startsWith("'")){
+              const original=field.slice(1);
+              if(original.startsWith("'") || spreadsheetField(original)===field) return original;
+            }
+            return field;
+          };
           const lineId = String(get("lineid")).trim();
           const name = String(get("name"));
           const dist = String(get("disttype")).trim();
@@ -15303,6 +15904,7 @@ try{ renderConvergenceAdvisor(res.conv, res.meta ? res.meta.iterations : null); 
             if(!value) return null;
             try{
               const obj = JSON.parse(value);
+              checkImportData(obj);
               if(obj && typeof obj === "object" && !Array.isArray(obj)) return obj;
             }catch{}
             errs.push({level:"bad",msg:"Row " + rowNum + ": " + label + " must contain a JSON object."});
@@ -15670,8 +16272,27 @@ function exportCSV(){
       downloadTextFile(out.join("\n"), `Cost_Estimate_Results_${res.meta.runId || "historical"}.csv`);
       setStatus("good", "Exported.", res.meta.inputs ? "Downloaded the displayed run and its original inputs." : "Downloaded the historical summary. Its input snapshot is unavailable.");
     }
+
+    function spreadsheetField(value){
+      const str=String(value ?? "");
+      if(typeof value==="number") return str;
+      return /^[\s\x00-\x1f\x7f]*[=+@\-＝＋＠－]|^[\t\r\n]/u.test(str) ? "'"+str : str;
+    }
+    function tsvSafe(value){
+      return spreadsheetField(value).replace(/[\t\r\n]+/g," ");
+    }
+    // An optional line CSV column distinguishes escaped fields from literal
+    // apostrophes in older files. Keep a leading apostrophe by doubling it.
+    function csvLineText(value){
+      const str=String(value ?? "");
+      return csvSafe(str.startsWith("'") ? "'"+str : str);
+    }
+    function csvNumeric(value){
+      if(typeof value==="string" && /^[+\-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i.test(value)) return value;
+      return csvSafe(value);
+    }
     function csvSafe(s){
-      const str = String(s ?? "");
+      const str = spreadsheetField(s);
       if(/[,"\r\n]/.test(str)) return `"${str.replace(/"/g,'""')}"`;
       return str;
     }
@@ -17558,6 +18179,7 @@ try{
       if(!Array.isArray(state.lines) || state.lines.length === 0){
         diag.lastRunOk = false;
         diag.lastError = { where: "run", msg: "No cost lines.", stack: null, at: new Date().toISOString() };
+        if(desk.ready&&!tour.active)deskTab("checks");
         setStatus("warn","Add at least one cost line.","Use + Add line, Load WBS, or load the Example scenario.");
         renderHealth();
         return;
@@ -17566,6 +18188,7 @@ try{
 
       if(errs.length){
         diag.lastRunOk = false;
+        if(desk.ready&&!tour.active)deskTab("checks");
         setStatus("bad", "Fix inputs before running.", errs[0] + (errs.length>1 ? ` (+${errs.length-1} more)` : ""));
         return;
       }
@@ -17676,9 +18299,11 @@ try{
         }
         applyResults(res);
         diag.lastRunOk = true;
+        refreshDeskHealth();
         diag.lastRunMs = res.meta.ms;
         renderDiagnostics(false);
         setStatus("good", "Done.", `Updated outputs in ${res.meta.ms} ms.`);
+        if(desk.ready && !tour.active)deskTab(desk.active==="inputs"?"charts":desk.active);
       } catch(err){
         if(activeSimulation !== job || err.name === "AbortError") return;
         logError(err);
@@ -17688,6 +18313,7 @@ try{
         const title = err?.name === "SampledFormulaError" && state.lastSummary
           ? "Run failed. Outputs show the previous successful run." : "Run failed.";
         setStatus("bad", title, (err && err.message) ? err.message : String(err));
+        if(desk.ready&&!tour.active)deskTab("checks");
       } finally {
         closeSimulation(job);
       }
@@ -18147,7 +18773,7 @@ $("#btnReset").addEventListener("click", ()=>{
 
 
 
-      $("#btnExport").addEventListener("click", ()=> exportCSV());
+      $("#btnExport").addEventListener("click", ()=> state.lastSummary ? exportCSV() : openPkgExportModal());
 
       // Inflation indices editor (Phase 5)
       $("#btnInflationAdd")?.addEventListener("click", ()=>{
@@ -18299,7 +18925,7 @@ $("#btnCopySummary").addEventListener("click", async ()=>{
         const totalMean = s.mean || 0;
         for(const r of ls){
           const share = totalMean>0 ? (r.mean/totalMean) : 0;
-          lines.push([r.name, r.mean, r.p50, r.p80, r.p90, r.stdev, share].join("\t"));
+          lines.push([r.name, r.mean, r.p50, r.p80, r.p90, r.stdev, share].map(tsvSafe).join("\t"));
         }
         await copyTSV(lines);
       });
@@ -18389,7 +19015,7 @@ $("#btnCopySummary").addEventListener("click", async ()=>{
             row.push(v);
           }
           row.push(sum);
-          lines.push(row.join("\t"));
+          lines.push(row.map(tsvSafe).join("\t"));
 
           const hasKids = nd.children && nd.children.length>0;
           const collapsed = wbsCollapsed.has(nd.key);
@@ -18441,7 +19067,7 @@ $("#btnCopySummary").addEventListener("click", async ()=>{
           const share = totalMean>0 ? (Number(d.mean||0)/totalMean) : (Number(d.share)||0);
           const rho = Number(d.rho);
           const rhoTxt = Number.isFinite(rho) ? ((rho>=0?"+":"") + rho.toFixed(6)) : "";
-          out.push([String(d.name||""), String(d.wbs||""), rhoTxt, String(Number(d.mean||0)), String(share)].join("\t"));
+          out.push([tsvSafe(d.name), tsvSafe(d.wbs), rhoTxt, Number(d.mean||0), share].join("\t"));
         }
         await copyTSV(out);
       });
@@ -18850,14 +19476,17 @@ if($("#scenarioSelect")){
         $("#packFile").addEventListener("change", (e)=>{
           const f = e.target.files && e.target.files[0];
           if(!f) return;
+          if(!checkImportFile(f)){ e.target.value=""; return; }
           const name = (f.name||"").toLowerCase();
           const reader = new FileReader();
+          reader.onerror = ()=>setStatus("bad","Import failed.","The selected file could not be read.");
           reader.onload = ()=>{
             try{
               if(name.endsWith(".csv") || (f.type||"").includes("csv")){
                 prepareImportFromCSV(String(reader.result||""));
               }else{
                 const obj = JSON.parse(String(reader.result||"{}"));
+                checkImportData(obj);
                 if(obj && typeof obj==="object" && String(obj.type||"")==="CASE_REVIEW_PACK"){
                   importReviewPack(obj);
                   return;
@@ -19931,6 +20560,7 @@ function openDetailsAncestors(el){
         try{ if(typeof s0.pre === "function") s0.pre(); }catch{}
 
         const raw0 = $(s0.el);
+        deskReveal(raw0);
         const focus0 = resolveTourTarget(s0);
         const scrollTarget0 = focus0 || raw0;
 
@@ -21894,7 +22524,8 @@ function initHelpCenter(){
         };
 
         const openWelcome = ()=>{
-          if(!back || never || seen || skipOnce) return false;
+          // Start in the working estimate. Guided setup remains in Tours.
+          if(!diagnosticChild || !back || never || seen || skipOnce) return false;
           back.classList.add("open");
           back.setAttribute("aria-hidden","false");
           return true;
@@ -22091,6 +22722,1546 @@ function initHelpCenter(){
         .replaceAll("'","&#039;");
     }
 
+/* CASE workbench js */
+// Keep the same live controls (and their original input bindings) across panels.
+const desk = {active:"inputs",branch:"",folded:new Set(),frame:0,ready:false,columns:"cost",line:""};
+const deskTabs = [
+  ["inputs","WBS & Inputs","M3 4h18v16H3z M3 9h18 M9 9v11 M15 9v11 M3 14h18"],
+  ["fiscal","FY Profile","M3 20h18 M5 16v-5h3v5z M11 16V4h3v12z M17 16V8h3v8z"],
+  ["charts","Charts","M3 4v16h18 M6 16C15 16 10 6 21 6"],
+  ["compare","Compare Runs","M3 7h17l-4-4 M21 17H4l4 4"],
+  ["checks","Diagnostics","M3 5h18v14H3z M3 12h5l2-4 3 8 2-4h6"]
+];
+function deskIcon(path){
+  return `<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${path}"/></svg>`;
+}
+function mountDesk(){
+  if(diagnosticChild) return;
+  const app=$(".app");
+  document.body.classList.add("estimating");
+  const wrapper=document.createElement("div");
+  wrapper.id="desk";
+  wrapper.innerHTML=`
+    <header class="desk-head">
+      <div class="desk-brand" title="Cost Analysis & Simulation Engine"><svg width="28" height="30" aria-hidden="true" viewBox="0 0 28 30"><path fill="#54d8bd" d="M1 6 15 0l12 5-14 6zM1 15l6-3 6 3 8-3.5 6 2.5-14 6zM1 24l6-3 6 3 8-3.5 6 2.5-14 6z"/></svg><h1>CASE</h1></div>
+      <button type="button" id="deskScenario" data-drawer="scenarioCard" title="Open or save a scenario">${deskIcon("M6 9l6 6 6-6")}</button>
+      <button id="deskBasis" data-drawer="settingsDesk"></button>
+      <div id="deskStatus"></div>
+      <div id="deskActions"></div>
+    </header>
+    <div class="desk-nav"><nav role="tablist" aria-label="Estimate workspace">${deskTabs.map(([id,name,icon])=>`<button role="tab" id="tab-${id}" aria-controls="panel-${id}" data-tab="${id}">${deskIcon(icon)}${name}</button>`).join("")}</nav><div id="deskHelp"></div></div>
+    <div id="deskProgress"></div>
+    <main>${deskTabs.map(([id])=>`<section role="tabpanel" id="panel-${id}" aria-labelledby="tab-${id}" tabindex="0" hidden><div id="desk-${id}" class="desk-pane"></div></section>`).join("")}</main>
+    <div id="deskMessages"></div>
+    <footer><span>CASE &nbsp; / &nbsp; Cost Analysis &amp; Simulation Engine</span><span id="deskVersion"></span></footer>`;
+  app.prepend(wrapper);
+  const move=(to,...ids)=>ids.forEach(id=>$(to).append(document.getElementById(id)));
+  $("#deskScenario").prepend($("#workspaceName"));
+  move("#deskBasis","workspaceBasis");
+  move("#deskStatus","runStamp");
+  move("#deskActions","btnImport","btnExport","btnRun");
+  $("#btnRun").innerHTML=deskIcon("M6 3l14 9-14 9z")+"Run estimate";
+  move("#deskHelp","workspaceHealth","tourMenu","btnHelp");
+  move("#deskProgress","runProgress","btnCancelRun");
+  move("#deskMessages","storageRecovery","statusBox");
+  $("#statusBox").classList.add("idle");
+  $("#statusBox").setAttribute("role","status");
+  $("#deskVersion").textContent=DIAG_BUILD+"  ·  USD  ·  Federal FY";
+  $("#desk-inputs").innerHTML=`
+    <div class="desk-tools">
+      <div id="deskEdit"></div>
+      <div class="desk-tools-secondary">
+        <button data-drawer="varsCard">Variables</button>
+        <button data-drawer="inflationCard">Indices</button>
+        <button data-drawer="riskRegisterCard">Risk register</button>
+        <button data-drawer="settingsDesk">${deskIcon("M3 6h4m4 0h10M7 4h4v4H7zM3 17h10m4 0h4m-8-2h4v4h-4z")} Run settings</button>
+      </div>
+    </div>
+    <div id="drawers"><details class="card" id="settingsDesk"><summary>Run settings</summary><div class="cardBody" id="deskConfig"></div></details></div>
+    <div id="workbench">
+      <aside id="structure" aria-label="Work breakdown structure">
+        <div class="sheet-title"><h2>Work breakdown</h2><button data-drawer="wbsLibraryCard">Library</button></div>
+        <div class="search-line">${deskIcon("M18 10a8 8 0 1 1-16 0 8 8 0 1 1 16 0 M16 16l6 6")}<input id="deskSearch" type="search" placeholder="Find WBS or line" aria-label="Find WBS or line"></div>
+        <div id="branchNav"><button id="deskAll"></button><button id="deskMissing"></button></div>
+        <div class="branch-head"><span>WBS element</span><span>Direct</span><span>Roll-up</span></div>
+        <div id="branchRows" role="tree" aria-label="Point estimate by WBS"></div>
+        <div class="tree-foot"><button id="deskFold">Collapse all</button><span id="treeUnit"></span></div>
+      </aside>
+      <div id="deskSheet">
+        <div class="sheet-title"><h2>Cost lines <span id="deskCount"></span></h2><select id="deskColumns" aria-label="Visible cost line columns">
+        <option value="cost">Cost &amp; uncertainty</option><option value="schedule">Dates &amp; phasing</option><option value="all">All columns</option></select></div>
+        <div id="deskTable"></div>
+        <div id="noLines" hidden></div>
+        <section id="liveProfile" aria-label="Live point estimate"></section>
+      </div>
+    </div>`;
+  move("#deskEdit","btnAddRow","btnUndo","btnRedo");
+  move("#deskTable","linesCard");
+  $("#linesCard").open=true;
+  $("#linesCard>summary").hidden=true;
+  move("#drawers","scenarioCard","varsCard","inflationCard","riskRegisterCard","wbsLibraryCard");
+  move("#deskConfig","settingsRow","corrRationaleWrap","layersWrap","btnDefaults","btnReset");
+  $("#wbsLibraryCard .cardBody").prepend($("#btnLoadWbs"));
+  $("#settingsDesk summary").textContent="Run settings and uncertainty layers";
+  $("#inBudget").setAttribute("aria-describedby","budgetText");
+  $("#panel-checks").insertAdjacentHTML("beforeend",'<details id="desk-developer"><summary>Input checklist and developer details</summary></details>');
+  move("#desk-developer","healthDetails","diagCard","selfTestCard");
+  move("#panel-compare","reconcileCard","compareCard");
+  $("#reconcileCard summary").textContent="Reconcile editable scenarios · isolated point estimate changes";
+  $("#desk-charts").innerHTML='<div id="plots"></div><div id="decisionTools"></div>';
+  move("#decisionTools","briefingToolsCard");
+  move("#panel-charts","cardOutputs");
+  $("#cardOutputs").classList.remove("hidden");
+  $("#cardOutputs > .cardHeader h2").textContent="Run tables & analysis";
+  $("#cardOutputs .charts").prepend($("#chartCdfCard"));
+  $("#summaryGrid").prepend($("#statPE"));
+  $("#plots").prepend($("#summaryGrid"));
+  setupCharts();
+  // Former jump controls remain as compatibility targets for stored walkthroughs.
+  document.querySelectorAll(".app > :not(#desk)").forEach(el=>el.hidden=true);
+  for(const [id] of deskTabs){
+    const tab=$("#tab-"+id);
+    tab.addEventListener("click",()=>deskTab(id));
+    tab.addEventListener("keydown",e=>{
+      const keys=["ArrowLeft","ArrowRight","Home","End"];
+      if(!keys.includes(e.key))return;
+      e.preventDefault();
+      const index=deskTabs.findIndex(([k])=>k===id);
+      const next=deskTabs[e.key==="Home"?0:e.key==="End"?4:(index+(e.key==="ArrowRight"?1:4))%5][0];
+      deskTab(next);$("#tab-"+next).focus();
+    });
+  }
+  for(const button of wrapper.querySelectorAll("[data-drawer]")){
+    button.setAttribute("aria-controls",button.dataset.drawer);
+    button.addEventListener("click",()=>deskDrawer(button.dataset.drawer,true));
+  }
+  for(const drawer of $("#drawers").children){
+    drawer.open=false;
+    drawer.addEventListener("toggle",()=>{
+      if(drawer.open)for(const sibling of $("#drawers").children)if(sibling!==drawer)sibling.open=false;
+      drawer.hidden=!drawer.open;
+      for(const button of wrapper.querySelectorAll("[data-drawer]")){
+        if(button.dataset.drawer===drawer.id)button.setAttribute("aria-expanded",String(drawer.open));
+      }
+    });
+    drawer.hidden=true;
+  }
+  $("#drawers").addEventListener("keydown",e=>{
+    if(e.key==="Escape"){
+      const top=$("#drawers>details[open]");
+      if(!top)return;
+      top.open=false;wrapper.querySelector('[data-drawer="'+top.id+'"]')?.focus();
+    }
+  });
+  $("#workspaceHealth").addEventListener("click",e=>{e.stopImmediatePropagation();deskTab("checks");},true);
+  $("#deskSearch").addEventListener("input",()=>{desk.branch="";deskRefresh()});
+  $("#deskColumns").addEventListener("change",e=>deskColumns(e.target.value));
+  $("#deskAll").onclick=()=>deskSelectBranch("");
+  $("#deskMissing").onclick=()=>deskSelectBranch("UNASSIGNED");
+  $("#deskFold").onclick=()=>{
+    const folded=desk.folded.size;
+    desk.folded.clear();
+    if(!folded)for(const line of state.lines)for(const k of wbsPrefixes(line.wbs).slice(0,-1))desk.folded.add(k);
+    deskRefresh();
+  };
+  $("#branchRows").addEventListener("keydown",deskTreeKeys);
+  $("#linesTbody").addEventListener("keydown",deskGridKeys);
+  $("#btnAddRow").addEventListener("click",()=>deskLine(state.lines.at(-1)?.id));
+  $("#linesTbody").addEventListener("focusout",()=>deskSchedule());
+  $("#linesTbody").addEventListener("focusin",e=>{desk.line=e.target.closest("tr")?.dataset.id;});
+  $("#btnRun").addEventListener("click",()=>{if (!tour.active && !$("#drawers :focus"))for(const d of $("#drawers").children)d.open=false;});
+  document.addEventListener("case:pin",()=>{if(desk.active==="charts") renderDeskCharts();});
+  desk.ready=true;
+  deskColumns("cost");
+  deskTab("inputs");
+}
+function deskColumns(name){
+  desk.columns=name;
+  $("#deskColumns").value=name;
+  $("#linesTable").dataset.view=name;
+}
+function deskDrawer(id,toggle=false){
+  const node=document.getElementById(id);
+  if(!node)return;
+  const wasInputs=desk.active==="inputs";
+  if(!wasInputs)deskTab("inputs");
+  const opening=!(toggle&&wasInputs&&node.open);
+  for(const d of $("#drawers").children){
+    d.open=opening&&d===node;
+    d.hidden=!d.open;
+  }
+  if(opening){
+    if(id==="settingsDesk"){state.uiPrefs.showAdvanced=true;applyAdvancedUI();}
+    if(id==="inflationCard")renderInflationEditor();
+    if(id==="scenarioCard" && !tour.active)refreshScenarioUI();
+    node.querySelector("summary")?.focus({preventScroll:true});
+  }
+}
+function deskReveal(node){
+  if(!desk.ready || !node)return;
+  const panel=node.closest('[role="tabpanel"]');
+  if(panel?.id && panel.hidden)deskTab(panel.id.slice(6));
+  const drawer=node.closest("#drawers>details");
+  if(drawer)deskDrawer(drawer.id);
+  if(node.closest("#linesTable") && node.offsetWidth===0)deskColumns("all");
+  for(let p=node;p;p=p.parentElement){
+    if(p.tagName==="DETAILS")p.open=true;
+    if(p.classList.contains("collapsed")&&p.classList.contains("collapsible"))toggleRightCard(p.id);
+  }
+}
+function deskOpen(id){
+  const el=document.getElementById(id);
+  if(!el)return;
+  deskReveal(el);
+  const target=el.matches("input,button,select,textarea,summary")?el:el.querySelector("summary,button,input,select")||el;
+  target.scrollIntoView({block:"nearest",inline:"nearest"});
+  target.focus({preventScroll:true});
+}
+function deskTab(id){
+  if(!desk.ready || !deskTabs.some(([k])=>k===id))return;
+  desk.active=id;
+  for(const [name] of deskTabs){
+    const on=name===id,tab=$("#tab-"+name);
+    tab.setAttribute("aria-selected",String(on));tab.tabIndex=on?0:-1;
+    $("#panel-"+name).hidden=!on;
+    if(on)tab.scrollIntoView({block:"nearest",inline:"nearest",behavior:"instant"});
+  }
+  if(id==="inputs")deskRefresh();
+  if(id==="fiscal")renderFiscal();
+  if(id==="compare")renderComparison();
+  if(id==="checks")renderChecks();
+  if(id==="charts" && typeof renderDeskCharts==="function")renderDeskCharts();
+  window.scrollTo(0,0);
+}
+function deskLine(id){
+  const tr=[...$("#linesTbody").rows].find(el=>el.dataset.id===id);
+  if(!tr)return;
+  deskSelectBranch("");
+  deskTab("inputs");
+  for(const d of $("#drawers").children)d.open=false;
+  selectOnlyLineId(id);
+  const name=tr.querySelector("[data-k=name]");
+  name.focus({preventScroll:true});name.select();name.scrollIntoView({block:"center",inline:"nearest"});
+}
+function deskSchedule(){
+  if(!desk.ready || desk.frame)return;
+  desk.frame=requestAnimationFrame(()=>{
+    desk.frame=0;
+    $("#deskStatus").classList.toggle("stale",$("#runStamp").textContent.includes("Edited since run"));
+    if(desk.active==="inputs")deskRefresh();
+  });
+}
+function deskSelectBranch(key){
+  desk.branch=key;
+  $("#deskSearch").value="";
+  deskRefresh();
+}
+function deskTreeKeys(e){
+  const keys=["ArrowUp","ArrowDown","ArrowLeft","ArrowRight","Home","End"];
+  if(!keys.includes(e.key))return;
+  e.preventDefault();
+  const rows=[...$("#branchRows").children],i=rows.indexOf(e.target);
+  if(i<0)return;
+  const code=rows[i].dataset.key;
+  const fold=e.key==="ArrowLeft";
+  if((fold||e.key==="ArrowRight")&&rows[i].hasAttribute("aria-expanded")&&desk.folded.has(code)!==fold){
+    if(fold)desk.folded.add(code);else desk.folded.delete(code);
+    deskRefresh();
+  }else{
+    const j=e.key==="Home"?0:e.key==="End"?rows.length-1:i+((fold||e.key==="ArrowUp")?-1:1);
+    if(rows[j]){rows[i].tabIndex=-1;rows[j].tabIndex=0;rows[j].focus();}
+  }
+}
+function deskGridKeys(e){
+  if(!e.altKey || !["ArrowDown","ArrowUp","ArrowRight","ArrowLeft"].includes(e.key))return;
+  e.preventDefault();
+  const tr=e.target.closest("tr"),td=e.target.closest("td");
+  const rows=[...$("#linesTbody").rows].filter(r=>!r.hidden);
+  const visible=r=>[...r.cells].filter(c=>c.offsetWidth);
+  const dx=e.key==="ArrowRight"?1:e.key==="ArrowLeft"?-1:0;
+  const dy=e.key==="ArrowDown"?1:e.key==="ArrowUp"?-1:0;
+  const next=rows[rows.indexOf(tr)+dy];
+  if(!next)return;
+  const cells=visible(next);
+  for(let i=visible(tr).indexOf(td)+dx;i>=0&&i<cells.length;i+=dx){
+    const focus=cells[i].querySelector("input:not(:disabled),select,button:not(:disabled)");
+    if(focus){focus.focus();break;}
+    if(dx===0)break;
+  }
+}
+
+function deskRefresh(){
+  refreshDeskHealth();
+  let profile,error;
+  try{
+    if(state.lines.some(l=>l.baseMode!=="FORMULA"&&(l.baseCost==null||l.baseCost==="")))throw Error("Enter a base cost for every numeric line.");
+    profile=fiscalProfile();
+  }catch(e){error=e.message;}
+  const tree=$("#branchRows"), search=$("#deskSearch").value.toLowerCase().trim();
+  const titleFor=code=>getWbsTemplate(state.wbsTemplateId)?.nodesByKey?.get(code)?.title?.replace(/ 1\.\.\.n \(Specify\)/g,"")||"";
+  const rows=profile?.rows||state.lines.map(l=>({...l,wbs:wbsPrefixes(l.wbs).at(-1)}));
+  const groups=profile?.groups.wbs||fiscalGroups(rows,[],"wbs");
+  const index=new Map(groups.map(g=>[g.key,g]));
+  if(!index.has(desk.branch))desk.branch="";
+  const matching=new Set();
+  const included=new Set();
+  const records=new Map();
+  for(const r of rows){
+    const path=wbsPrefixes(r.wbs);
+    records.set(r.id,r);
+    if(!search||[r.name,r.appn,r.wbs,...path.map(titleFor)].join(" ").toLowerCase().includes(search)){
+      for(const k of path)matching.add(k);
+      if(!desk.branch||path.includes(desk.branch))included.add(r.id);
+    }
+  }
+  const picked=rows.filter(r=>included.has(r.id));
+  const visible=picked.filter(r=>!r.risk).length;
+  $("#deskCount").textContent=visible===state.lines.length?String(visible):visible+" / "+state.lines.length;
+  $("#deskAll").textContent="All lines  ·  "+state.lines.length;
+  $("#deskAll").setAttribute("aria-pressed",String(!desk.branch&&!search));
+  const missing=index.get("UNASSIGNED")?.members.length||0;
+  $("#deskMissing").textContent=missing+" unassigned";
+  $("#deskMissing").disabled=!missing;
+  $("#deskMissing").setAttribute("aria-pressed",String(desk.branch==="UNASSIGNED"));
+  $("#deskFold").textContent=desk.folded.size?"Expand all":"Collapse all";
+  $("#treeUnit").textContent=state.settings.outputBasis+" USD";
+  const focused=tree.contains(document.activeElement)?document.activeElement.dataset.key:null;
+  const previous=tree.scrollTop;
+  const frag=document.createDocumentFragment();
+  const parents=new Set(groups.flatMap(g=>g.parents));
+  const money=v=>profile?fiscalMoney(v):"—";
+  let selected;
+  for(const g of groups){
+    const k=g.key;
+    if(!matching.has(k)||(!search&&g.parents.some(p=>desk.folded.has(p))))continue;
+    const button=document.createElement("button");
+    button.dataset.key=k;
+    const title=k==="UNASSIGNED"?"Unassigned":titleFor(k);
+    const label=k==="UNASSIGNED"?title:k+(title?"  "+title:"");
+    const direct=g.direct.length?money(fiscalSum(g.direct.map(r=>r.total))):"—";
+    button.setAttribute("role","treeitem");
+    button.setAttribute("aria-level",g.depth+1);
+    button.setAttribute("aria-selected",String(desk.branch===k));
+    button.style.setProperty("--depth",Math.min(g.depth,6));
+    button.title=label+" · Direct "+direct+" · Roll-up "+money(g.total);
+    button.setAttribute("aria-label",button.title);
+    button.tabIndex=-1;
+    const expanded=!!search||!desk.folded.has(k);
+    if(parents.has(k))button.setAttribute("aria-expanded",String(expanded));
+    button.innerHTML=`<span><b>${parents.has(k)?(expanded?"⌄":"›"):""}</b>${escapeHtml(label)}</span><span>${direct}</span><span>${money(g.total)}</span>`;
+    button.onclick=e=>{
+      if(e.target.tagName==="B"&&parents.has(k)){
+        if(expanded)desk.folded.add(k);else desk.folded.delete(k);
+        deskRefresh();
+      }else deskSelectBranch(desk.branch===k?"":k);
+    };
+    frag.append(button);
+    if((focused||desk.branch)===k)selected=button;
+  }
+  tree.replaceChildren(frag);
+  const first=selected||tree.firstElementChild;
+  if(first){first.tabIndex=0;if(focused)first.focus({preventScroll:true});}
+  tree.scrollTop=previous;
+  const trs=[...$("#linesTbody").rows];
+  for(const tr of trs){
+    const active=tr.contains(document.activeElement);
+    tr.hidden=!included.has(tr.dataset.id)&&!active;
+    const r=records.get(tr.dataset.id);
+    tr.classList.toggle("noCode",r?.wbs==="UNASSIGNED");
+    const inspect=tr.querySelector("[data-act=trace]");
+    if(inspect)inspect.title="Assumptions, sources and equation for "+r?.name;
+    const select=tr.querySelector('[data-k="dist"]');
+    if(select)select.title=distSemantics(select.value).long;
+    const name=tr.querySelector('[data-k="name"]');
+    if(name)name.title=name.value;
+  }
+  const visibleRows=trs.filter(t=>!t.hidden);
+  const nsel=visibleRows.filter(t=>t.querySelector(".rowSelect")?.checked).length;
+  $("#linesSelAll").checked=!!visibleRows.length&&visibleRows.length===nsel;
+  $("#linesSelAll").indeterminate=nsel>0&&nsel<visibleRows.length;
+  $("#linesSelAll").title="Select visible lines";
+  $("#linesSelAll").setAttribute("aria-label","Select visible lines");
+  $("#noLines").hidden=!!visibleRows.length;
+  $("#noLines").textContent=state.lines.length?"No matching cost lines. Choose All lines to reset the filter.":"Add a cost line or open a scenario to begin.";
+  const box=$("#liveProfile");
+  if(!profile){
+    box.textContent="Point estimate unavailable · "+error;
+    return;
+  }
+  const total=fiscalSum(picked.map(r=>r.total));
+  const annual=profile.years.map((fy,i)=>({fy,amount:fiscalSum(picked.map(r=>r.amounts[i]))}));
+  const peak=Math.max(...annual.map(r=>r.amount),1);
+  const scope=search||desk.branch?"Filtered point estimate":"Program point estimate";
+  box.innerHTML=`<div class="profile-top"><div><h3>${scope} <span>${escapeHtml(String(profile.basis))} USD · Base ${escapeHtml(String(profile.base))}</span></h3><strong>${money(total)}</strong></div>
+    <button id="openFiscal">FY Profile &nbsp; →</button></div>
+    <div id="yearStrip">${annual.map(y=>`<div><span>${escapeHtml(y.fy)}</span><div><i style="width:${100*y.amount/peak}%"></i></div><strong>${money(y.amount)}</strong></div>`).join("")}</div>
+    <div class="live-foot">${picked.some(r=>r.risk)?"Includes expected discrete risk. ":""}${profile.issues.length?'<button id="reviewGaps">Review '+profile.issues.length+' missing index '+(profile.issues.length===1?'level':'levels')+'</button>':""}<span>Updated from current inputs</span></div>`;
+  $("#openFiscal").onclick=()=>{fiscalView.mode="point";deskTab("fiscal");};
+  if($("#reviewGaps"))$("#reviewGaps").onclick=()=>deskOpen("inflationCard");
+}
+
+// Fiscal allocation uses the same inputs, weights and conversion functions as
+// simulationSteps. No draws, rounded money, or marginal percentiles enter this table.
+function fiscalProfile(mode = "point", source = state){
+  const mean = mode === "mean";
+  const model = mean ? source.lastMeta?.inputs : source;
+  if(!model || (mean && !source.lastLines?.length)) throw Error("Run the estimate to capture line and fiscal-year means.");
+  const {settings,lines} = model;
+  if(!lines.length) throw Error("Add a cost line in WBS & Inputs to begin phasing.");
+  const basis = settings.outputBasis, base = "FY"+settings.baseYearFY;
+  const raw = buildVarValueMap(model);
+  const appnOf = line=>normalizeAppn(line.appn) || "3400";
+  const convert = buildVarConversionFactorMap(model,[...new Set(lines.map(appnOf))]);
+  const inputs = new Map(model.vars.map(v=>[v.name.toUpperCase(),v]));
+  const det = computeLineBaseDeterministicAll(lines,raw,convert);
+  const layers = normalizeLayers(settings.layers);
+  const risks = buildRiskPlan(model,layers);
+  const report = lines.concat(risks.rows);
+  const phase = lines.map(buildLinePhasingCalc).concat(risks.rows.map(row=>row.phasingCalc));
+  const dates = report.map((line,i)=>fiscalFormulaYears(line,raw) || phase[i].fyKeys);
+  const sched = mean && layers.scheduleUnc ? compileScheduleCase(settings,lines,dates) : null;
+  const years = mean ? source.lastFy.keys.slice() : [...new Set(dates.flat())].sort();
+  const factors = basis === "TY" ? buildInflationFactorCache(model,years) : null;
+  const expected = new Map();
+  for(const event of risks.events){
+    for(const a of event.allocs) expected.set(a.lineIndex,event.probability * (event.low/2+event.high/2) * a.fraction);
+  }
+  const issues = new Set();
+  const timingNotes = [];
+  const rows = report.map((line,i)=>{
+    const fail = msg=>{throw Object.assign(Error((line.name || "Line "+(i+1))+" · "+msg),{lineId:line.id});};
+    if(i<lines.length && normalizeBaseMode(line.baseMode)!=="FORMULA" && (line.baseCost==null || String(line.baseCost).trim()===""))
+      fail("Missing base cost. Enter a nonnegative amount, including 0 for a zero-cost line.");
+    if(det.status[i] && !det.status[i].ok) fail(det.status[i].msg);
+    if(!dates[i].length) fail("Missing or invalid schedule. Check start and end dates or FY weights.");
+    const custom=!line.fyDriver && line.phasing?.type==="CUSTOM_FY" ? line.phasing.fy || {} : null;
+    let timingNote="";
+    if(custom){
+      const weights = Object.values(custom);
+      if(weights.some(n=>!Number.isFinite(n) || n<0)) fail("Enter finite, nonnegative custom FY weights.");
+      const sum = fiscalSum(weights);
+      if(!sum) timingNote="Missing positive custom weights. CASE uses the line dates.";
+      else if(Math.abs(sum-100)>1e-6) timingNote="Custom weights total "+sum+"%. CASE normalizes to 100%.";
+      if(timingNote) timingNotes.push({id:line.id,text:line.name+" · "+timingNote});
+    }
+    const appn = appnOf(line);
+    const escalate = factors && normalizeInflRule(line.inflRule)!=="OFF";
+    const gaps = new Set();
+    const indexMissing = fy=>{
+      const value=model.inflationTables?.[appn]?.levels?.[fy];
+      if(Number.isFinite(value) && value>0) return false;
+      if(Number.isFinite(value)) fail("Invalid "+appn+" index for "+fy+". Enter a positive level.");
+      const message=appn+" · "+fy+" missing index (used "+getIndexLevelForFY(model,appn,fy)+")";
+      issues.add(message);
+      gaps.add(message);
+      return true;
+    };
+    for(const token of traceTokens(line,lines)){
+      const key = convert[token] ? token : token.replace(/_FY\d{4}$/,"");
+      if(convert[key] && inputs.has(key)){
+        indexMissing("FY"+inputs.get(key).byFY);
+        indexMissing(base);
+      }
+    }
+    const fallback = !!(gaps.size || (escalate && indexMissing(base)));
+    const active = new Set(dates[i]);
+    if(sched?.affected[i] && sched.probability>0){
+      for(const year of dates[i]) active.add("FY"+(fyNumFromKey(year)+sched.slipYears));
+      for(const year of sched.extension[i]) active.add(year);
+    }
+    const flags = years.map(fy=>active.has(fy) && ((escalate && indexMissing(fy)) || fallback));
+    const weight = years.map((fy,k)=>(phase[i].fyWeights.get(fy) || 0) * (escalate ? factors.get(appn)[k] : 1));
+    const run = mean ? source.lastLines[i] : null;
+    if(mean && (!run || run.id!==line.id)) fail("Run inputs and saved lines differ. Rerun to rebuild the table.");
+    // Fixed phasing is linear. Undo the weighted TY factor once and phase
+    // the mean BY cost. Direct formulas and moving schedules store trial FY sums.
+    const annual = det.annual[i];
+    let cost = expected.get(i) ?? det.bases[i];
+    if(mean && !run.fyMean){
+      if(annual || sched?.affected[i]) fail("Recorded FY means are missing. Rerun to rebuild the table.");
+      cost = run.mean / (escalate ? fiscalSum(weight) : 1);
+    }
+    const amounts = years.map((fy,k)=>{
+      if(!active.has(fy)) return custom?.[fy]===0 ? 0 : null;
+      const n = run?.fyMean ? run.fyMean[k]
+        : annual ? annual[fy] * (escalate ? factors.get(appn)[k] : 1)
+        : cost * weight[k];
+      if(!Number.isFinite(n) || n<0) fail("Check the "+fy+" amount. Costs must be finite and nonnegative.");
+      return n;
+    });
+    const risk = i>=lines.length;
+    const timing = risk ? "Fixed allocation · "+dates[i][0] : annual ? "FY driver · "+line.fyDriver :
+      custom ? "Custom FY allocation"+(timingNote ? " · "+timingNote : "") : phaseLabel(line.phase)+" · "+line.start+" – "+line.end;
+    return {id:line.id,name:line.name,wbs:wbsPrefixes(line.wbs).at(-1),appn,risk,timing,
+      amounts,total:fiscalSum(amounts),flags,gaps:[...gaps],expected:mean ? run.mean : cost};
+  });
+  const totals = years.map((_,k)=>fiscalSum(rows.map(r=>r.amounts[k])));
+  const total = fiscalSum(totals);
+  if(!Number.isFinite(total)) throw Error("The phased total exceeds the supported numeric range.");
+  const program = mean ? source.lastSummary.mean : basis==="BY" ? fiscalSum(rows.map(r=>r.expected)) : fiscalSum(rows.map(r=>r.total));
+  const checks = [];
+  function check(name,deltas){
+    const difference=deltas.reduce((a,b)=>Math.max(a,Math.abs(b)),0);
+    checks.push({name,ok:difference<=Math.max(1e-7,Math.abs(program)*1e-10),difference});
+  }
+  const groups = {wbs:fiscalGroups(rows,years,"wbs"),appn:fiscalGroups(rows,years,"appn")};
+  check("FY sum to program",[total-program,...(mean ? totals.map((n,k)=>n-source.lastFy.mean[k]) : [])]);
+  for(const [key,title] of [["wbs","WBS"],["appn","Appropriation"]]){
+    const roots=groups[key].filter(g=>!g.depth);
+    const differences=[fiscalSum(roots.map(g=>g.total))-program];
+    if(mean){
+      const nodes=new Map(source.lastWbs.model.nodes.map((n,i)=>[n.key,i]));
+      for(const group of groups[key]){
+        const reference=key==="wbs" ? source.lastWbs.stats[nodes.get(group.key)]?.mean
+          : fiscalSum(group.members.map(r=>r.expected));
+        differences.push(group.total-reference);
+      }
+    }
+    check(title+" roll-up",differences);
+  }
+  if(mean) check("Line means",rows.map(r=>r.total-r.expected));
+  return {model,mode,meta:mean ? source.lastMeta : null,years,rows,totals,total,checks,issues:[...issues],timingNotes,groups,basis,base};
+}
+
+function fiscalSum(values){
+  return values.reduce((sum,n)=>sum+(n ?? 0),0);
+}
+
+function fiscalGroups(rows,years,by){
+  const groups=new Map();
+  for(const row of rows){
+    const keys=by==="wbs" ? wbsPrefixes(row.wbs) : [row.appn];
+    keys.forEach((key,depth)=>{
+      if(!groups.has(key)) groups.set(key,{key,depth,parents:keys.slice(0,depth),members:[],direct:[]});
+      const group=groups.get(key);
+      group.members.push(row);
+      if(depth===keys.length-1) group.direct.push(row);
+    });
+  }
+  return [...groups.values()].sort((a,b)=>wbsCompare(a.key,b.key)).map(group=>{
+    const amounts=years.map((_,k)=>{
+      const active=group.members.map(r=>r.amounts[k]).filter(v=>v!==null);
+      return active.length ? fiscalSum(active) : null;
+    });
+    return {...group,amounts,total:fiscalSum(amounts)};
+  });
+}
+
+const fiscalView={mode:"point",group:"wbs",period:"annual",folded:{wbs:new Set(),appn:new Set()}};
+const fiscalUSD=new Intl.NumberFormat("en-US",{style:"currency",currency:"USD"});
+function fiscalMoney(n){
+  if(n===null) return "—";
+  if(n>0 && n<0.005) return "<$0.01";
+  return fiscalUSD.format(n).replace(/\.00$/,"");
+}
+
+function fiscalSeries(values,cumulative){
+  if(!cumulative) return values;
+  let sum=null;
+  return values.map(n=>n===null ? sum : (sum=(sum ?? 0)+n));
+}
+
+// Flat one-row-per-allocation exchange. No subtotals for Excel to double-count.
+function fiscalExport(data,view,sep){
+  const cells=[["Group","WBS","Appropriation","Line ID","Cost line","Timing","Type","Measure","Period",
+    "Currency","Basis","Base FY","Source","Model fingerprint","Engine","Seed","Trials","Sampling","Index gaps",...data.years,"Total"]];
+  const fingerprint=data.meta?.modelFingerprint || modelFingerprint(data.model);
+  for(const group of data.groups[view.group]){
+    for(const r of group.direct){
+      cells.push([group.key,r.wbs,r.appn,r.id,r.name,r.timing,r.risk ? "Risk allocation" : "Line",
+        data.mode==="mean" ? "Run mean" : "Point estimate",view.period,"USD",data.basis,data.base,
+        data.meta?.runId || "Working estimate",fingerprint,data.meta?.engineVersion || DIAG_BUILD,
+        data.meta?.seed,data.meta?.iterations,data.meta?.sampling,r.gaps.join(" | "),
+        ...fiscalSeries(r.amounts,view.period==="cumulative"),r.total]);
+    }
+  }
+  const encode=sep==="\t" ? tsvSafe : csvSafe;
+  return cells.map(row=>row.map(encode).join(sep)).join("\r\n");
+}
+
+function renderFiscal(){
+  const root=document.getElementById("desk-fiscal");
+  if(!root) return;
+  const view=fiscalView;
+  const oldGrid=root.querySelector(".fy-scroll");
+  const position=[oldGrid?.scrollLeft || 0,oldGrid?.scrollTop || 0];
+  const oldFocus=root.contains(document.activeElement) ? document.activeElement.id : "";
+  root.replaceChildren();
+  function put(parent,tag,text,cls){
+    const el=document.createElement(tag);
+    if(text!==undefined) el.textContent=text;
+    if(cls) el.className=cls;
+    parent.append(el);
+    return el;
+  }
+  function button(parent,label,action,cls="btn sm"){
+    const b=put(parent,"button",label,cls);
+    b.type="button"; b.addEventListener("click",action);
+    return b;
+  }
+  const tools=put(root,"div",undefined,"fy-tools");
+  function choice(key,label,options){
+    const field=put(tools,"label",label);
+    const select=put(field,"select");
+    select.id="fy-"+key;
+    for(const [value,name] of options) select.add(new Option(name,value));
+    select.value=view[key];
+    select.addEventListener("change",()=>{view[key]=select.value; renderFiscal();});
+    return select;
+  }
+  const hasRun=!!(state.lastMeta?.inputs && state.lastLines?.length);
+  if(!hasRun) view.mode="point";
+  const select=choice("mode","Measure",[["point","Point estimate"],["mean","Last run mean"]]);
+  select.options[1].disabled=!hasRun;
+  choice("group","Group by",[["wbs","WBS"],["appn","Appropriation"]]);
+  choice("period","View",[["annual","Annual"],["cumulative","Cumulative"]]);
+  if(oldFocus) document.getElementById(oldFocus)?.focus({preventScroll:true});
+  let data;
+  try{data=fiscalProfile(view.mode);}
+  catch(error){
+    const warning=put(root,"div",error.message+" ","fy-warning");
+    warning.setAttribute("role","alert");
+    button(warning,error.lineId ? "Review line" : "Review inputs",()=>error.lineId
+      ? deskLine(error.lineId) : document.querySelector("#tab-inputs")?.click());
+    return;
+  }
+  const {years,rows,totals,total,issues,basis,base,checks,model}=data;
+  const mean=data.mode==="mean", cumulative=view.period==="cumulative";
+  const folded=view.folded[view.group];
+  const groups=data.groups[view.group];
+  const actions=put(tools,"div",undefined,"fy-actions");
+  const status=put(actions,"span");
+  status.setAttribute("role","status");
+  button(actions,"Copy",async()=>{
+    const tsv=fiscalExport(data,view,"\t");
+    try{await navigator.clipboard.writeText(tsv);}
+    catch{
+      const previous=document.activeElement;
+      const area=put(root,"textarea");
+      area.value=tsv; area.select();
+      const ok=document.execCommand("copy"); area.remove(); previous.focus();
+      if(!ok){status.textContent="Copy blocked. Use CSV."; return;}
+    }
+    status.textContent="Copied "+rows.length+" rows";
+  }).id="fy-copy";
+  button(actions,"Save CSV",()=>downloadTextFile("\uFEFF"+fiscalExport(data,view,","),
+    "CASE-"+basis+"-"+view.mode+"-"+view.period+"-"+(mean ? state.lastMeta.runId : "working")+".csv")).id="fy-csv";
+  const heading=put(root,"div",undefined,"fy-heading");
+  const title=put(heading,"h2",basis==="TY" ? "Then-year dollars (TY) · "+base+" base" : "Base-year dollars (BY) · "+base);
+  title.id="fy-title";
+  const run=state.lastMeta;
+  const source=mean ? "Run "+String(run.runId || "legacy").slice(0,8)+" · "+run.iterations.toLocaleString("en-US")+" trials"
+    +(modelSignature(state)!==modelSignature(model) ? " · Prior inputs" : "")
+    : "Working estimate · Nominal schedule"+(rows.some(r=>r.risk) ? " + expected discrete risk" : "");
+  put(heading,"span",source);
+  if(issues.length){
+    const box=put(root,"div",undefined,"fy-warning");
+    put(box,"strong","† Missing index · Provisional "+basis+" values. ");
+    put(box,"span",issues.join(" · ")+". CASE uses the prior level, then the next available level, then 1. ");
+    if(!mean) button(box,"Review indices",()=>deskOpen("inflationCard"));
+  }
+  for(const note of data.timingNotes){
+    const box=put(root,"div",note.text+" ","fy-warning");
+    button(box,"Review line",()=>mean ? openEstimateInspector(note.id,true) : deskLine(note.id));
+  }
+  const failed=checks.filter(c=>!c.ok);
+  if(failed.length) put(root,"div","Balance check failed · "+failed.map(c=>c.name).join(", ")+". Review Diagnostics before using this profile.","fy-warning");
+  const summary=put(root,"div",undefined,"fy-first");
+  const trend=fiscalSeries(totals,true);
+  const max=Math.max(1,...totals);
+  const headings=put(summary,"div");
+  for(const s of ["US FY","Annual","To date"]) put(headings,"strong",s);
+  years.forEach((year,k)=>{
+    const line=put(summary,"div");
+    put(line,"span",year);
+    put(line,"span",fiscalMoney(totals[k]));
+    put(line,"span",fiscalMoney(trend[k]));
+    const bar=put(line,"i");
+    bar.style.width=100*totals[k]/max+"%";
+  });
+  const controls=put(root,"div",undefined,"fy-controls");
+  const allFolded=groups.filter(g=>!g.depth).every(g=>folded.has(g.key));
+  button(controls,allFolded ? "Expand all" : "Collapse all",()=>{
+    folded.clear();
+    if(!allFolded) groups.forEach(g=>folded.add(g.key));
+    renderFiscal();
+  },"fy-link").id="fy-fold";
+  put(controls,"span","$0 = zero · — = not applicable"+(issues.length ? " · † = missing index" : ""));
+  const grid=put(root,"div",undefined,"fy-scroll");
+  grid.tabIndex=0; grid.setAttribute("role","region"); grid.setAttribute("aria-labelledby","fy-title");
+  const table=put(grid,"table");
+  table.setAttribute("aria-label",source+" · "+view.period+" "+basis+" USD by "+(view.group==="wbs" ? "WBS" : "appropriation"));
+  const head=table.createTHead().insertRow();
+  for(const label of [view.group==="wbs" ? "WBS / cost line" : "Appropriation / cost line",...years,"Total"]){
+    put(head,"th",label).scope="col";
+  }
+  const body=table.createTBody();
+  const jump=row=>{
+    if(mean) return openEstimateInspector(row.id,true);
+    if(row.risk) return deskOpen("riskRegisterCard");
+    deskLine(row.id);
+  };
+  function makeRow(label,row,cls,depth){
+    const tr=body.insertRow();
+    tr.className=cls;
+    const th=put(tr,"th");
+    th.scope="row";
+    th.style.setProperty("--fy-depth",String(Math.min(depth,5)));
+    const detail=cls==="fy-line";
+    if(detail){
+      const b=button(th,label,()=>jump(row),"fy-line-link");
+      b.title=label+" · "+row.timing;
+      tr.dataset.lineId=row.id;
+    }else if(row.key){
+      tr.dataset.group=row.key;
+      const b=button(th,label,()=>{
+        if(folded.has(row.key)) folded.delete(row.key); else folded.add(row.key);
+        renderFiscal();
+        document.getElementById(b.id)?.focus({preventScroll:true});
+      },"fy-group-link");
+      b.id="fy-toggle-"+tr.rowIndex;
+      b.title=label;
+      b.setAttribute("aria-expanded",String(!folded.has(row.key)));
+    }else th.textContent=label;
+    const series=[...fiscalSeries(row.amounts,cumulative),row.total];
+    series.forEach((amount,k)=>{
+      const td=tr.insertCell();
+      const gap=detail && (k===years.length || cumulative ? row.flags.slice(0,k+1).some(Boolean) : row.flags[k]);
+      const text=fiscalMoney(amount)+(gap ? " †" : "");
+      if(amount===null){td.textContent="—";td.setAttribute("aria-label","Not applicable");return;}
+      if(detail){
+        const b=button(td,text,()=>jump(row),"fy-value");
+        // The scoped row heading offers the same action in one Tab stop.
+        b.tabIndex=-1;
+        b.title=row.timing+(gap ? " · "+row.gaps.join(" · ") : "");
+        b.setAttribute("aria-label",label+" · "+(years[k] || "Total")+" · "+text+(mean ? ", inspect captured input" : ", open input"));
+      }else td.textContent=text;
+    });
+  }
+  makeRow("Program total",{amounts:totals,total},"fy-program",0);
+  for(const group of groups){
+    if(group.parents.some(key=>folded.has(key))) continue;
+    const descriptor=view.group==="wbs" ? getWbsTemplate(model.wbsTemplateId)?.nodesByKey.get(group.key)?.title?.replace(/ 1\.\.\.n \(Specify\)/g,"")
+      : model.inflationTables?.[group.key]?.label;
+    const name=group.key==="UNASSIGNED" ? "Unassigned" : group.key;
+    makeRow(name+(descriptor ? " · "+descriptor : ""),group,"fy-group",group.depth);
+    if(!folded.has(group.key)) for(const line of group.direct) makeRow(line.name,line,"fy-line",group.depth+1);
+  }
+  grid.scrollTo(...position);
+  const footer=put(root,"div",undefined,"fy-caption");
+  put(footer,"span",mean ? "Select a line amount to inspect the run’s captured assumptions." : "Select a line amount to edit its source.");
+  if(mean) button(footer,"View charts",()=>deskTab("charts"),"fy-link");
+  put(footer,"span","Displayed to cents. Copy and CSV include unrounded line amounts only.");
+}
+
+// Run evidence is independent of editable scenarios, undo and the compact history.
+// Retain sorted totals for exact, common-budget coverage even after a restart.
+const runEvidence = (() => {
+  const recent = new Map();
+  let pin = null, candidateId = "", proposedId = "", storageNote = "", restored = false;
+  const historyIds = () => (state.runHistory || []).map(row => row.runId).filter(Boolean).slice(-6);
+  const changed = () => document.dispatchEvent(new Event("case:pin"));
+  const isOpen = () => $("#desk-compare")?.getClientRects().length > 0;
+  function snapshot({meta, summary, fy, totals}){
+    return {
+      meta, summary:{...summary}, fy:{keys:[...fy.keys], mean:[...fy.mean]},
+      totals:totals?.length ? new Float64Array(totals) : null
+    };
+  }
+
+  // The path keeps independent offline copies separate on file:// profiles.
+  function open(){
+    return new Promise((resolve, reject) => {
+      const request = indexedDB.open("case_run_evidence_v1:" + location.pathname, 1);
+      request.onupgradeneeded = () => request.result.createObjectStore("runs");
+      request.onerror = request.onblocked = () => reject(new Error("Cannot open run evidence"));
+      request.onsuccess = () => resolve(request.result);
+    });
+  }
+  function transaction(db, mode, operation){
+    return new Promise((resolve, reject) => {
+      const tx = db.transaction("runs", mode);
+      tx.oncomplete = resolve;
+      tx.onabort = () => reject(tx.error);
+      operation(tx.objectStore("runs"));
+    });
+  }
+  function storageFailed(){
+    storageNote = "Run evidence could not be saved in this browser. Export this comparison before closing the page.";
+    const status = $("#compareStorage");
+    if(status) status.textContent = storageNote;
+  }
+  let ready;
+  function restore(){
+    if(ready) return ready;
+    ready = open().then(async db => {
+      await transaction(db,"readonly", store => {
+        store.get("pin").onsuccess = e => {
+          const saved = e.target.result;
+          if(saved?.meta?.inputs && !pin) pin = saved;
+        };
+        for(const id of historyIds()){
+          store.get(id).onsuccess = e => {
+            const saved = e.target.result;
+            if(saved?.meta?.inputs && !recent.has(id) && historyIds().includes(id)) recent.set(id,saved);
+          };
+        }
+      });
+      return db;
+    }).catch(storageFailed).finally(() => {
+      restored = true;
+      if(isOpen()) renderComparison();
+      if(pin) changed();
+    });
+    return ready;
+  }
+  function write(operation){
+    return restore().then(db => db && transaction(db,"readwrite",operation)).catch(storageFailed);
+  }
+  function record(result){
+    if(!result?.meta?.inputs || !result.meta.runId || !result.totals?.length || diagnosticChild) return;
+    const saved = snapshot(result), id = saved.meta.runId;
+    recent.set(id,saved);
+    candidateId = id;
+    const keep = new Set(["pin", ...historyIds()]);
+    for(const key of recent.keys()) if(!keep.has(key)) recent.delete(key);
+    write(store => {
+      store.put(saved,id);
+      store.getAllKeys().onsuccess = e => {
+        for(const key of e.target.result) if(!keep.has(key)) store.delete(key);
+      };
+    });
+    if(isOpen()) renderComparison();
+  }
+  function clear(){
+    pin = null;
+    recent.clear();
+    proposedId = candidateId = "";
+    changed();
+    return write(store => store.clear());
+  }
+  async function setPin(run){
+    pin = run;
+    proposedId = run?.meta.runId || "";
+    const button = $("#comparePinRun");
+    button.disabled = true;
+    await write(store => run ? store.put(run,"pin") : store.delete("pin"));
+    changed();
+    renderComparison();
+    $("#comparePinRun")?.focus({preventScroll:true});
+  }
+  function choices(){
+    const list = historyIds().reverse().map(id => recent.get(id)).filter(Boolean);
+    // Pre-upgrade runs with a snapshot can still be compared. Coverage requires
+    // the complete trial totals.
+    if(state.lastMeta?.inputs && state.lastMeta.runId && state.lastSummary && state.lastFy &&
+       !recent.has(state.lastMeta.runId) && state.lastMeta.runId !== pin?.meta.runId){
+      list.push(snapshot({meta:state.lastMeta, summary:state.lastSummary, fy:state.lastFy}));
+    }
+    return list;
+  }
+  if(document.readyState === "loading"){
+    document.addEventListener("DOMContentLoaded", () => { if(!diagnosticChild) restore(); },{once:true});
+  }else queueMicrotask(() => { if(!diagnosticChild) restore(); });
+  return {
+    record, clear, choices, setPin,
+    get pin(){return pin;}, get ready(){return restored;}, get note(){return storageNote;},
+    get candidate(){return candidateId;}, set candidate(v){candidateId=v;},
+    get proposed(){return proposedId;}, set proposed(v){proposedId=v;}
+  };
+})();
+function pinnedComparison(){return runEvidence.pin;}
+function recordComparison(res){runEvidence.record(res);}
+function clearComparisonEvidence(){return runEvidence.clear();}
+
+function runInputDifferences(a,b){
+  const rows = [];
+  const labels = {
+    lines:"Line", vars:"Variable", settings:"Settings", inflationTables:"Index", model:"Model", order:"Order",
+    baseCost:"Base cost", baseExpr:"Equation", baseMode:"Cost method", dist:"Distribution", appn:"Appropriation",
+    lowPct:"Low %", highPct:"High %", byFY:"Input FY", unit:"Unit", wbs:"WBS", name:"Name", notes:"Notes",
+    scheduleCase:"Schedule", riskEvents:"Risk register", layers:"Layers", costUnc:"Cost uncertainty",
+    varUnc:"Variable uncertainty", riskReg:"Discrete risk", scheduleUnc:"Schedule uncertainty", corr:"Correlation",
+    iterations:"Trials", seed:"Seed", sampling:"Sampling", outputBasis:"Output basis", baseYearFY:"Base FY",
+    corrMode:"Correlation mode", corrRationale:"Correlation rationale", wbsTemplateId:"WBS template"
+  };
+  const label = key => Object.hasOwn(labels,key) ? labels[key] : key;
+  function walk(path,x,y,depth=0){
+    if(stableModelJSON(x) === stableModelJSON(y)) return;
+    if(depth<5 && x && y && typeof x==="object" && typeof y==="object"){
+      for(const key of new Set([...Object.keys(x),...Object.keys(y)])){
+        walk(path+" · "+label(key),Object.hasOwn(x,key)?x[key]:null,Object.hasOwn(y,key)?y[key]:null,depth+1);
+      }
+    }else rows.push([path,x,y]);
+  }
+  for(const {scope,key,before,after,has,had} of comparisonChanges(a,b)){
+    if(scope==="lines" || scope==="vars"){
+      const ref = before || after;
+      const name = [ref.wbs,ref.name || key].filter(Boolean).join(" ");
+      if(!had || !has) rows.push([label(scope)+" · "+name, had?"Present":"Absent", has?"Present":"Absent"]);
+      else walk(label(scope)+" · "+name,before,after);
+    }else if(scope==="order") rows.push(["Order · "+label(key),before,after]);
+    else walk(label(scope)+" · "+label(key),before,after);
+  }
+  return rows;
+}
+
+function runComparisonData(base,other,budget){
+  const a=base.meta,b=other.meta;
+  const changes=runInputDifferences(a.inputs,b.inputs);
+  const warnings=[];
+  const termsMatch=["units","outputBasis","baseYearFY"].every(key => a[key]!=null && a[key]===b[key]);
+  const methodsMatch=!!a.methodVersion && a.methodVersion===b.methodVersion && a.quantileConvention===b.quantileConvention;
+  const comparable=termsMatch && methodsMatch;
+  if(!termsMatch) warnings.push("Units, dollar basis or base FY differ or are missing. Match those settings to see deltas.");
+  if(!methodsMatch) warnings.push("Statistical methods differ or are unknown. Rerun both scenarios with the same engine to see deltas.");
+  if(["seed","sampling","iterations"].some(key => a[key]!==b[key])){
+    warnings.push("Sampling changed. Match seed, method and trial count to isolate the effect of edits.");
+  }
+  if(changes.length>1) warnings.push("Multiple inputs changed. The difference cannot be attributed to any single edit.");
+  if(!base.totals || !other.totals) warnings.push("Trial totals are missing for an older run. Rerun that scenario to see budget coverage.");
+  const coverage = run => Number.isFinite(budget) && run.totals?.length ? upperBound(run.totals,budget) : null;
+  const covered=[coverage(base),coverage(other)];
+  const delta=(x,y)=>comparable && Number.isFinite(x) && Number.isFinite(y) ? y-x : null;
+  const row=(label,x,y)=>[label,x,y,delta(x,y)];
+  const metrics=[["Point estimate","pe"],["Mean","mean"],["P50","p50"],["P80","p80"],["P90","p90"]]
+    .map(([label,key])=>row(label,base.summary[key],other.summary[key]));
+  metrics.push(row("Budget coverage", ...[base,other].map((r,i)=>covered[i]===null ? null : covered[i]/r.totals.length)));
+  const annual=run=>new Map(run.fy.keys.map((key,i)=>[key,run.fy.mean[i]]));
+  const yearsA=annual(base),yearsB=annual(other);
+  const years=Array.from(new Set([...yearsA.keys(), ...yearsB.keys()])).sort();
+  const fiscal=years.map(fy=>row(fy,yearsA.get(fy)??null,yearsB.get(fy)??null));
+  const describe=m=>m.inputs.workspaceIdentity?.name || m.inputs.provenance?.packageName || "Working estimate";
+  const correlation=m=>!m.layers?.corr ? "Off" : m.corrMode==="GROUPS" ?
+    "Groups · A "+m.rhoA+" / B "+m.rhoB+" / C "+m.rhoC : "Global · "+m.rho;
+  const facts=[
+    ["Scenario",describe(a),describe(b)],["Run ID",a.runId,b.runId],["Completed",a.ranAt,b.ranAt],
+    ["Inputs",a.modelFingerprint,b.modelFingerprint],["Units",a.units,b.units],["Dollar basis",a.outputBasis,b.outputBasis],
+    ["Base FY",a.baseYearFY,b.baseYearFY],["Trials",a.iterations,b.iterations],["Sampling",a.sampling,b.sampling],
+    ["Seed",a.seed,b.seed],["Layers",layersLabel(a.layers),layersLabel(b.layers)],
+    ["Latent correlation",correlation(a),correlation(b)],
+    ["Schema",a.modelSchema,b.modelSchema],
+    ["Engine",a.engineVersion,b.engineVersion],["Method",a.methodVersion,b.methodVersion],
+    ["Percentiles",a.quantileConvention,b.quantileConvention]
+  ];
+  return {budget, covered, comparable, warnings, metrics, fiscal, changes, facts};
+}
+
+function downloadComparison(data,base,other,csv){
+  const filename="CASE_"+base.meta.runId.slice(0,8)+"_vs_"+other.meta.runId.slice(0,8);
+  if(!csv){
+    const evidence=({meta,summary,fy})=>({meta,summary,fy});
+    const report={format:"CASE Run Comparison",version:1, exportedAt:new Date().toISOString(),
+      baseline:evidence(base), candidate:evidence(other), delta:"candidate minus baseline", coverageUnit:"fraction",
+      columns:["Measure","Baseline","Candidate","Delta where comparable"],...data};
+    downloadTextFile(JSON.stringify(report,null,2),filename+".json","application/json;charset=utf-8");
+    return;
+  }
+  const rows=[["Section","Measure","Baseline","Candidate","Delta","Unit"]];
+  const unit=base.meta.units===other.meta.units ? base.meta.units : "See run settings";
+  for(const [name,x,y] of data.facts) rows.push(["Run settings",name,x,y,null,null]);
+  rows.push(["Funding","Common budget",data.budget,data.budget,null,unit]);
+  rows.push(["Funding","Covered trials",...data.covered,null,"Trials"]);
+  for(const values of data.metrics) rows.push(["Program",...values,values[0]==="Budget coverage"?"Fraction":unit]);
+  for(const values of data.fiscal) rows.push(["FY mean",...values,unit]);
+  for(const values of data.changes) rows.push(["Changed input",...values,null,null]);
+  for(const note of data.warnings) rows.push(["Caution",note,null,null,null,null]);
+  const safe=value=>csvSafe(value!=null && typeof value==="object" ? JSON.stringify(value) : value);
+  downloadTextFile("\uFEFF"+rows.map(row=>row.map(safe).join(",")).join("\r\n"),filename+".csv");
+}
+
+function renderComparison(){
+  const pane=$("#desk-compare");
+  if(!pane) return;
+  const create=(tag,text,cls)=>{
+    const el=document.createElement(tag);
+    if(text!==undefined) el.textContent=text;
+    if(cls) el.className=cls;
+    return el;
+  };
+  const control=(id,label,action)=>{
+    const el=create("button",label,"btn sm");
+    el.type="button";
+    el.id=id;
+    el.onclick=action;
+    return el;
+  };
+  const box=$("#runComparison") || create("div");
+  if(!box.id){box.id="runComparison";pane.prepend(box);}
+  const expanded=box.querySelector("details")?.open;
+  const heading=create("div",undefined,"pair-head");
+  heading.append(create("h2","Compare completed runs"));
+  const status=create("p",runEvidence.note,"pair-storage");
+  status.id="compareStorage";
+  status.setAttribute("role","status");
+  box.replaceChildren(heading,status);
+  const pin=runEvidence.pin;
+  const list=runEvidence.choices();
+  if(!runEvidence.ready || (!pin && !list.length)){
+    box.append(create("p",runEvidence.ready ? "Run an estimate, pin it as the baseline, then edit and rerun to measure the change." : "Opening run evidence…"));
+    return;
+  }
+  const get=(id,items)=>items.find(item=>item.meta.runId===id) || items[0];
+  const candidates=list.filter(run=>run.meta.runId!==pin?.meta.runId);
+  const base=pin || get(runEvidence.proposed || list[1]?.meta.runId,list);
+  const other=get(runEvidence.candidate,candidates);
+  const selector=(title,id,options,selected,onChange)=>{
+    const block=create("div",undefined,"pair-choice");
+    const label=create("label",title);
+    label.htmlFor=id;
+    block.append(label);
+    if(!selected){
+      label.removeAttribute("for");
+      block.append(create("p","Edit the estimate and run again to compare it with the baseline."));
+      return block;
+    }
+    const select=create("select");
+    select.id=id;
+    for(const {meta:m} of options){
+      const shortId=m.runId.slice(0,8);
+      const name=m.inputs.workspaceIdentity?.name || m.inputs.provenance?.packageName || "Working estimate";
+      select.add(new Option(shortId+" · "+name+" · "+m.ranAt,m.runId));
+    }
+    const m=selected.meta;
+    select.value=m.runId;
+    select.title=m.runId;
+    select.disabled=!onChange;
+    if(onChange) select.onchange=()=>{
+      onChange(select.value);
+      renderComparison();
+      $("#"+id)?.focus({preventScroll:true});
+    };
+    const caption=[m.units,m.outputBasis,"Base FY"+m.baseYearFY,m.iterations.toLocaleString("en-US")+" "+m.sampling,"Seed "+m.seed].join(" · ");
+    block.append(select,create("small",caption));
+    return block;
+  };
+  const controls=create("div",undefined,"pair-controls");
+  const pinAction=control("comparePinRun",pin?"Unpin":"Pin baseline",()=>runEvidence.setPin(pin?null:base));
+  if(!pin) pinAction.classList.add("primary");
+  const from=selector(pin?"Pinned baseline":"Baseline run","compareBaselineSource",
+    pin?[pin]:list,base,pin?null:id=>runEvidence.proposed=id);
+  from.append(pinAction);
+  controls.append(from);
+  box.append(controls);
+  if(!pin){
+    controls.append(create("p","Pin a completed run to keep its inputs and results when the six most recent runs roll over."));
+    return;
+  }
+  controls.append(selector("Candidate","compareCandidate",candidates,other,id=>runEvidence.candidate=id));
+  if(!other) return;
+
+  const input=readMoneyInput($("#inBudget"));
+  const budget=Number.isFinite(input) && input>=0 ? input : null;
+  const data=runComparisonData(base,other,budget);
+  heading.append(control("compareCsv","Export CSV",()=>downloadComparison(data,base,other,true)),
+    control("compareDownload","Evidence JSON",()=>downloadComparison(data,base,other,false)));
+  const summary=create("div",undefined,"pair-summary");
+  summary.append(create("span",data.comparable ? "Change = candidate − baseline" : "Deltas unavailable"),
+    control("compareBudget",budget===null?"Set shared budget":"Budget "+decisionMoney(budget),()=>deskOpen("inBudget")));
+  box.append(summary);
+  if(data.warnings.length){
+    const caution=create("div",undefined,"pair-caution");
+    caution.setAttribute("role","status");
+    caution.append(create("strong","Review before briefing"));
+    for(const message of data.warnings) caution.append(create("p",message));
+    box.append(caution);
+  }
+  function table(title,rows,numeric=false){
+    const wrap=create("div",undefined,"pair-scroll");
+    wrap.tabIndex=0;
+    wrap.setAttribute("role","region");
+    wrap.setAttribute("aria-label",title);
+    const table=create("table",undefined,numeric?"pair-numbers":"pair-text");
+    const header=table.createTHead().insertRow();
+    for(const text of [title,"Baseline","Candidate",...(numeric?["Change"]:[])]){
+      const th=create("th",text);
+      th.scope="col";
+      header.append(th);
+    }
+    const body=table.createTBody();
+    for(const [name,...values] of rows){
+      const tr=body.insertRow();
+      const label=create("th",name);
+      label.scope="row";
+      tr.append(label);
+      values.forEach((v,i)=>{
+        const td=tr.insertCell();
+        if(v==null) td.textContent="—";
+        else if(numeric){
+          const sign=i===2 && v>0 ? "+" : "";
+          const money=decisionMoney(Math.abs(v)<0.005 ? 0 : v);
+          td.textContent=sign+(name==="Budget coverage" ? (100*v).toFixed(4)+(i===2?" pp":"%") : money);
+          td.title=String(v);
+          if(name==="Budget coverage" && i<2){
+            td.append(create("small",data.covered[i].toLocaleString("en-US")+" / "+[base,other][i].totals.length.toLocaleString("en-US")));
+          }
+        }else td.textContent=typeof v==="object" ? JSON.stringify(v) : typeof v==="boolean" ? (v?"On":"Off") : v===""?"(blank)":String(v);
+      });
+    }
+    wrap.append(table);
+    return wrap;
+  }
+  const amounts=create("div",undefined,"pair-grid");
+  amounts.append(table("Program",data.metrics,true),table("FY mean",data.fiscal,true));
+  box.append(amounts,create("small","Coverage counts trials at or below the same budget. Changes are in percentage points (pp). A dash indicates missing or incomparable data."));
+  if(data.changes.length){
+    box.append(table("Changed inputs ("+data.changes.length+")",data.changes.slice(0,250)));
+    if(data.changes.length>250) box.append(create("small","Showing 250 changes. Both exports include the full list."));
+  }else box.append(create("p","The captured model inputs and settings match."));
+  const facts=create("details");
+  facts.open=!!expanded;
+  facts.append(create("summary","Run settings and provenance"),table("Run settings",data.facts));
+  box.append(facts);
+}
+
+// Reuse the run gate's result on each edit. Tree redraws and status updates
+// need counts only, without reevaluating formulas or phasing the model again.
+let deskValidation;
+function writeDeskHealth(findings){
+  const badge=document.getElementById("workspaceHealth");
+  if(!badge) return;
+  const errors=findings.error.length, warnings=findings.warn.length;
+  const label=[errors && errors+" error"+(errors===1?"":"s"),warnings && warnings+" warning"+(warnings===1?"":"s")].filter(Boolean).join(" · ");
+  badge.textContent=label || "Model checks passed";
+  badge.classList.toggle("workspaceWarning",Boolean(label));
+}
+function refreshDeskHealth(validation){
+  if(validation) deskValidation=validation;
+  if(deskValidation && !diagnosticChild) writeDeskHealth(checkFindings(state,getLastResultsForExport(),deskValidation,true));
+}
+
+// Additional review notes never change the model or block a run.
+function checkFindings(model, result, current, countsOnly=false){
+  const {settings,lines,vars}=model;
+  const layers=normalizeLayers(settings.layers);
+  const findings={error:[],warn:[],info:[]};
+  const semantics=/^(Normal distribution uses|Legacy lognormal keeps)/;
+  const control=(label,id)=>({label,id});
+  const locate=(line,field)=>({label:"Line "+(lines.indexOf(line)+1),line,field});
+  const variable=(v,field)=>({label:v.name || "Variables",id:"varsCard",variable:v,field});
+  const add=(level,title,note,target)=>findings[level].push({title,note,target});
+  const risk=control("Risk register","riskRegisterCard");
+  const sampling=control("Run settings","inIterations");
+  const corr=control("Correlation",layers.corr ? "inCorrMode" : "chkLayerCorr");
+  const indices=control("Indices","inflationCard");
+  if(!lines.length) add("error","This estimate has no cost lines.","Add a cost line before running.",control("Add line","btnAddRow"));
+
+  // The legacy validation summary links the first problem per record. Recover all
+  // other messages by their line or variable number, in the current model order.
+  const targets=countsOnly ? null : new Map(current.items.map(item=>[item.text,item.target]));
+  if(countsOnly){
+    findings.error.length+=current.errors.length;
+    findings.warn.length+=current.warnings.filter(text=>!semantics.test(text)).length;
+  }else for(const [level,messages] of [["error",current.errors],["warn",current.warnings]]){
+    for(const text of messages){
+      if(semantics.test(text)){
+        const code=text.startsWith("Normal") ? "NORM" : "LOGN";
+        const line=lines.find(l=>l.dist===code);
+        if(line) add("info",distSemantics(code).long,"Check the fit against the source bounds.",locate(line,"dist"));
+        continue;
+      }
+      const target=targets.get(text);
+      const line=lines[Number(text.match(/^Line (\d+):/)?.[1])-1] || (target?.lineId && lines.find(l=>l.id===target.lineId));
+      const v=vars[Number(text.match(/^Var (\d+):/)?.[1])-1];
+      let action,note;
+      if(target?.type==="inflation"){
+        action={...indices,appn:target.appn,fy:target.fy};
+        note=level==="warn" ? "Verify the level. Gaps use the prior year on file, the next available year or 1 if neither exists."
+          : "Enter a positive index to compute a valid dollar-year ratio.";
+      }else if(line){
+        action=locate(line,target?.field);
+        note=/WBS is blank/.test(text) ? "Included in Unassigned. Choose a WBS element before briefing."
+          : /date|phasing|FY weights|month/i.test(text) ? "Review the schedule before relying on the annual profile."
+          : /formula/i.test(text) ? "Inspect the expression and each referenced value."
+          : level==="error" ? "Correct this line before running." : "Review whether the selected distribution and inputs agree.";
+      }else if(v){
+        action=variable(v,target?.field);
+        note="Verify the variable and any formulas that use it.";
+      }else if(target?.id==="scheduleCaseEditor"){
+        action=control("Schedule","scheduleCaseEditor");
+        note="Review the shared slip, extension and participating lines.";
+      }else if(/^Risk /.test(text)){
+        action=risk;
+        note="Review the active case and confirm that allocations sum to 100%.";
+      }else if(/correlation|ρ/i.test(text)){
+        const group=text.match(/ρ([ABC])\b|Group ([ABC])\b/);
+        const field=group ? "inRho"+(group[1] || group[2]) : "inRho";
+        action=layers.corr ? control("Correlation",field) : corr;
+        note=layers.corr ? "Review the coefficient and number of participating lines." : "Correlation is off. Review this coefficient before enabling it.";
+      }else{
+        const id=/seed/i.test(text) ? "inSeed" : /base year/i.test(text) ? "inBaseYearFY" : target?.id || "inIterations";
+        action=control("Run settings",id);
+        note=level==="error" ? "Correct the setting before running." : "Large runs can be cancelled without replacing the last complete run.";
+      }
+      add(level,text,note,action);
+    }
+  }
+
+  for(const v of vars){
+    if(v.unit==="OTHER" && !String(v.notes||"").trim()){
+      add("warn",v.name+" has no documented unit.","Specify the measurement and scale in the variable notes.",variable(v,"notes"));
+    }
+    if(varUsesBasis(v.unit) && v.basis==="TY"){
+      add("warn",v.name+" is in then-year dollars.","Formulas use this value as entered. Check for double escalation on lines with TY conversion.",variable(v,"basis"));
+    }
+  }
+  const uncertain=new Set(vars.filter(v=>v.dist!=="DET").map(v=>v.name));
+  for(const line of lines){
+    if(!line.fyDriver && line.phasing?.type!=="CUSTOM_FY"){
+      const start=parseDateUTC(line.start), end=parseDateUTC(line.end);
+      if(start && end && (fiscalYearOfUTC(start)<1950 || fiscalYearOfUTC(end)>2100)){
+        add("warn",line.name+" falls outside FY1950–FY2100.","Verify the calendar dates and index coverage beyond the base-year input range.",locate(line,"start"));
+      }
+    }
+    const build=line.boe?.buildUp;
+    if(build){
+      const qty=vars.find(v=>v.id===build.quantityId), rate=vars.find(v=>v.id===build.rateId);
+      if(qty?.unit!=="COUNT" || rate?.unit!=="RATE" || rate?.basis!=="BY" || build.equation!==line.baseExpr){
+        add("warn",line.name+" differs from its documented quantity and rate.","Inspect the equation. Confirm count units and a base-year rate per unit.",locate(line,"baseExpr"));
+      }
+    }
+    if(!countsOnly && layers.varUnc && layers.costUnc && line.dist!=="DET" && traceTokens(line,lines).some(key=>uncertain.has(key))){
+      add("info",line.name+" samples both variables and line cost.","Check that the line spread excludes variation already captured by its inputs.",locate(line,"dist"));
+    }
+  }
+  if(layers.riskReg){
+    const events=settings.riskEvents || [];
+    if(!events.length) add("warn","Risk register is on with no events.","No discrete impacts will be simulated. Add an event or disable the layer.",risk);
+    events.forEach((event,index)=>{
+      const shared=(event.allocations || []).some(a=>a.percent>0 && lines.some(l=>l.wbs===a.wbs &&
+        ((layers.costUnc && l.dist!=="DET") || (layers.scheduleUnc && l.scheduleEffect))));
+      if(shared && !String(event.overlap||"").trim()){
+        add("warn",event.name+" may double count uncertainty in the same WBS element.",
+          "Check the impact against cost ranges and schedule effects. Document any overlap.",{...risk,event:index});
+      }
+    });
+  }
+  if(layers.corr && !layers.costUnc) add("info","Line correlation has no effect while cost uncertainty is off.",
+    "Shared variables and discrete events still use their own sampling rules.",corr);
+  if(layers.corr && layers.costUnc && settings.sampling==="LHS"){
+    add("info","Latin hypercube stratifies the initial line draws.","Correlation is applied in normal space. Transformed draws may share strata.",corr);
+  }
+  if(diag.lastRunOk===false && diag.lastError?.where==="run" && lines.length){
+    const message=diag.lastError.msg;
+    const line=lines[Number(message.match(/Line (\d+) \(/)?.[1])-1];
+    add("warn","Previous attempt failed. "+message,"Review the inputs and rerun. Earlier results are unchanged.",line ? locate(line,"baseExpr") : sampling);
+  }
+  if(result){
+    const {conv,meta,wbs,rankMeta}=result;
+    if(!meta.inputs) add("warn","This historical run has no input snapshot.","Rerun to capture assumptions and enable reconciliation.",sampling);
+    else if(countsOnly ? document.getElementById("runStamp")?.textContent.includes("Edited since run") : modelSignature(meta.inputs)!==modelSignature(model)){
+      add("warn","Inputs changed since the last run.","Run the edited estimate before briefing. The mean checks still describe the prior inputs.",control("Run","btnRun"));
+    }
+    if(!conv) add("info","Convergence history is unavailable.","Rerun to inspect P50 and P80 stability.",sampling);
+    else{
+      const reference=Number.isFinite(conv.deltaTo10kP80Pct);
+      const stable=reference ? conv.convergedTo10k : conv.converged;
+      const spread=reference ? conv.deltaTo10kP80Pct : conv.deltaP80Pct;
+      const label=reference ? "P80 difference from 10,000-trial reference" : "P80 range across the last three checkpoints";
+      const detail=Number.isFinite(spread) ? label+" · "+(spread*100).toFixed(2)+"%." : "Too few checkpoints to assess convergence.";
+      add(stable ? "info" : "warn",detail,stable
+        ? "P50 and P80 pass the stability thresholds. Repeat with other seeds to check sampling variation."
+        : "Increase trials or repeat with other seeds. Checkpoint stability cannot establish accuracy.",sampling);
+    }
+    if(wbs?.approx || (wbs && !wbs.quantiles)){
+      add("warn",wbsQuantileLabel(wbs),"Use program trial totals to assess funding. Never sum subgroup percentiles.",sampling);
+    }
+    if(result.lines?.some(l=>l._approx)){
+      add("warn","Individual line percentiles use a stride sample.","Use up to 50,000 trials for full line distributions. Program percentiles use all trials.",sampling);
+    }
+    if(rankMeta?.nSamples) add("info","Driver ranks use "+rankMeta.nSamples.toLocaleString("en-US")+" paired trials.",
+      "Spearman rank correlation measures association with total cost. Shared inputs can move several lines together.",{label:"Charts",tab:"charts"});
+  }
+  return findings;
+}
+
+function openCheckTarget(target){
+  if(target.tab) return deskTab(target.tab);
+  if(target.line) deskLine(target.line.id);
+  else deskOpen(target.id);
+  requestAnimationFrame(()=>{
+    let el;
+    if(target.line || target.variable){
+      const rows=document.querySelectorAll(target.line ? "#linesTbody tr" : "#varsTbody tr");
+      const row=Array.from(rows).find(tr=>tr.dataset.id===(target.line || target.variable).id);
+      const field=target.field || "name";
+      el=row?.querySelector(field==="baseExpr" ? '[data-act="fxedit"]' : field==="phase" ? '[data-act="phaseEdit"]' : '[data-k="'+field+'"]');
+    }else if(target.appn){
+      el=Array.from(document.querySelectorAll("#inflationTablesWrap input")).find(i=>i.dataset.appn===target.appn && i.dataset.fy===target.fy);
+    }else if(target.event!=null){
+      el=document.querySelector('#riskEvents [data-risk-index="'+target.event+'"] [data-risk-field="overlap"]');
+    }
+    if(el && target.line && !el.getClientRects().length) deskReveal(el);
+    if(el?.getClientRects().length){ el.focus(); el.scrollIntoView({block:"center",inline:"nearest"}); }
+  });
+}
+
+function renderChecks(){
+  const pane=document.getElementById("desk-checks");
+  if(!pane) return;
+  const result=getLastResultsForExport();
+  deskValidation=validateInputs();
+  const findings=checkFindings(state,result,deskValidation);
+  const create=(parent,tag,text,cls)=>{
+    const el=document.createElement(tag);
+    if(text!=null) el.textContent=text;
+    if(cls) el.className=cls;
+    parent.append(el);
+    return el;
+  };
+  const button=(parent,label,action)=>{
+    const b=create(parent,"button",label,"btn sm");
+    b.type="button";
+    b.addEventListener("click",action);
+    return b;
+  };
+  const fragment=document.createDocumentFragment();
+  const grid=create(fragment,"div",null,"checks-layout");
+  const main=create(grid,"div");
+  const side=create(grid,"aside");
+  side.setAttribute("aria-label","Run evidence");
+  const sheet=create(main,"section",null,"check-sheet");
+  const balance=create(main,"section",null,"check-sheet");
+  const balanceHead=create(balance,"div",null,"checks-head");
+  create(balanceHead,"h2","Reconciliation");
+  button(balanceHead,"FY Profile",()=>deskTab("fiscal"));
+  const reconcile=(mode,title)=>{
+    try{
+      const profile=fiscalProfile(mode,state);
+      const checks=profile.checks.slice();
+      if(mode==="point" && result?.meta.inputs && modelSignature(result.meta.inputs)===modelSignature(state)){
+        const d=Math.abs(profile.total-result.summary.pe);
+        checks.push({name:"Run point estimate",ok:d<=Math.max(1e-7,Math.abs(profile.total)*1e-10),difference:d});
+      }
+      const group=create(balance,"div",null,"check-reconciliation");
+      const heading=create(group,"h3",title+" · "+profile.basis+" USD · "+decisionMoney(profile.total));
+      heading.title="Base "+profile.base;
+      for(const check of checks){
+        const row=create(group,"div",null,"check-row");
+        create(row,"span",check.name);
+        const delta=Number.isFinite(check.difference) ? check.difference.toExponential(2) : "unavailable";
+        create(row,"span",check.ok ? "Balanced" : "Review Δ "+delta,check.ok ? "check-pass" : "check-fail").title="Maximum absolute residual in USD · "+delta;
+        if(!check.ok) findings.warn.push({title:title+" · "+check.name+" is out of balance.",note:"Review the FY detail before using these results.",target:{label:"FY Profile",tab:"fiscal"}});
+      }
+    }catch(error){
+      create(balance,"p",title+" unavailable. "+error.message,"check-note");
+    }
+  };
+  if(!findings.error.length) reconcile("point","Current point estimate");
+  else create(balance,"p","Resolve the blocking errors to check the current point estimate.","check-note");
+  if(result?.meta.inputs) reconcile("mean","Last run mean");
+  else create(balance,"p","Run the estimate to compare fiscal, WBS and appropriation means.","check-note");
+  create(balance,"p","Checks use unrounded dollars. A residual up to the greater of $0.0000001 and 10⁻¹⁰ of total cost passes.","check-note");
+
+  writeDeskHealth(findings);
+  const head=create(sheet,"div",null,"checks-head");
+  create(head,"h2","Estimate checks");
+  create(head,"strong",findings.error.length ? "Run blocked" : "Run allowed",findings.error.length ? "check-fail" : "check-pass");
+  for(const [key,label] of [["error","Blocking errors"],["warn","Warnings"],["info","Information"]]){
+    const list=findings[key];
+    const block=create(sheet,"section",null,"check-group");
+    block.dataset.level=key;
+    create(block,"h3",label+" · "+list.length);
+    if(!list.length) continue;
+    const ul=create(block,"ul");
+    for(const item of list){
+      const li=create(ul,"li");
+      const content=create(li,"div");
+      create(content,"span",item.title);
+      create(content,"small",item.note);
+      button(li,item.target.label,()=>openCheckTarget(item.target));
+    }
+  }
+  const receipt=create(side,"section",null,"check-sheet");
+  create(receipt,"h2","Last successful run");
+  if(result){
+    const meta=result.meta;
+    const details=create(receipt,"dl");
+    for(const [key,value] of [
+      ["Run ID",meta.runId],["Completed",meta.ranAt],["Model",meta.modelFingerprint],
+      ["Input schema",meta.modelSchema],["Engine",meta.engineVersion],["Method",meta.methodVersion],
+      ["Dollars",[meta.outputBasis,meta.units,meta.baseYearFY && "· Base FY"+meta.baseYearFY].filter(Boolean).join(" ")],
+      ["Sampling",[meta.sampling,meta.iterations?.toLocaleString("en-US"),"trials"].join(" ")],["Seed",meta.seed],
+      ["Execution",[meta.execution,Number.isFinite(meta.ms) ? meta.ms+" ms" : ""].filter(Boolean).join(" · ")],
+      ["Quantiles",meta.quantileConvention]
+    ]){ create(details,"dt",key); create(details,"dd",value==null || value==="" ? "Unrecorded" : value); }
+  }else create(receipt,"p","No completed run in this estimate.","check-note");
+  const test=create(side,"section",null,"check-sheet");
+  create(test,"h2","Engine self-test");
+  const status=create(test,"p",null,"check-note");
+  status.setAttribute("role","status");
+  const showStatus=()=>{
+    const last=diag.lastSelfTest;
+    status.textContent=diagnosticInProgress ? "Running checks …" : last ? (last.pass ? "Passed" : "Failed · see details")+" · "+last.ranAt : "Not run this session.";
+  };
+  showStatus();
+  const runCheck=button(test,"Run engine self-test",async()=>{
+    runCheck.disabled=true;
+    try{
+      const pending=runSelfTestUI();
+      showStatus();
+      await pending;
+    }finally{
+      showStatus();
+      runCheck.disabled=false;
+    }
+  });
+  runCheck.id="check-engine";
+  create(test,"p","Uses an isolated fictional model. Your working inputs and results stay in place.","check-note");
+  pane.replaceChildren(fragment);
+}
+
+// Plots use captured totals, never the editable grid. The briefing embeds a
+// standalone, script-free SVG with the same series and run labels.
+const plotState={kind:"cdf",overlay:true};
+function casePlot(result,kind,baseline=null){
+  const {summary:s,totals,meta:m,fy}=result;
+  const fmt=n=>new Intl.NumberFormat("en-US",{style:"currency",currency:"USD",notation:"compact",maximumFractionDigits:2}).format(n);
+  const txt=(x,y,v,anchor="middle",size=13,color="#354e5b")=>
+    `<text x="${x}" y="${y}" font-size="${size}" fill="${color}" text-anchor="${anchor}">${escapeHtml(String(v))}</text>`;
+  const rule=(x,y,a,b,stroke="#d9e3e6",extra="")=>`<path d="M${x} ${y}L${a} ${b}" fill="none" stroke="${stroke}" ${extra}/>`;
+  const bar=(x,y,w,h,fill)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${fill}"/>`;
+  const teal="#08786c", plum="#65518c";
+  const title={cdf:"Cumulative probability",hist:"Distribution of total cost",fy:"Fiscal-year profile",rank:"Association with total cost"}[kind];
+  const subtitle=m.outputBasis+" USD · Base FY"+m.baseYearFY+" · "+m.iterations.toLocaleString("en-US")+" trials · "+m.sampling+" · Run "+m.runId.slice(0,8);
+  if(!totals?.length && ["cdf","hist"].includes(kind))return "";
+  const left=78,right=760,top=77,bottom=344,w=right-left,h=bottom-top;
+  let body=txt(22,29,title,"start",18,"#162e3c")+txt(22,51,subtitle,"start",13);
+  let note="";
+  const grid=(label,steps=5)=>{
+    for(let i=0;i<=steps;i++){
+      const y=bottom-i*h/steps;
+      body+=rule(left,y,right,y)+txt(left-10,y+4,label(i/steps),"end");
+    }
+  };
+  if(kind==="rank"){
+    const drivers=(result.rankDrivers||state.lastRankDrivers||[]).filter(d=>Number.isFinite(d.rho)).slice(0,8);
+    const mid=500;
+    body+=rule(mid,top,mid,bottom);
+    drivers.forEach((d,i)=>{
+      const y=top+i*32+3;
+      const width=Math.abs(d.rho)*202;
+      body+=txt(24,y+14,d.name.length>33?d.name.slice(0,32)+"…":d.name,"start");
+      body+=bar(mid-(d.rho<0?width:0),y,width,19,d.rho<0?plum:teal);
+      body+=txt(764,y+14,d.rho.toFixed(3),"end");
+    });
+    if(!drivers.length)body+=txt(390,190,"No variable cost ranks available.");
+    for(const r of [-1,0,1])body+=txt(mid+r*202,364,r);
+    note="Spearman ρ measures association. Shared inputs can move several lines together.";
+  }else if(kind==="fy"){
+    const n=fy.keys.length, stride=w/n;
+    const max=Math.max(1,...fy.mean,...fy.p80);
+    grid(t=>fmt(max*t),4);
+    const y=v=>bottom-h*v/max;
+    const mid=i=>left+(i+.5)*stride;
+    fy.keys.forEach((key,i)=>{
+      body+=bar(mid(i)-stride*.29,y(fy.mean[i]),stride*.58,bottom-y(fy.mean[i]),teal);
+      if(i%Math.ceil(n/10)===0)body+=txt(mid(i),bottom+22,key);
+    });
+    fy.p80.forEach((v,i)=>{
+      if(i)body+=rule(mid(i-1),y(fy.p80[i-1]),mid(i),y(v),plum,'stroke-width="2"');
+      body+=`<circle cx="${mid(i)}" cy="${y(v)}" r="4" fill="${plum}"/>`;
+    });
+    note="Bars show annual means. Dots show marginal FY P80. Use total trials for program P80.";
+  }else{
+    const overlay=kind==="cdf"?baseline?.totals:null;
+    let lo=Math.min(totals[0],overlay?.[0]??Infinity),hi=Math.max(totals.at(-1),overlay?.at(-1)??-Infinity);
+    const flat=lo===hi;
+    if(flat){const padding=Math.max(1,hi*.1);lo=Math.max(0,lo-padding);hi+=padding;}
+    const x=v=>left+w*(v-lo)/(hi-lo);
+    for(let i=0;i<=5;i++){
+      const v=lo+i*(hi-lo)/5;
+      body+=txt(x(v),bottom+22,fmt(v));
+    }
+    if(kind==="hist"){
+      const n=flat?1:34;
+      const counts=Array(n).fill(0);
+      for(const cost of totals)counts[Math.min(n-1,Math.floor(n*(cost-lo)/(hi-lo)))]++;
+      const max=Math.ceil(Math.max(...counts)/4)*4;
+      grid(v=>Math.round(max*v).toLocaleString("en-US"),4);
+      counts.forEach((c,i)=>{
+        const height=h*c/max;
+        body+=bar(flat?x(totals[0])-9:left+i*w/n+1,bottom-height,flat?18:w/n-2,height,teal);
+      });
+      note=flat?"All trials have the same cost.":"Trial counts in 34 equal-width intervals of total cost.";
+    }else{
+      grid(v=>Math.round(v*100)+"%");
+      const y=p=>bottom-p*h;
+      const curve=(values,color,dashed)=>{
+        // Raster-width compression retains both ends of each vertical step.
+        let d="M"+left+" "+bottom;
+        for(let i=0;i<values.length;){
+          const px=Math.round(x(values[i])*2)/2;
+          while(i<values.length && Math.round(x(values[i])*2)/2===px)i++;
+          d+="H"+px+"V"+y(i/values.length).toFixed(2);
+        }
+        return `<path d="${d}H${right}" fill="none" stroke="${color}" stroke-width="2.8" ${dashed?'stroke-dasharray="7 5"':""}/>`;
+      };
+      body+=curve(totals,teal,false);
+      if(overlay)body+=curve(overlay,plum,true);
+      const rank=upperBound(totals,s.p80)/totals.length;
+      const px=x(s.p80),py=y(rank);
+      body+=rule(px,py,px,bottom,teal,'stroke-dasharray="4 4"')+
+        `<circle cx="${px}" cy="${py}" r="5" fill="${teal}" stroke="#fff" stroke-width="2"/>`+
+        txt(px+(px<440?10:-10),py+24,"P80  "+fmt(s.p80),px<440?"start":"end",14,teal);
+      note=overlay?"Solid = current run   ·   Dashed = pinned "+baseline.meta.runId.slice(0,8)+" ("+overlay.length.toLocaleString("en-US")+" trials)":"Share of trials at or below each total cost, including ties.";
+    }
+  }
+  return `<svg viewBox="0 0 800 414" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${escapeHtml(title+" · "+subtitle)}" font-family="Segoe UI, Arial, sans-serif"><rect width="800" height="414" fill="#fff"/>${body}${txt(22,399,note,"start",13)}</svg>`;
+}
+function renderDeskCharts(){
+  const plots=$("#plots");
+  if(!$("#plotControls")){
+    plots.insertAdjacentHTML("afterbegin",`<div id="plotControls"><div id="plotKind" role="group" aria-label="Chart">
+      <button data-plot="cdf">S-curve</button><button data-plot="hist">Distribution</button><button data-plot="fy">FY profile</button><button data-plot="rank">Drivers</button></div>
+      <button id="savePlot">Save SVG</button></div><div id="plotArea"></div><div id="plotLinks">
+      <label id="pinOverlay"><input id="overlayCheck" type="checkbox" checked> Show pinned baseline</label>
+      <button id="plotData">View data</button><button id="plotFiscal">FY Profile →</button><button id="plotCompare">Compare Runs →</button></div>`);
+    for(const button of $("#plotKind").children)button.onclick=()=>{plotState.kind=button.dataset.plot;renderDeskCharts();};
+    $("#overlayCheck").onchange=e=>{plotState.overlay=e.target.checked;renderDeskCharts();};
+    $("#plotCompare").onclick=()=>deskTab("compare");
+    $("#plotFiscal").onclick=()=>{fiscalView.mode=state.lastMeta?.inputs?"mean":"point";deskTab("fiscal");};
+    $("#plotData").onclick=()=>{
+      const id={cdf:"cdfCanvas-data",hist:"histCanvas-data",fy:"fyTable",rank:"rankDriversDetails"}[plotState.kind];
+      const target=document.getElementById(id);
+      deskReveal(target);
+      refreshOutputCanvasesOnToggle();
+      target?.scrollIntoView({block:"center"});
+      if(target){target.tabIndex=-1;target.focus({preventScroll:true});}
+    };
+    $("#savePlot").onclick=()=>downloadTextFile($("#plotArea svg").outerHTML,"CASE-"+state.lastMeta.runId+"-"+plotState.kind+".svg","image/svg+xml;charset=utf-8");
+  }
+  const r=getLastResultsForExport(),p=pinnedComparison();
+  const valid=r?.meta?.runId && r.meta.iterations;
+  const kind=plotState.kind;
+  const allow=kind==="cdf" && valid && r.totals?.length && p?.totals?.length && p.meta.runId!==r.meta.runId &&
+    ["units","outputBasis","baseYearFY","methodVersion","quantileConvention"].every(k=>r.meta[k]===p.meta[k]);
+  $("#pinOverlay").hidden=!allow;
+  for(const button of $("#plotKind").children)button.setAttribute("aria-pressed",String(button.dataset.plot===kind));
+  const svg=valid?casePlot(r,kind,allow&&plotState.overlay?p:null):"";
+  $("#plotArea").innerHTML=svg||'<p>'+(r?'Rerun to restore the trial distribution. Fiscal-year results remain in the saved summary.':'Run the estimate to see its cost distribution and funding confidence.')+'</p>';
+  $("#savePlot").disabled=$("#plotData").disabled=!svg;
+  $("#summaryGrid").hidden=!valid;
+  if(svg)refreshOutputCanvasesOnToggle();
+}
+function setupCharts(){
+  const details=document.createElement("details");
+  details.id="runTables";
+  details.innerHTML="<summary>Run tables, WBS roll-ups and convergence</summary>";
+  $("#panel-charts").append(details);
+  details.append($("#cardOutputs"));
+  details.addEventListener("toggle",()=>{if(details.open)refreshOutputCanvasesOnToggle();});
+  const extra=document.createElement("details");
+  extra.id="driverDetails";
+  extra.innerHTML="<summary>Driver rankings and assumptions</summary>";
+  const driver=$("#driversTable").closest(".tableWrap");
+  driver.before(extra);
+  while(extra.nextSibling)extra.append(extra.nextSibling);
+  $("#briefingToolsCard .cardHeader h2").textContent="Funding decision";
+  $("#briefingNote").textContent="USD";
+  $("#rankDriversHint").textContent="Spearman rank correlation measures association with total cost. Shared inputs can affect several lines. It does not establish causality or isolate a single input.";
+}
+/* End CASE workbench js */
 // -------- Init --------
     const boot = ()=>{ 
       // Capture the static offline page before rendering analyst inputs or results.
@@ -22117,6 +24288,7 @@ function initHelpCenter(){
         initRightCardCollapsers();
         wire(); 
         runtimeAudit();
+        mountDesk();
         // Phase 4.6 glossary tooltips: ensure dotted terms initialize even if Help isn't opened
         try{ initGlossarySystem(); }catch(e){}
         diag.bootOk = true;

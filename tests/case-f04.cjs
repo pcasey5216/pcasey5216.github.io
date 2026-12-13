@@ -29,13 +29,23 @@ const fixture = {
       await page.locator("#importMode").selectOption("REPLACE");
       await page.locator("#btnImportApply").click();
     };
+    const drawer = async(page,id)=>{
+      await page.locator("#tab-inputs").click();
+      if(!await page.locator("#"+id+"[open]").isVisible()){
+        await page.locator('[data-drawer="'+id+'"]').first().click();
+      }
+    };
+    const reconciliation = async page=>{
+      await page.locator("#tab-compare").click();
+      if(!await page.locator("#comparisonRun").isVisible()) await page.locator("#reconcileCard > summary").click();
+    };
     const edit = async(page,name,value)=>{
-      await page.locator("#workspaceVars").click();
+      await drawer(page,"varsCard");
       const field = page.locator("#varsTbody tr").filter({has:page.locator('input[data-k=name][value="' + name + '"]')}).locator('input[data-k=value]');
       await field.fill(String(value)); await field.press("Tab");
     };
     const compare = async(page)=>{
-      await page.locator("#workspaceReconcile").click();
+      await reconciliation(page);
       await page.locator("#comparisonRun").click();
       const report = page.locator("#comparisonReport");
       await report.locator("table").first().waitFor();
@@ -43,10 +53,10 @@ const fixture = {
     };
     const page = await setup();
     await load(page,fixture);
-    await page.locator("#workspaceCases").click();
+    await drawer(page,"scenarioCard");
     await page.locator("#btnScenarioSaveAs").click();
     const named = await page.locator("#scenarioSelect").inputValue();
-    await page.locator("#workspaceReconcile").click();
+    await reconciliation(page);
     await page.locator("#comparisonSource").selectOption(named);
     await page.locator("#comparisonPin").click();
     await edit(page,"QTY",12);
@@ -58,14 +68,14 @@ const fixture = {
     assert.equal(await row("Fiscal year","FY2026").locator("td").last().textContent(),"$200.00");
     await edit(page,"RATE",120);
     assert.equal(await page.locator("#comparisonReport table").count(),0,"edited model invalidates the viewed comparison");
-    await page.locator("#step_setup").click();
+    await drawer(page,"settingsDesk");
     await page.locator("#inSeed").fill("22"); await page.locator("#inSeed").press("Tab");
     report = await compare(page);
     assert.match(await report.locator("p").first().textContent(),/\$1,515\.00.*\$440\.00/);
     assert.match(await report.textContent(),/Interaction between changed inputs accounts for \$40\.00/);
     assert.match(await report.textContent(),/Setting · seed/);
     // Explicit changes and a frozen copy transfer through the complete model package.
-    await page.locator("#workspaceCases").click();
+    await drawer(page,"scenarioCard");
     await page.locator("#btnPackExport").click();
     const downloading = page.waitForEvent("download");
     await page.locator("#btnPkgExportDownload").click();
@@ -77,10 +87,11 @@ const fixture = {
     await fresh.locator("#comparisonRestore").click();
     const state = p=>p.evaluate(()=>JSON.parse(localStorage.getItem("case_v4_0_state")));
     assert.equal((await state(fresh)).vars.find(v=>v.name==="QTY").value,10);
+    await fresh.locator("#tab-inputs").click();
     await fresh.locator("#btnUndo").click();
     assert.equal((await state(fresh)).vars.find(v=>v.name==="QTY").value,12);
     await page.locator("#btnPkgExportClose").click();
-    await page.locator("#workspaceCases").click();
+    await drawer(page,"scenarioCard");
     await page.locator("#scenarioSelect").selectOption(named);
     await page.locator("#btnScenarioLoad").click();
     assert.equal((await state(page)).vars.find(v=>v.name==="RATE").value,100);

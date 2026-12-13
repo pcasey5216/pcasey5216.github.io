@@ -22,7 +22,7 @@ async function main() {
     await page.addScriptTag({path:axePath});
     const welcome = page.locator("#btnWelcomeClose");
     if(await welcome.isVisible()) await welcome.click();
-    const click = id => page.locator(id).evaluate(el=>el.click());
+    const click = id => page.locator(id).click();
     const scan = async name=>{
       const results = await page.evaluate(async tags=>(await axe.run(document, {
         runOnly:{type:"tag", values:tags}, resultTypes:["violations"]
@@ -30,19 +30,43 @@ async function main() {
       console.log(name, JSON.stringify(results));
       if(results.length) failures.push(name);
     };
+    await scan("WBS worksheet");
+    const ax = await page.context().newCDPSession(page);
+    const assertAccessible=async controls=>{
+      const tree = (await ax.send("Accessibility.getFullAXTree")).nodes.filter(n=>!n.ignored);
+      for(const [role,name] of controls){
+        assert.ok(tree.some(n=>n.role.value === role && n.name?.value.includes(name)), role + " " + name);
+      }
+    };
+    await assertAccessible([["tree","Point estimate by WBS"],["combobox","Distribution for"],["tablist","Estimate workspace"]]);
+    const branch=page.locator('#branchRows [role="treeitem"][aria-expanded]').first();
+    await branch.focus();
+    const before=await page.locator("#branchRows > *").count();
+    await page.keyboard.press("ArrowLeft");
+    assert.ok(await page.locator("#branchRows > *").count()<before);
+    await page.keyboard.press("ArrowRight");
+    assert.equal(await page.locator("#branchRows > *").count(),before);
+    await page.locator("#tab-inputs").focus();
+    for(const name of ["fiscal","charts","compare","checks","inputs"]){
+      await page.keyboard.press("ArrowRight");
+      assert.equal(await page.evaluate(()=>document.activeElement.id),"tab-"+name);
+      assert.equal(await page.locator("#tab-"+name).getAttribute("aria-selected"),"true");
+      assert.equal(await page.locator('[role="tabpanel"]:visible').count(),1);
+    }
     await click("#btnRun");
     await page.waitForFunction(()=>diag.lastRunOk===true);
+    await click("#tab-charts");
     await scan("starter results");
-    const ax = await page.context().newCDPSession(page);
-    const tree = (await ax.send("Accessibility.getFullAXTree")).nodes.filter(n=>!n.ignored);
-    for(const [role, name] of [["separator","Input panel width"],["combobox","Distribution for"],["image","Histogram of total cost"]]){
-      assert.ok(tree.some(n=>n.role.value === role && n.name?.value.includes(name)), role + " " + name);
+    for(const [kind,label] of [["hist","Distribution of total cost"],["fy","Fiscal-year profile"],["rank","Association with total cost"],["cdf","Cumulative probability"]]){
+      const choice=page.locator('#plotKind [data-plot="'+kind+'"]');
+      await choice.press("Enter");
+      assert.equal(await choice.getAttribute("aria-pressed"),"true");
+      assert.ok((await page.locator("#plotArea svg").getAttribute("aria-label")).includes(label));
+      await assertAccessible([["image",label]]);
     }
-    const splitter = page.locator("#colSplitter");
-    await splitter.focus();
-    const beforeWidth = Number(await splitter.getAttribute("aria-valuenow"));
-    await page.keyboard.press("ArrowRight");
-    assert.ok(Number(await splitter.getAttribute("aria-valuenow")) > beforeWidth);
+    await click("#runTables > summary");
+    await scan("run tables and chart data");
+    await assertAccessible([["image","Histogram of total cost"]]);
     const histogram = page.locator("#histCanvas-data");
     await histogram.locator("summary").focus();
     await page.keyboard.press("Enter");
@@ -57,13 +81,14 @@ async function main() {
     assert.equal(await cdf.locator("tbody tr:first-child td:first-child").textContent(), "41");
     await cdf.locator("summary").press("Enter");
     await histogram.locator("summary").press("Enter");
-    await click("#step_lines");
+    await click("#tab-inputs");
+    await page.locator("#deskColumns").selectOption("all");
     await scan("expanded cost lines");
     const fxButton = page.locator('#linesTbody tr:first-child [data-act="fxedit"]');
     await fxButton.focus();
     await page.keyboard.press("Enter");
     await page.waitForFunction(()=>document.activeElement?.id==="fxText");
-    assert.equal(await page.locator("#cardInputs").evaluate(el=>!!el.closest("[inert]")),true);
+    assert.equal(await page.locator("#desk-inputs").evaluate(el=>!!el.closest("[inert]")),true);
     await scan("formula editor");
     await page.locator("#fxCancel").focus();
     await page.keyboard.press("Tab");
@@ -94,13 +119,13 @@ async function main() {
     await scan("quick tour");
     await page.keyboard.press("Escape");
     await page.waitForFunction(()=>document.activeElement?.id==="btnTour");
-    await click("#step_results");
+    await click("#tab-charts");
     for(const width of [320,390,768,1280]){
       await page.setViewportSize({width,height:900});
       await page.waitForTimeout(150);
       const dimensions = await page.evaluate(()=>({
         width: innerWidth, overall: document.documentElement.scrollWidth,
-        panes: ["#cardInputs","#cardOutputs"].map(id=>Math.round(document.querySelector(id).getBoundingClientRect().right))
+        panes: ["#desk","#panel-charts","#cardOutputs"].map(id=>Math.round(document.querySelector(id).getBoundingClientRect().right))
       }));
       console.log("reflow", dimensions);
       if(process.env.CASE_OVERFLOW_DETAILS){

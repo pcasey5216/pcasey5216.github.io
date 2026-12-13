@@ -6,6 +6,7 @@ async function main(){
   const b=await chromium.launch({executablePath:process.env.CHROME_PATH});
   try{
     const p=await b.newPage();
+    p.setDefaultTimeout(15000);
     await p.goto(process.env.CASE_TEST_URL || pathToFileURL(path.resolve(__dirname,'../Cost_Analysis_Simulation_Engine.html')).href);
     if(await p.locator('#btnWelcomeClose').isVisible()) await p.locator('#btnWelcomeClose').click();
     await p.evaluate(()=>{
@@ -13,8 +14,8 @@ async function main(){
       state.vars=[]; render();
     });
     for(let i=0;i<2;i++){
-      await p.locator('#linesTbody [data-act=trace]').nth(i).evaluate(el=>el.click());
-      await p.locator('#buildUpDetails').evaluate(el=>el.open=true);
+      await p.locator('#linesTbody [data-act=trace]').nth(i).click();
+      if(!await p.locator('#buildQtyName').isVisible()) await p.locator('#buildUpDetails > summary').click();
       await p.locator('#buildQtyName').fill('HOURS');
       await p.locator('#buildQtyName').press('Tab');
       if(i===0) await p.locator('#buildQty').fill('20');
@@ -28,10 +29,10 @@ async function main(){
       await p.keyboard.press('Escape');
     }
     assert.equal(await p.evaluate(()=>state.vars.length),2);
-    await p.locator('#varsTbody [data-k=value]').last().evaluate(el=>{
-      el.value='175';el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}));
-    });
-    await p.locator('#btnRun').evaluate(b=>b.click());
+    await p.locator('[data-drawer="varsCard"]').click();
+    const rate=p.locator('#varsTbody [data-k=value]').last();
+    await rate.fill('175'); await rate.press('Tab');
+    await p.locator('#btnRun').click();
     await p.waitForFunction(()=>diag.lastRunOk===true);
     const actual=await p.evaluate(()=>({pe:state.lastSummary.pe,means:state.lastLines.map(x=>x.mean),method:state.lastMeta.inputs.lines[0].boe.buildUp}));
     assert.equal(actual.pe,7000);assert.deepEqual(actual.means,[3500,3500]);
