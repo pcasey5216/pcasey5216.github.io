@@ -16849,14 +16849,14 @@ try{
               if(!bEl || !tEl || !ttl){
                 details.push("WARN: Budget UI elements missing; skipping budget currency smoke.");
               }else{
-                // use formatted currency input and ensure parsing works + text shows $M
+                // use formatted currency input and check the exact displayed amount
                 bEl.value = "$5,000,000";
                 updateBudgetProbability();
                 const txt = String(tEl.textContent||"");
                 const okDollar = /Budget:\s*\$/.test(txt);
-                const okM = /\bM\b/.test(txt) || /\$\d+\.\d{2}M/.test(txt);
+                const okM = readMoneyInput(bEl)===5000000 && txt.includes("$5,000,000.00");
                 if(!okDollar || !okM) details.push("FAIL: Budget currency formatting/parsing failed (text='" + txt + "').");
-                else details.push("OK: Budget currency input parses and displays in $M");
+                else details.push("OK: Budget currency input parses and displays exact cents");
               }
             }catch(e){
               details.push("FAIL: Budget currency smoke threw: " + (e?.message||String(e)));
