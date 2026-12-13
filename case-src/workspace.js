@@ -28,7 +28,7 @@ function mountDesk(){
     <div id="deskProgress"></div>
     <main>${deskTabs.map(([id])=>`<section role="tabpanel" id="panel-${id}" aria-labelledby="tab-${id}" tabindex="0" hidden><div id="desk-${id}" class="desk-pane"></div></section>`).join("")}</main>
     <div id="deskMessages"></div>
-    <footer><span>CASE &nbsp; / &nbsp; Cost Analysis &amp; Simulation Engine</span><span id="deskVersion"></span></footer>`;
+    <footer><span>CASE &nbsp; / &nbsp; Cost Analysis &amp; Simulation Engine</span><button id="deskExamples" type="button" data-drawer="scenarioCard">Examples &amp; reference reports</button><span id="deskVersion"></span></footer>`;
   app.prepend(wrapper);
   const move=(to,...ids)=>ids.forEach(id=>$(to).append(document.getElementById(id)));
   $("#deskScenario").prepend($("#workspaceName"));
@@ -75,6 +75,7 @@ function mountDesk(){
   $("#linesCard").open=true;
   $("#linesCard>summary").hidden=true;
   move("#drawers","scenarioCard","varsCard","inflationCard","riskRegisterCard","wbsLibraryCard");
+  setupCaseReference();
   move("#deskConfig","settingsRow","corrRationaleWrap","layersWrap","btnDefaults","btnReset");
   const assign=document.createElement("form");
   assign.id="directAssign";
@@ -130,7 +131,15 @@ function mountDesk(){
   }
   for(const button of wrapper.querySelectorAll("[data-drawer]")){
     button.setAttribute("aria-controls",button.dataset.drawer);
-    button.addEventListener("click",()=>deskDrawer(button.dataset.drawer,true));
+    button.addEventListener("click",()=>{
+      const reference=button.id==="deskExamples";
+      deskDrawer(button.dataset.drawer,!reference);
+      if(reference){
+        const target=$("#referencePreview").hidden?$("#referenceReconciliation"):$("#referencePreview");
+        target.focus();
+        target.scrollIntoView({block:"center"});
+      }
+    });
   }
   for(const drawer of $("#drawers").children){
     drawer.open=false;
@@ -412,4 +421,59 @@ function deskRefresh(){
     <div class="live-foot">${picked.some(r=>r.risk)?"Includes expected discrete risk. ":""}${profile.issues.length?'<button id="reviewGaps">Review '+profile.issues.length+' missing index '+(profile.issues.length===1?'level':'levels')+'</button>':""}<span>Updated from current inputs</span></div>`;
   $("#openFiscal").onclick=()=>{fiscalView.mode="point";deskTab("fiscal");};
   if($("#reviewGaps"))$("#reviewGaps").onclick=()=>deskOpen("inflationCard");
+}
+
+// The companion data stays separate. A hosted import is previewed before replacement.
+function setupCaseReference(){
+  const hosted=/^https?:$/.test(location.protocol);
+  const base=new URL("case-reference-example/",hosted ? location.href : "https://pcasey5216.github.io/");
+  const section=document.createElement("div");
+  section.id="caseReference";
+  section.innerHTML=`<div class="ref-text"><strong>CASE reference example</strong>
+    <div class="muted">Check a working estimate in constant FY2024 dollars across 23 fiscal years. The companion reports show the published example results.</div>
+    <div id="referenceStatus" role="status"></div></div>
+    <div class="ref-links">
+      <button id="referencePreview" type="button">Preview working estimate</button>
+      <a id="referenceReconciliation">Reconciliation &amp; downloads</a>
+      <a id="referenceReports">Seven example reports</a>
+    </div>`;
+  $("#scenarioCard .cardBody").append(section);
+  for(const [id,file] of [["referenceReconciliation","Estimate-reconciliation.html"],["referenceReports","Example-POST-reports.html"]]){
+    const link=document.getElementById(id);
+    link.href=new URL(file,base).href;
+    link.target="_blank";
+    link.rel="noopener noreferrer";
+  }
+  const preview=$("#referencePreview"),status=$("#referenceStatus");
+  if(!hosted){
+    preview.hidden=true;
+    status.textContent="Online links · Use Import for a downloaded model.";
+    return;
+  }
+  preview.onclick=async()=>{
+    preview.disabled=true;
+    status.textContent="Opening preview…";
+    const request=new AbortController();
+    const timer=setTimeout(()=>request.abort(),15000);
+    try{
+      const response=await fetch(new URL("Working-estimate-example.case.json",base),{
+        signal:request.signal,mode:"same-origin",credentials:"omit",redirect:"error"
+      });
+      if(!response.ok)throw Error("Reference unavailable");
+      const blob=await response.blob();
+      if(!checkImportFile(blob))throw Error("Invalid reference size");
+      const example=JSON.parse(await blob.text());
+      checkImportData(example);
+      if(example?.type!=="CASE_SCENARIO_PACKAGE")throw Error("Unexpected reference file");
+      status.textContent="";
+      if(!$("#scenarioCard").open || desk.active!=="inputs" || importPending)return;
+      prepareImportFromJSON(example);
+      showImportPreview();
+    }catch{
+      status.textContent="Preview unavailable. Download the working estimate from Reconciliation and use Import.";
+    }finally{
+      clearTimeout(timer);
+      preview.disabled=false;
+    }
+  };
 }

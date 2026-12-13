@@ -1,6 +1,6 @@
-# CASE 5.3 review
+# CASE 5.3.0 workbench
 
-[Open the offline workbench](Cost_Analysis_Simulation_Engine.html) in a modern browser. The root HTML contains the application, worker, Help and built-in examples. The portfolio URL and relative links are unchanged. This change set is local to `review/case-estimating-workspace`. No publication step is part of the review.
+[Open the offline workbench](Cost_Analysis_Simulation_Engine.html) in a modern browser. The root HTML contains the application, worker, Help and built-in examples. The portfolio entry and public URL are unchanged. The optional online example opens a preview before changing the working estimate. Local files continue to work offline.
 
 ## What changed
 
@@ -10,9 +10,18 @@ Change a cost, watch the working point estimate by year, then open **FY Profile*
 
 Arrow keys move between tabs. Home and End select the first and last tabs. In the tree, use up and down to move, left and right to fold or expand, and Enter to filter. Alt plus an arrow moves between editable cells. Tab remains available for the individual controls. On a phone, the cost column sits beside the name and the grid scrolls horizontally. The fiscal view opens with an annual and cumulative summary.
 
+## Replaying the reference and funding examples
+
+Choose **Examples & reference reports** or select the scenario name in the header. On the hosted site, **Preview working estimate** opens the normal import dialog. Choose Replace and Apply to load the example. Closing the preview leaves the working estimate unchanged. Offline, import a previously downloaded package.
+
+* [Reconciliation and downloads](case-reference-example/Estimate-reconciliation.html) pairs 69 detailed lines and 32 parent totals with 23 fiscal years of constant FY2024 dollars. The [working model](case-reference-example/Working-estimate-example.case.json) uses 71 lines because one quality allowance is split across three rates. Seven of the 69 source lines use rebuilt equations. The other 62 replay published annual costs. The [fiscal input model](case-reference-example/Fiscal-input-example.case.json) replays all 69.
+* Both packages reproduced $889,652,446.00 to the cent. For each model, the 101 totals and 2,323 annual amounts matched the published reference within one cent. FY2045 and FY2046 remained zero. The [equation subset](case-reference-example/work/independent/cost-equations.case.json) reproduced $17,530,270.58.
+* [Seven example reports](case-reference-example/Example-POST-reports.html) show the published tables and charts, each with its own basis and trial count. The historical risk distribution is separate from the deterministic reconciliation.
+* To demonstrate uncertainty, load the built-in fictional RAVENSHIELD Baseline. Keep TY, 20,000 LHS trials and seed 24680. Run and enter **200M** under Charts. P50 was $198.88 million, P80 was $212.61 million, and 10,598 of 20,000 trials met the budget (52.99%). The presenter tour uses the same example.
+
 ## Starting checkout and inventory
 
-The clean checkout on December 13, 2026 had `main`, `origin/main` and `case/scenario-fidelity` at `6a3731d`. Its standalone HTML blob was `4d5c02dfd14f01cc7a6a01be764a6e8c9f8712fb` and its Windows SHA-256 was `95f328fbc57b65dd6ff2ce1dc885bf3147fa6ea7dab73f17394f1dc726f973d9`. It already included the earlier 21-batch overhaul, seeded worker, scenario fidelity fixes and a reference example. The review file has SHA-256 `c75c1f4cecea5425db8c86415120d010d74dcfd9de48957baaffeca1baf2da48`. The previous presenter build at `240db7b` predates these changes. There was no separate active demo checkout. [Earlier review](CASE-review.md) and [earlier pilot](CASE-pilot.md) describe that history.
+The clean checkout on December 13, 2026 had `main`, `origin/main` and `case/scenario-fidelity` at `6a3731d`. Its standalone HTML blob was `4d5c02dfd14f01cc7a6a01be764a6e8c9f8712fb` and its Windows SHA-256 was `95f328fbc57b65dd6ff2ce1dc885bf3147fa6ea7dab73f17394f1dc726f973d9`. It already included the earlier 21-batch overhaul, seeded worker, scenario fidelity fixes and a reference example. The release HTML has Git blob `3cd53f1bff0c525bea817bec7d7ebc4f3b018ead` and Windows CRLF SHA-256 `ba80ffe437f741f1f81ae77f619fd2b51f2f3ef93bfb3195fa06daec7780ebec`. The previous presenter build at `240db7b` predates these changes. There was no separate active demo checkout. [Earlier review](CASE-review.md) and [earlier pilot](CASE-pilot.md) describe that history.
 
 | Area | Working in the starting build | Review changes |
 | --- | --- | --- |
@@ -51,7 +60,7 @@ Windows, December 13, 2026. Playwright 1.62.1 drove installed Chrome 158.0.8127.
 | Fault handling | Empty and negative costs, invalid dates, invalid correlation, failed sampled formulas, supersession and cancellation were exercised. Stale edits kept prior results attached to their original inputs. |
 | Transfer | Inert imported markup, spreadsheet triggers, literal apostrophes, signed numeric fields, legacy files, multiline CSV and malformed or oversized files were checked. |
 
-In a separate RAVENSHIELD review, raising line 1.3.3 from $9,000,000 to $9,600,000 BY changed the TY point estimate by $616,360.53 and P80 by $655,109.31. With 20,000 LHS trials, seed 24680, coverage at the pinned $212,609,424.38 budget changed from 16,000 to 15,789 trials. The comparison identified one changed input. All figures are synthetic.
+In a separate RAVENSHIELD review, raising line 1.3.3 from $9,000,000 to $9,600,000 BY changed the TY point estimate by $616,360.53 and P80 by $655,109.31. With 20,000 LHS trials, seed 24680, coverage at the pinned $212,609,424.38 budget changed from 16,000 to 15,789 trials. The comparison identified one changed input. This change example uses synthetic figures.
 
 ### Matched performance
 
@@ -70,11 +79,11 @@ All ten observations at each count agreed on the edited $4,711,000 point estimat
 
 ## Storage, migration and rollback
 
-Application schema 3, editable package schema 2, review pack 1.1 and line CSV schema 1 are unchanged. Version 1 editable packages still import. No new bulk migration, mathematical re-fit or in-place rewrite of named scenarios was introduced. Historical LOGN retains its base-median convention. Explicit percentile fits remain LOGN_Q. The optional CSV text-encoding column identifies protected fields so a literal apostrophe can round-trip. Amounts and signed numeric deltas stay numeric. The FY export includes unrounded line allocations without subtotals so a spreadsheet can sum them once.
+Application schema 3, editable package schema 2, review pack schema 1, legacy scenario pack format 1.1 and line CSV schema 1 are unchanged. Version 1 editable packages still import. No new bulk migration, mathematical re-fit or in-place rewrite of named scenarios was introduced. Historical LOGN retains its base-median convention. Explicit percentile fits remain LOGN_Q. The optional CSV text-encoding column identifies protected fields so a literal apostrophe can round-trip. Amounts and signed numeric deltas stay numeric. The FY export includes unrounded line allocations without subtotals so a spreadsheet can sum them once.
 
 Browser storage is local to the profile and origin. Working state, preferences, named scenarios and selection use `case_v4_0_state`, `case_v4_0_ui_prefs`, `case_v4_0_scenarios` and `case_v4_0_scenario_selected`. Fallback reads for earlier costtool keys are retained. The WBS result disclosure, tours and Help keep their existing preferences. A separate path-scoped IndexedDB database named `case_run_evidence_v1:` plus the pathname holds the last six recorded runs and a separate pin. The saved summary can recover trials when run ID, method, count, captured inputs and summary match. Missing, blocked or unfinished database writes can leave a summary-only run. Rerun to recover the distribution. Export evidence before clearing browser storage or changing profiles.
 
-For a private review use a fresh browser profile. Before testing in an existing profile, download the working estimate and important named scenarios as editable packages, and export pinned evidence separately. A comparison JSON records evidence. Use scenario packages for editable models. Import accepts files up to 20 MiB, 100 scenarios per pack, 10,000 lines and 500 variables. Replacement clears the previous result before saving. To undo a replacement immediately use Undo. To return to the previous application, close the tab and switch a clean checkout to `main` at `6a3731d`. Reopen the original entry and import the backed-up packages as needed. Switching branches does not restore browser data.
+For a private review use a fresh browser profile. Before testing in an existing profile, download the working estimate and important named scenarios as editable packages, and export pinned evidence separately. A comparison JSON records evidence. Use scenario packages for editable models. Import accepts files up to 20 MiB, 100 scenarios per pack, 10,000 lines and 500 variables. Replacement clears the previous result before saving. To undo a replacement immediately use Undo. To return to the previous application, close the tab and open the standalone file from the previous revision `6a3731d` in a clean checkout. Reopen the original entry and import the backed-up packages as needed. Switching branches does not restore browser data.
 
 ## Reproducing the review
 
@@ -88,6 +97,7 @@ $env:CHROME_PATH = "C:/Program Files/Google/Chrome/Application/chrome.exe"
 $env:CASE_BROWSER = $env:CHROME_PATH
 node tests/case-check.cjs
 node tests/case-daily.cjs
+node tests/case-reference.cjs
 node tests/case-presenter.cjs
 node tests/case-fiscal.cjs
 node tests/case-comparison.cjs
@@ -96,6 +106,8 @@ node tests/case-transfer.cjs
 node tests/case-engine-interactions.cjs
 node tests/case-release-a11y.cjs
 ```
+
+The reference test serves only the release files on loopback. Add `--live` to repeat the read-only checks against the public Pages site.
 
 With the local presenter code in `CASE_PRESENTER_CODE`, run `node tests/case-presenter-ui.cjs` to exercise the locked tour. For matched offline measurements run `node tests/case-measure.cjs ../captures after-10000`. Set `CASE_HTML` to the starting file for the baseline and `CASE_TRIALS` to change sample count. The timing script creates separate profiles, measures a numeric edit and runs the edited model.
 

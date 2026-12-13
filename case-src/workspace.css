@@ -330,3 +330,18 @@ body.estimating .app {padding:0; width:100%; max-width:none; gap:0; display:bloc
 #desk .sheet-title #deskColumns:focus-visible{outline-offset:1px;}
 /* Keep the highlighted action above the tour mask without lifting its neighbors. */
 #desk .desk-head:has(.tourActiveEl) {position:static;z-index:auto;}
+/* Allow the full import preview and its actions to fit a narrow or short viewport. */
+#importBackdrop .modal {max-height:calc(100vh - 36px);max-height:calc(100dvh - 36px);display:flex;flex-direction:column;min-width:0;}
+#importBackdrop .modalBody {min-height:0;overflow:auto;overscroll-behavior:contain;}
+#importBackdrop .modalHeader {flex-shrink:0;}
+#importBackdrop .modalBody>.row {flex-wrap:wrap;}
+#importBackdrop .modalBody>.row>label {min-width:0;flex-basis:280px!important;}
+#importBackdrop #importMode {min-width:0;max-width:100%;}
+#importBackdrop #importSummaryBody {overflow-wrap:anywhere;}
+#desk #deskExamples {min-height:26px;color:var(--accent);background:transparent;border:0;padding:2px 0;}
+#desk #caseReference {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px 18px;padding:12px 0 0;border-top:1px solid var(--line);margin-top:14px;}
+#desk #caseReference .ref-text {flex:1 1 320px;line-height:1.5;min-width:0;}
+#desk #caseReference .ref-links {display:flex;align-items:center;gap:8px 15px;flex-wrap:wrap;}
+#desk #caseReference a {font-size:13px;color:var(--accent);text-decoration:underline;text-underline-offset:3px;line-height:2;}
+#desk #caseReference a:focus-visible {outline:3px solid #1d7ddd;outline-offset:2px;}
+#desk #referenceStatus {font-size:13px;color:var(--amber);}

@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <title>CASE — Cost Analysis &amp; Simulation Engine (v5.3.0-review)</title>
+  <title>CASE — Cost Analysis &amp; Simulation Engine (v5.3.0)</title>
   <style>
     :root{
       --bg:#0b1220; --panel:#101a33; --panel2:#0f1930; --text:#e8eefc; --muted:#a9b6d6;
@@ -2119,6 +2119,21 @@ body.estimating .app {padding:0; width:100%; max-width:none; gap:0; display:bloc
 #desk .sheet-title #deskColumns:focus-visible{outline-offset:1px;}
 /* Keep the highlighted action above the tour mask without lifting its neighbors. */
 #desk .desk-head:has(.tourActiveEl) {position:static;z-index:auto;}
+/* Allow the full import preview and its actions to fit a narrow or short viewport. */
+#importBackdrop .modal {max-height:calc(100vh - 36px);max-height:calc(100dvh - 36px);display:flex;flex-direction:column;min-width:0;}
+#importBackdrop .modalBody {min-height:0;overflow:auto;overscroll-behavior:contain;}
+#importBackdrop .modalHeader {flex-shrink:0;}
+#importBackdrop .modalBody>.row {flex-wrap:wrap;}
+#importBackdrop .modalBody>.row>label {min-width:0;flex-basis:280px!important;}
+#importBackdrop #importMode {min-width:0;max-width:100%;}
+#importBackdrop #importSummaryBody {overflow-wrap:anywhere;}
+#desk #deskExamples {min-height:26px;color:var(--accent);background:transparent;border:0;padding:2px 0;}
+#desk #caseReference {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px 18px;padding:12px 0 0;border-top:1px solid var(--line);margin-top:14px;}
+#desk #caseReference .ref-text {flex:1 1 320px;line-height:1.5;min-width:0;}
+#desk #caseReference .ref-links {display:flex;align-items:center;gap:8px 15px;flex-wrap:wrap;}
+#desk #caseReference a {font-size:13px;color:var(--accent);text-decoration:underline;text-underline-offset:3px;line-height:2;}
+#desk #caseReference a:focus-visible {outline:3px solid #1d7ddd;outline-offset:2px;}
+#desk #referenceStatus {font-size:13px;color:var(--amber);}
 
 #desk-fiscal { font-variant-numeric:tabular-nums; min-width:0; }
 #desk-fiscal :is(.fy-tools,.fy-actions,.fy-heading,.fy-controls,.fy-caption) {
@@ -2406,7 +2421,7 @@ body.estimating .app {padding:0; width:100%; max-width:none; gap:0; display:bloc
         <div class="logo" aria-hidden="true"></div>
         <div class="titleWrap">
           <h1>CASE</h1>
-          <div class="sub">Cost Analysis &amp; Simulation Engine • schedule phasing + risk simulation • <span class="pill">v5.3.0-review</span></div>
+          <div class="sub">Cost Analysis &amp; Simulation Engine • schedule phasing + risk simulation • <span class="pill">v5.3.0</span></div>
         </div>
       </div>
 
@@ -3063,7 +3078,7 @@ body.estimating .app {padding:0; width:100%; max-width:none; gap:0; display:bloc
         <div class="footerNote">
           <span>Autosaves locally in your browser (no data leaves the page).</span>
           <span class="pill">FY = Oct 1 – Sep 30</span>
-          <span class="pill" id="buildPill">v5.3.0-review</span>
+          <span class="pill" id="buildPill">v5.3.0</span>
         </div>
       </div>
 
@@ -3595,9 +3610,9 @@ body.estimating .app {padding:0; width:100%; max-width:none; gap:0; display:bloc
         <div class="muted small">
           <b>Suggested review path (10 minutes):</b>
           <ol style="margin:8px 0 0 18px; padding:0">
-            <li>Press <b>Run</b> and review <b>P50 / P80</b>, the <b>S‑curve</b>, and <b>FY profile</b>.</li>
-            <li>Toggle <b>Variable uncertainty</b> and <b>Correlation</b> to see incremental impacts.</li>
-            <li>Open a few line items and click <b>Phasing</b> to inspect schedule allocation.</li>
+            <li>Run the Baseline in TY dollars with 20,000 LHS trials and seed 24680. In Charts, enter <b>200M</b> as the budget and compare coverage with P50 and P80.</li>
+            <li>Pin that run in <b>Compare Runs</b>. Change one layer at a time in <b>Run settings</b> and check whether the same exposure appears twice.</li>
+            <li>Open <b>FY Profile</b> and choose an amount to trace its timing. Select <b>Dates &amp; phasing</b> on the cost grid to edit it.</li>
             <li>Use <b>Export review pack</b> (recommended) or <b>Scenario Package</b> → <b>Export Package</b> to share inputs with peers.</li>
           </ol>
         </div>
@@ -3768,7 +3783,7 @@ body.estimating .app {padding:0; width:100%; max-width:none; gap:0; display:bloc
     }
 
 // ---------- Diagnostics (Pass 1: boot/run reliability) ----------
-    const DIAG_BUILD = "v5.3.0-review";
+    const DIAG_BUILD = "v5.3.0";
     const diag = {
       build: DIAG_BUILD,
       lastSelfCheckAt: null,
@@ -4207,7 +4222,10 @@ function clamp(x, a, b){ return Math.max(a, Math.min(b, x)); }
       el.addEventListener('input', fire);
       el.addEventListener('focus', ()=>{
         const n = readMoneyInput(el);
-        if(Number.isFinite(n)) el.value = String(n);
+        if(Number.isFinite(n)){
+          el.value = String(n);
+          el.select(); // Preserve replacement typing when the currency prefix disappears.
+        }
       });
       el.addEventListener('blur', ()=>{
         const n = readMoneyInput(el);
@@ -7037,6 +7055,7 @@ if(typeof s.layers.costUnc === "undefined") s.layers.costUnc = true;
       renderImportPreview();
       renderImportSummary();
       openImportModal();
+      $("#importBackdrop .modalBody").scrollTop=0;
     }
 
     function matchImportedLines(existing, incoming){
@@ -7470,13 +7489,27 @@ function wbsTitleFor(key){
         setStatus("warn","Jump target not found.","The requested UI element could not be located in this build.");
         return;
       }
+      closeReviewModal();
+      closeExampleModal();
+      if(desk.ready){
+        if(sel==="#chartCdfCard"){
+          plotState.kind="cdf";
+          deskTab("charts");
+          $("#plotKind [data-plot=cdf]").focus();
+        }else if(sel==="#chartFyCard"){
+          deskTab("fiscal");
+          $("#fy-mode").focus();
+        }else deskOpen(el.id);
+        return;
+      }
       ensureDetailsOpenForEl(el);
       try{ el.scrollIntoView({behavior:"smooth", block:"center"}); }catch{ try{ el.scrollIntoView(); }catch{} }
       setTimeout(()=> flashElement(el), 250);
     }
 
     function startReviewerWalkthroughTour(){
-      try{ closeReviewModal(); }catch{}
+      closeReviewModal();
+      closeExampleModal();
       try{ startTour("review_walkthrough"); }catch(e){
         setStatus("bad","Walkthrough failed to start.", String(e?.message||e));
       }
@@ -13427,6 +13460,12 @@ function applyInflationValidationUI(v){
 function focusValidationTarget(target){
   if(!target) return;
   const type = target.type;
+  if(desk.ready){
+    if(type==="scenario")return deskOpen(target.id);
+    if(type==="inflation")return openCheckTarget({...target,id:"inflationCard"});
+    if(type==="var")return openCheckTarget({...target,id:"varsCard",variable:state.vars.find(v=>v.id===target.varId)});
+    if(type==="line")return openCheckTarget({...target,line:state.lines.find(l=>l.id===target.lineId)});
+  }
   if(type === "scenario"){
     const el = document.getElementById(target.id);
     if(el){
@@ -18633,8 +18672,8 @@ $("#btnReset").addEventListener("click", ()=>{
           selectOnlyLineId(id);
           startBulkAssignWbs();
         }else{
-          selectOnlyLineId(id);
-          scrollToLineRow(id);
+          if(desk.ready)deskLine(id);
+          else {selectOnlyLineId(id);scrollToLineRow(id);}
         }
         e.preventDefault();
       });
@@ -18889,6 +18928,7 @@ $("#btnReset").addEventListener("click", ()=>{
       });
 
       $("#btnInflationGoBY")?.addEventListener("click", ()=>{
+        if(desk.ready)return deskOpen("inBaseYearFY");
         const el = $("#inBaseYearFY");
         if(el){
           el.scrollIntoView({behavior:"smooth", block:"center"});
@@ -20114,7 +20154,7 @@ if($("#scenarioSelect")){
         },
 
         { el:"#btnRun", title:"Checkpoint A — Run baseline", bullets:[
-          "<b>Presenter:</b> “If we fund at $X, what confidence do we have of not exceeding?”",
+          "<b>Presenter:</b> “For the RAVENSHIELD baseline, how often would $200 million cover total cost?”",
           "<b>Action:</b> Click <b>Run</b>."
         ],
           pre: function(){ try{ setActiveStep("results", {scroll:false}); }catch{} try{ this._preRunAt = window.__caseLastRunAt || 0; }catch{ this._preRunAt = 0; } },
@@ -20130,7 +20170,7 @@ if($("#scenarioSelect")){
 
         { el:"#inBudget", focus:"#inBudget", title:"Checkpoint A — Budget confidence + room prompt", bullets:[
           "<b>Room prompt:</b> “Would you fund at <b>P50</b> or <b>P80</b> for this decision?”",
-          "<b>Action:</b> Enter a Budget (total) to compute P(not exceed).",
+          "<b>Action:</b> For RAVENSHIELD, enter <b>200M</b> and read the number of trials within budget.",
           "<b>Callout:</b> Point to the budget probability statement + S‑curve."
         ],
           pre: function(){
@@ -20141,8 +20181,8 @@ if($("#scenarioSelect")){
           waitForState: ()=> readMoneyInput($("#inBudget")) > 0
         },
 
-        { el:"#layersWrap", title:"Checkpoint B — Turn on CSRUH layered runs (Advanced)", bullets:[
-          "<b>Presenter:</b> “To avoid double counting, we layer impacts separately.”",
+        { el:"#layersWrap", title:"Checkpoint B — Review uncertainty layers in Run settings", bullets:[
+          "<b>Presenter:</b> “Run the layers separately, compare the change, and check whether the same exposure appears twice.”",
           "<b>Action:</b> Ensure <b>Cost uncertainty</b> is checked (Correlation OFF for layer 1)."
         ],
           pre: function(){
@@ -20173,7 +20213,7 @@ if($("#scenarioSelect")){
         },
 
         { el:"#chkLayerCorr", title:"Checkpoint B — Turn on correlation layer", bullets:[
-          "<b>Presenter:</b> “Correlation changes the tail — it’s shared drivers, not adding risk twice.”",
+          "<b>Presenter:</b> “Shared drivers can change the tail. Compare the two runs and check for overlapping exposures.”",
           "<b>Action:</b> Check <b>Correlation</b>."
         ],
           pre: function(){
@@ -22841,7 +22881,7 @@ function mountDesk(){
     <div id="deskProgress"></div>
     <main>${deskTabs.map(([id])=>`<section role="tabpanel" id="panel-${id}" aria-labelledby="tab-${id}" tabindex="0" hidden><div id="desk-${id}" class="desk-pane"></div></section>`).join("")}</main>
     <div id="deskMessages"></div>
-    <footer><span>CASE &nbsp; / &nbsp; Cost Analysis &amp; Simulation Engine</span><span id="deskVersion"></span></footer>`;
+    <footer><span>CASE &nbsp; / &nbsp; Cost Analysis &amp; Simulation Engine</span><button id="deskExamples" type="button" data-drawer="scenarioCard">Examples &amp; reference reports</button><span id="deskVersion"></span></footer>`;
   app.prepend(wrapper);
   const move=(to,...ids)=>ids.forEach(id=>$(to).append(document.getElementById(id)));
   $("#deskScenario").prepend($("#workspaceName"));
@@ -22888,6 +22928,7 @@ function mountDesk(){
   $("#linesCard").open=true;
   $("#linesCard>summary").hidden=true;
   move("#drawers","scenarioCard","varsCard","inflationCard","riskRegisterCard","wbsLibraryCard");
+  setupCaseReference();
   move("#deskConfig","settingsRow","corrRationaleWrap","layersWrap","btnDefaults","btnReset");
   const assign=document.createElement("form");
   assign.id="directAssign";
@@ -22943,7 +22984,15 @@ function mountDesk(){
   }
   for(const button of wrapper.querySelectorAll("[data-drawer]")){
     button.setAttribute("aria-controls",button.dataset.drawer);
-    button.addEventListener("click",()=>deskDrawer(button.dataset.drawer,true));
+    button.addEventListener("click",()=>{
+      const reference=button.id==="deskExamples";
+      deskDrawer(button.dataset.drawer,!reference);
+      if(reference){
+        const target=$("#referencePreview").hidden?$("#referenceReconciliation"):$("#referencePreview");
+        target.focus();
+        target.scrollIntoView({block:"center"});
+      }
+    });
   }
   for(const drawer of $("#drawers").children){
     drawer.open=false;
@@ -23225,6 +23274,61 @@ function deskRefresh(){
     <div class="live-foot">${picked.some(r=>r.risk)?"Includes expected discrete risk. ":""}${profile.issues.length?'<button id="reviewGaps">Review '+profile.issues.length+' missing index '+(profile.issues.length===1?'level':'levels')+'</button>':""}<span>Updated from current inputs</span></div>`;
   $("#openFiscal").onclick=()=>{fiscalView.mode="point";deskTab("fiscal");};
   if($("#reviewGaps"))$("#reviewGaps").onclick=()=>deskOpen("inflationCard");
+}
+
+// The companion data stays separate. A hosted import is previewed before replacement.
+function setupCaseReference(){
+  const hosted=/^https?:$/.test(location.protocol);
+  const base=new URL("case-reference-example/",hosted ? location.href : "https://pcasey5216.github.io/");
+  const section=document.createElement("div");
+  section.id="caseReference";
+  section.innerHTML=`<div class="ref-text"><strong>CASE reference example</strong>
+    <div class="muted">Check a working estimate in constant FY2024 dollars across 23 fiscal years. The companion reports show the published example results.</div>
+    <div id="referenceStatus" role="status"></div></div>
+    <div class="ref-links">
+      <button id="referencePreview" type="button">Preview working estimate</button>
+      <a id="referenceReconciliation">Reconciliation &amp; downloads</a>
+      <a id="referenceReports">Seven example reports</a>
+    </div>`;
+  $("#scenarioCard .cardBody").append(section);
+  for(const [id,file] of [["referenceReconciliation","Estimate-reconciliation.html"],["referenceReports","Example-POST-reports.html"]]){
+    const link=document.getElementById(id);
+    link.href=new URL(file,base).href;
+    link.target="_blank";
+    link.rel="noopener noreferrer";
+  }
+  const preview=$("#referencePreview"),status=$("#referenceStatus");
+  if(!hosted){
+    preview.hidden=true;
+    status.textContent="Online links · Use Import for a downloaded model.";
+    return;
+  }
+  preview.onclick=async()=>{
+    preview.disabled=true;
+    status.textContent="Opening preview…";
+    const request=new AbortController();
+    const timer=setTimeout(()=>request.abort(),15000);
+    try{
+      const response=await fetch(new URL("Working-estimate-example.case.json",base),{
+        signal:request.signal,mode:"same-origin",credentials:"omit",redirect:"error"
+      });
+      if(!response.ok)throw Error("Reference unavailable");
+      const blob=await response.blob();
+      if(!checkImportFile(blob))throw Error("Invalid reference size");
+      const example=JSON.parse(await blob.text());
+      checkImportData(example);
+      if(example?.type!=="CASE_SCENARIO_PACKAGE")throw Error("Unexpected reference file");
+      status.textContent="";
+      if(!$("#scenarioCard").open || desk.active!=="inputs" || importPending)return;
+      prepareImportFromJSON(example);
+      showImportPreview();
+    }catch{
+      status.textContent="Preview unavailable. Download the working estimate from Reconciliation and use Import.";
+    }finally{
+      clearTimeout(timer);
+      preview.disabled=false;
+    }
+  };
 }
 
 // Fiscal allocation uses the same inputs, weights and conversion functions as
