@@ -1,8 +1,27 @@
-# CASE 5.3.0 workbench
+# CASE 5.3.1 workbench
 
 [Open the offline workbench](Cost_Analysis_Simulation_Engine.html) in a modern browser. The root HTML contains the application, worker, Help and built-in examples. The portfolio entry and public URL are unchanged. The optional online example opens a preview before changing the working estimate. Local files continue to work offline.
 
-## What changed
+## Reviewing 5.3.1
+
+Use the **Privacy & sharing** panel and [data handling guide](SECURITY.md) before working with saved files. Use fictional data only. To share a result, **Charts → Download summary only** exports aggregate results without the editable model. The full decision report embeds the run’s editable estimate. For a backup, keep notes and documentation enabled. Turning that option off omits supporting notes and source documentation but keeps model inputs, names and identifiers. Editable lines CSV includes notes and uses UTF-8 with a byte order mark for Excel.
+
+Use one editing tab. On a conflict, download a recovery package before reloading. Newer browsers can serialize edits with Web Locks. The fallback checks the last saved value and cannot guarantee atomic writes. The reset confirmation covers named saves, the working estimate and this page’s run evidence. Close other tabs first. Review any incomplete reset warning and clear downloads separately.
+
+The training build contains a single HTML file with the fictional examples. It excludes the companion reference and uses separate storage keys to avoid automatically loading existing full-workbench data. These keys provide no access control. Keep the training copy on an isolated origin or in a dedicated browser profile. To generate a new folder outside this checkout and serve only the training file on loopback, run the following from the repository root with Node 24.4 or later.
+
+```powershell
+node case-src/build.cjs --check
+node case-src/demo.cjs ../CASE-demo-review
+node case-src/preview.cjs ../CASE-demo-review --headers
+node case-src/preview.cjs ../CASE-demo-review
+```
+
+Open [the local preview](http://127.0.0.1:8137/) and stop it with Ctrl+C. Choose a fresh folder name for each new build. The printed response headers apply to that exact file. Regenerate them after code changes. A hosted copy needs its own response configuration and release review. Opening the file directly supports offline use without HTTP response headers.
+
+For 5.3.1 rollback, back up the working estimate, any other scenarios and comparison evidence separately. Close CASE tabs. Open the 5.3.0 entry from revision `b9498e5` in a separate profile and import the saved packages. A local upgrade and reversal at the same URL also retained a fictional working estimate and pin. Both versions replayed each other’s full editable packages. Neither version restores deleted files or browser storage on a code rollback.
+
+## Working with the estimate
 
 Open the current scenario in the header to load a saved model or the fictional RAVENSHIELD example. Find a line by name, appropriation or WBS. Direct cost belongs to that code. Roll-up includes its descendants. A filtered estimate includes only matching lines and allocations. Choose **All lines** to see the whole program. **Inspect** opens assumptions, sources, references and supporting notes.
 
@@ -12,6 +31,8 @@ Arrow keys move between tabs. Home and End select the first and last tabs. In th
 
 ## Replaying the reference and funding examples
 
+The reference links in this section apply to the full workbench only. Use the built-in RAVENSHIELD example in the training copy.
+
 Choose **Examples & reference reports** or select the scenario name in the header. On the hosted site, **Preview working estimate** opens the normal import dialog. Choose Replace and Apply to load the example. Closing the preview leaves the working estimate unchanged. Offline, import a previously downloaded package.
 
 * [Reconciliation and downloads](case-reference-example/Estimate-reconciliation.html) pairs 69 detailed lines and 32 parent totals with 23 fiscal years of constant FY2024 dollars. The [working model](case-reference-example/Working-estimate-example.case.json) uses 71 lines because one quality allowance is split across three rates. Seven of the 69 source lines use rebuilt equations. The other 62 replay published annual costs. The [fiscal input model](case-reference-example/Fiscal-input-example.case.json) replays all 69.
@@ -19,7 +40,7 @@ Choose **Examples & reference reports** or select the scenario name in the heade
 * [Seven example reports](case-reference-example/Example-POST-reports.html) show the published tables and charts, each with its own basis and trial count. The historical risk distribution is separate from the deterministic reconciliation.
 * To demonstrate uncertainty, load the built-in fictional RAVENSHIELD Baseline. Keep TY, 20,000 LHS trials and seed 24680. Run and enter **200M** under Charts. P50 was $198.88 million, P80 was $212.61 million, and 10,598 of 20,000 trials met the budget (52.99%). The presenter tour uses the same example.
 
-## Starting checkout and inventory
+## Historical 5.3.0 checkout and inventory
 
 The clean checkout on December 13, 2026 had `main`, `origin/main` and `case/scenario-fidelity` at `6a3731d`. Its standalone HTML blob was `4d5c02dfd14f01cc7a6a01be764a6e8c9f8712fb` and its Windows SHA-256 was `95f328fbc57b65dd6ff2ce1dc885bf3147fa6ea7dab73f17394f1dc726f973d9`. It already included the earlier 21-batch overhaul, seeded worker, scenario fidelity fixes and a reference example. The release HTML has Git blob `3cd53f1bff0c525bea817bec7d7ebc4f3b018ead` and Windows CRLF SHA-256 `ba80ffe437f741f1f81ae77f619fd2b51f2f3ef93bfb3195fa06daec7780ebec`. The previous presenter build at `240db7b` predates these changes. There was no separate active demo checkout. [Earlier review](CASE-review.md) and [earlier pilot](CASE-pilot.md) describe that history.
 
@@ -44,7 +65,7 @@ The starting budget field parsed four formats but its Next gate accepted only pl
 * Use different seeds to assess sampling variation. LHS stratifies the original line draws. Latent correlation can move several draws into the same stratum. Spearman ranks measure association, including shared inputs. A repeated seed checks reproducibility. A failed or cancelled run cannot replace the last successful result. Negative base and sampled formula costs are rejected. The existing normal line sampler censors negative draws at zero.
 * A discrete event draws occurrence separately from conditional impact and uses its fixed allocations. The schedule layer models a shared whole-FY slip and extension for designated lines. The engine does not calculate a validated joint cost and schedule confidence. Review any overlap between event impacts, schedule extensions, line uncertainty and uncertain variables.
 
-## Acceptance results
+## Historical 5.3.0 acceptance results
 
 Windows, December 13, 2026. Playwright 1.62.1 drove installed Chrome 158.0.8127.109. The 21 historical regression batches passed, including the standalone and loopback pilot. All eight supplemental workflow and calculation scripts passed. The presenter click test caught an overlay covering the header after the sticky header change. The fix removes the stacking context while a header action is highlighted. The visible presenter test passed twice after that fix. Eight keyboard and interface states and 32 supplemental axe-core scans passed across the release checks. Tested widths included 320, 390, 768 and 1280 CSS pixels, plus a 200% browser zoom check. Automated scans do not establish accessibility conformance.
 
@@ -77,7 +98,7 @@ Navigation timing ends at loadEventEnd. The edit includes focus, input, change a
 
 All ten observations at each count agreed on the edited $4,711,000 point estimate, mean and P80 across builds. At 10,000 trials the mean was $5,008,319.32 and P80 was $5,300,282.61. At 200 trials they were $4,999,723.30 and $5,239,318.80.
 
-## Storage, migration and rollback
+## Storage and the earlier 5.3.0 migration
 
 Application schema 3, editable package schema 2, review pack schema 1, legacy scenario pack format 1.1 and line CSV schema 1 are unchanged. Version 1 editable packages still import. No new bulk migration, mathematical re-fit or in-place rewrite of named scenarios was introduced. Historical LOGN retains its base-median convention. Explicit percentile fits remain LOGN_Q. The optional CSV text-encoding column identifies protected fields so a literal apostrophe can round-trip. Amounts and signed numeric deltas stay numeric. The FY export includes unrounded line allocations without subtotals so a spreadsheet can sum them once.
 
@@ -92,7 +113,7 @@ Run from the repository root with Node 24.4 or later. The application itself req
 ```powershell
 node case-src/build.cjs
 node case-src/build.cjs --check
-npm --prefix tests install --no-package-lock --ignore-scripts
+npm --prefix tests ci --ignore-scripts
 $env:CHROME_PATH = "C:/Program Files/Google/Chrome/Application/chrome.exe"
 $env:CASE_BROWSER = $env:CHROME_PATH
 node tests/case-check.cjs
@@ -105,6 +126,10 @@ node tests/case-checks.cjs
 node tests/case-transfer.cjs
 node tests/case-engine-interactions.cjs
 node tests/case-release-a11y.cjs
+node tests/case-storage-safety.cjs
+node tests/case-export-safety.cjs
+node tests/case-demo.cjs
+node tests/case-policy.cjs
 ```
 
 The reference test serves only the release files on loopback. Add `--live` to repeat the read-only checks against the public Pages site.

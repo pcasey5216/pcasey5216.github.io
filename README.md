@@ -67,7 +67,9 @@ A browser-based regression lab for exploring candidate equations, transforms, fi
 
 ## CASE — Cost Analysis & Simulation Engine (`Cost_Analysis_Simulation_Engine.html`)
 
-A browser-based estimating workflow: build a WBS-driven estimate, apply uncertainty, run simulation, and interpret results (including percentiles and the S-curve).
+Build a WBS estimate, phase costs by fiscal year, simulate uncertainty and compare a candidate with a pinned baseline. Use fictional data only.
+
+Open **Privacy & sharing** before importing or sharing a file. **Download summary only** exports aggregate results. The full decision report includes an editable model. Read the [data handling guidance](SECURITY.md) and [workbench guide](CASE-workbench.md) for backup, reset, testing and local training build instructions.
 
 **Highlights**
 - Guided tours + built-in diagnostics/self-check (if enabled)
