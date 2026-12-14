@@ -1,0 +1,111 @@
+/* Keep guidance on the worksheet palette, including mobile and keyboard navigation. */
+#desk #tourMenu .menuPanel {
+  position:fixed; left:auto; z-index:300; width:min(280px,calc(100vw - 16px)); max-width:none;
+  overflow:auto; padding:8px; border-radius:7px; overscroll-behavior:contain;
+}
+#desk #tourMenu .menuItem {min-height:36px; margin:0; padding:7px 10px; font-size:13px;}
+#desk #tourMenu .menuItem:focus-visible {background:var(--good-bg);color:var(--accent);}
+#desk #tourMenu .menuSep {height:1px;margin:5px 4px;background:var(--line);}
+#desk #tourMenu[open] #btnTour {color:var(--accent);background:var(--good-bg);}
+#tourMask {background:transparent;pointer-events:none;}
+#tourFocus {box-shadow:0 0 0 100vmax rgb(5 24 35 / 42%);border:2px solid var(--accent);border-radius:6px;transition:none;}
+#tourCard {
+  width:min(362px,calc(100vw - 24px));border:1px solid var(--line);border-top:3px solid var(--accent);border-radius:8px;
+  padding:15px 16px 12px;background:var(--paper);color:var(--ink);box-shadow:var(--dialog-shadow);font:14px/1.45 "Segoe UI",Arial,sans-serif;
+}
+#tourCard[inert],body:has(#tourCard[inert]) #tourFocus {visibility:hidden;}
+#tourTitle {font-size:17px;line-height:1.28;font-weight:650;margin:0 0 8px;color:var(--ink);}
+#tourCard :is(.tourText,.tourGateHint,.step) {color:var(--secondary);font:inherit;font-size:13px;line-height:1.45;}
+#tourCard .tourGateHint {font-size:12px;background:var(--warn-bg);color:var(--warn);border:1px solid var(--warn-edge);padding:8px;border-radius:4px;}
+#tourCard .tourNav {border-top:1px solid var(--line);padding-top:10px;gap:6px;flex-wrap:wrap;}
+#tourCard button {font:600 13px "Segoe UI",Arial,sans-serif;cursor:pointer;padding:6px 10px;min-height:33px;box-shadow:none;color:var(--ink);background:var(--paper);border:1px solid var(--input-line);border-radius:5px;}
+#tourCard #tourNext {background:var(--accent);border-color:var(--accent);color:var(--on-accent);}
+#tourCard #tourNext:enabled:hover {background:var(--active);}
+#tourCard button:disabled {opacity:.54;cursor:default;}
+#tourCard #tourJump {padding:2px 0;min-height:27px;font-size:12px;color:var(--accent);border:0;text-decoration:underline;text-underline-offset:3px;margin-bottom:6px;}
+#tourCard button:enabled:hover {background:var(--good-bg);color:var(--accent);}
+#tourCard button:focus-visible {outline:3px solid var(--focus);outline-offset:1px;}
+#tourCard #tourTitle:focus {outline:none;}
+#tourCard .step {color:var(--muted);font-size:12px;font-variant-numeric:tabular-nums;}
+#tourCard .tourList {padding-left:18px;margin:0;}
+#tourText {margin-bottom:4px;}
+#helpBackdrop .helpModal {width:min(1060px,100%);height:min(810px,94dvh);max-height:calc(100dvh - 24px);}
+#helpBackdrop .modalHeader {display:flex;justify-content:space-between;align-items:center;padding:14px 20px;gap:12px;}
+#helpBackdrop .modalHeader>div:first-child {display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 14px;}
+#helpBackdrop .helpActions {display:flex;align-items:center;gap:8px;flex:none;}
+#helpBackdrop #helpBuildInfo {font-size:12px;color:var(--muted);}
+#helpBackdrop .modalBody {padding:0;min-height:0;overflow:hidden;}
+#helpBackdrop .helpTopRow {flex:none;padding:12px 20px;border-bottom:1px solid var(--line);margin:0;background:var(--panel2);}
+#helpBackdrop input {width:100%;min-width:0;min-height:36px;color:var(--ink);background:var(--paper);border:1px solid var(--input-line);font:14px "Segoe UI",Arial,sans-serif;border-radius:5px;}
+#helpBackdrop .helpGrid {display:grid;grid-template-columns:minmax(215px,25%) minmax(0,1fr);min-height:0;flex:auto;gap:0;grid-template-rows:minmax(0,1fr);}
+#helpBackdrop .helpToc,#helpBackdrop .helpContent {overflow:auto;max-height:none;height:auto;min-width:0;border:0;border-radius:0;overscroll-behavior:contain;background:var(--paper);color:var(--ink);padding:14px 12px;}
+#helpBackdrop .helpToc {border-right:1px solid var(--line);background:var(--panel2);}
+#helpBackdrop .helpContent {padding:24px clamp(20px,3vw,44px) 40px;line-height:1.58;overflow-wrap:anywhere;}
+#helpBackdrop .helpContent:focus-visible {outline-offset:-3px;}
+#helpBackdrop .helpSection {max-width:78ch;margin:auto;}
+#helpBackdrop .helpSection[hidden],#helpBackdrop [hidden] {display:none!important;}
+#helpBackdrop .helpSection h3 {font-size:23px;line-height:1.25;letter-spacing:-.02em;color:var(--ink);font-weight:650;margin:0 0 15px;}
+#helpBackdrop .helpSection h4 {font-size:16px;line-height:1.3;font-weight:650;color:var(--ink);margin:18px 0 5px;}
+#helpBackdrop .helpSection :is(p,ol,ul,li) {color:var(--ink);font-size:14px;line-height:1.58;}
+#helpBackdrop .helpSection :is(ul,ol) {margin:12px 0;padding-left:22px;}
+#helpBackdrop .helpSection li {margin:9px 0;padding-left:4px;}
+#helpBackdrop .helpSection li::marker {color:var(--accent);font-weight:650;}
+#helpBackdrop .helpSection code {background:var(--soft);color:var(--ink);font:13px/1.45 Consolas,monospace;white-space:normal;}
+#helpBackdrop .helpCallout {padding:12px 16px;border:1px solid var(--line);border-left:3px solid var(--accent);background:var(--soft);color:var(--ink);border-radius:4px;margin:16px 0;}
+#helpBackdrop .helpCallout p {margin:4px 0 0;}
+#helpBackdrop .helpLaunch {display:flex;flex-wrap:wrap;gap:8px;margin:14px 0;}
+#helpBackdrop .helpTocGroup {font:650 11px "Segoe UI",Arial,sans-serif;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);margin:16px 9px 5px;}
+#helpBackdrop .helpTocGroup:first-of-type {margin-top:0;}
+#helpBackdrop :is(.helpTocItem,.glossaryListItem,.mathNavItem,#helpMatches button) {
+  display:block;margin:0;width:100%;white-space:normal;text-align:left;padding:8px 9px;min-height:34px;
+  color:var(--ink);background:none;font:400 13px/1.35 "Segoe UI",Arial,sans-serif;border:0;border-radius:4px;
+}
+#helpBackdrop :is(.helpTocItem,.glossaryListItem,.mathNavItem,.azBtn).active {background:var(--good-bg);color:var(--active);font-weight:650;box-shadow:inset 3px 0 var(--accent);}
+#helpBackdrop :is(.helpTocItem,.glossaryListItem,.mathNavItem,.azBtn,#helpMatches button):hover {color:var(--active);background:var(--soft);}
+#helpBackdrop #helpMatches button {font-size:14px;color:var(--accent);font-weight:600;border-bottom:1px solid var(--line);padding:10px;}
+#helpBackdrop #helpMatches button:last-child {margin-top:10px;border:1px solid var(--line);width:auto;}
+#helpBackdrop .glossaryShell,#helpBackdrop .mathRefLayout {display:grid;grid-template-columns:minmax(150px,38%) minmax(0,1fr);gap:12px;min-height:0;align-items:start;}
+#helpBackdrop :is(.glossaryLeft,.glossaryRight,.mathRefNav,.mathRefBody,.mathBlock) {min-width:0;min-height:0;border:1px solid var(--line);border-radius:6px;background:var(--paper);color:var(--ink);padding:10px;box-shadow:none;}
+#helpBackdrop :is(.mathRefNav,.mathRefBody,.glossaryList) {overflow:auto;max-height:44dvh;color:var(--ink);background:var(--paper);padding:5px;border-color:var(--line);}
+#helpBackdrop .glossaryList {max-height:30dvh;}
+#helpBackdrop .glossaryRight {padding:14px;background:var(--panel2);}
+#helpBackdrop .glossDetailTitle {font-size:17px;color:var(--ink);}
+#helpBackdrop .glossDetailDef {white-space:pre-line;}
+#helpBackdrop .glossaryAZ {display:flex;flex-wrap:wrap;gap:3px;margin:8px 0;}
+#helpBackdrop .azBtn {height:27px;min-height:27px;min-width:27px;padding:2px;font-size:12px;}
+#helpBackdrop .mathRefTop {display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px;}
+#helpBackdrop .mathRefTop input {flex:1 1 160px;min-width:100px;}
+#helpBackdrop .mathBlock {border:0;border-bottom:1px solid var(--line);padding:10px 12px;}
+#helpBackdrop .mathBlock h4 {margin:0 0 8px;}
+#helpBackdrop .mathBlock button {font-size:12px;margin:6px 0;}
+#helpBackdrop #mathStatus {color:var(--muted);font-size:13px;}
+#helpBackdrop #btnHelpTocToggle {display:none;}
+@media(max-width:900px){
+  #helpBackdrop .glossaryShell,#helpBackdrop .mathRefLayout {grid-template-columns:minmax(0,1fr);}
+  #helpBackdrop .mathRefNav {max-height:20dvh;}
+  #helpBackdrop .glossaryList {max-height:18dvh;}
+}
+@media(max-width:720px){
+  #helpBackdrop .helpModal {max-height:calc(100dvh - 12px);height:100dvh;}
+  #helpBackdrop .modalHeader {padding:10px 12px;gap:6px;}
+  #helpBackdrop .modalHeader .modalTitle {font-size:17px;}
+  #helpBackdrop #helpBuildInfo {display:none;}
+  #helpBackdrop .helpActions button {padding:6px 8px;font-size:12px;}
+  #helpBackdrop .helpGrid {grid-template-columns:minmax(0,1fr);position:relative;}
+  #helpBackdrop .helpTopRow {align-items:stretch;flex-direction:column;padding:10px 12px;gap:7px;}
+  #helpBackdrop #btnHelpTocToggle {display:flex;justify-content:space-between;width:100%;background:var(--soft);}
+  #helpBackdrop .helpToc {position:absolute;inset:0;background:var(--paper);border:none;}
+  #helpBackdrop .helpTocMobileBar {position:sticky;top:-14px;z-index:1;background:var(--paper);border-bottom:1px solid var(--line);padding:10px;}
+  #helpBackdrop .helpToc.open + .helpContent {visibility:hidden;}
+  #helpBackdrop .helpContent {padding:16px;}
+  #helpBackdrop .helpSection h3 {font-size:20px;}
+  #helpBackdrop .helpCallout {padding:10px;}
+  #helpBackdrop .glossaryLeft {padding:6px;}
+  #helpBackdrop .glossaryAZ {max-height:64px;overflow:auto;padding:2px;}
+}
+@media(max-width:560px){
+  #tourCard {width:auto;max-height:46dvh;padding:10px 12px;}
+  #tourCard .tourNav {position:sticky;bottom:-10px;background:var(--paper);padding:7px 0;gap:4px;}
+  #tourCard button{font-size:12px;padding:5px 8px;}
+  #tourTitle {font-size:15px;}
+}

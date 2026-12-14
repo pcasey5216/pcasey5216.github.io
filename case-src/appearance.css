@@ -1,0 +1,178 @@
+/* The worksheet, sibling overlays, native controls and tooltips share one palette. */
+body.estimating {
+  color-scheme:light;
+  --bg:#eef2f4; --ink:#192f3d; --text:var(--ink); --paper:#fff; --muted:#506574; --secondary:#304e5e;
+  --panel:var(--paper); --panel2:#f5f8fa; --soft:#f1f6f7; --head-bg:#eaf1f4;
+  --line:#d2dde3; --border:var(--line); --input-line:#a9bdc7;
+  --accent:#006f63; --active:#00564d; --on-accent:white; --series:#138676; --focus:#1d70cd; --baseline:#65518c;
+  --good:#07604e; --good-bg:#e5f6f1; --good-edge:#91cbbc;
+  --warn:#814709; --amber:var(--warn); --warn-bg:#fff5df; --warn-edge:#dfbd80;
+  --bad:#9b212b; --bad-bg:#fff1ef; --bad-edge:#d39591;
+  --radius:5px; --radius-sm:4px; --shadow:none; --shadow-sm:none;
+  --dialog-shadow:0 16px 48px #051a2b38; --veil:rgba(8,29,42,.47);
+  color:var(--ink); accent-color:var(--accent);
+}
+body.estimating[data-theme=dark] {
+  color-scheme:dark;
+  --bg:#0d1821; --paper:#172733; --ink:#e7f1f6; --secondary:#d1e1ea; --muted:#afc4d0;
+  --soft:#1f3442; --panel2:#1a2e3b; --head-bg:#223b49; --line:#354e5d; --input-line:#607e90;
+  --accent:#65e0c4; --on-accent:#0b2d32; --active:#92f4db; --series:#45c3aa; --focus:#82c1ff; --baseline:#d2b5ff;
+  --good:#8ee4ce; --good-bg:#153d3c; --good-edge:#337a6d;
+  --warn:#ffcf83; --warn-bg:#3b3021; --warn-edge:#896738;
+  --bad:#ffaba6; --bad-bg:#42272f; --bad-edge:#90545a;
+  --veil:rgba(0,7,15,.68); --dialog-shadow:0 16px 48px #0006;
+}
+#desk #deskHelp .appearance {display:flex;align-items:center;gap:6px;min-width:0;flex-direction:row;color:var(--muted);font-size:12px;margin:0;}
+#desk #appearance {background:var(--soft);color:var(--ink);border:1px solid var(--line);padding:3px 6px;min-height:30px;width:auto;font:600 12px "Segoe UI",sans-serif;cursor:pointer;}
+#desk #deskHelp {flex-shrink:0;}
+@media(max-width:1250px) {#desk #deskHelp .appearance span{display:none}}
+@media(max-width:720px) {
+  #desk #deskHelp {flex-wrap:wrap;gap:2px 5px;padding:3px 0;}
+  #desk #appearance{max-width:80px;}
+  #desk #deskHelp :is(#btnHelp,#btnTour,#workspaceHealth){padding-inline:4px;}
+}
+@media(max-width:369px) {#desk #deskHelp #workspaceHealth{font-size:11px;}#desk #deskHelp{gap:2px;}}
+body.estimating .modalBackdrop {background:var(--veil);padding:clamp(6px,2vw,22px);}
+body.estimating :is(.modal,dialog) {
+  color:var(--ink);background:var(--paper);border:1px solid var(--line);border-radius:10px;
+  box-shadow:var(--dialog-shadow);max-height:calc(100vh - 28px);max-height:calc(100dvh - 28px);
+  min-width:0;font:14px/1.45 "Segoe UI",Arial,sans-serif;font-variant-numeric:tabular-nums;
+}
+body.estimating dialog::backdrop{background:var(--veil)}
+body.estimating .modal {display:flex;flex-direction:column;overflow:hidden;}
+.estimating .modal :is(.modalHeader,.modalFooter){flex:none;border-color:var(--line);background:var(--paper);align-items:center;gap:10px;padding:14px 20px;}
+.estimating .modal .modalFooter {background:var(--soft);flex-wrap:wrap;}
+.estimating .modal .modalTitle {font-size:18px;color:var(--ink);font-weight:650;}
+.estimating .modal .modalBody {overflow:auto;min-height:0;overscroll-behavior:contain;padding:16px 20px;}
+.estimating :is(.modal,dialog) :is(h2,h3,h4,label,.tag,.tableWrap,.card,.cardBody,td,.cardHeader,.pill) {color:var(--ink);border-color:var(--line);background:transparent;}
+.estimating :is(.modal,dialog) :is(.pill,.tag,.layerBox,.inlineNote,.mathQ,.kbd,.helpCode,code,.status,.hintBox,details) {background:var(--soft);border-color:var(--line);color:var(--secondary);box-shadow:none;}
+.estimating :is(.modal,dialog) :is(.hint,.muted,.small,.sub,.helpMeta) {color:var(--muted);line-height:1.48;}
+.estimating :is(.modal,dialog) :is(.good,.ok) {color:var(--good);}
+.estimating :is(.modal,dialog) .warn {color:var(--warn);background:var(--warn-bg);border-color:var(--warn-edge);}
+.estimating :is(.modal,dialog) .bad {color:var(--bad);background:var(--bad-bg);border-color:var(--bad-edge);}
+.estimating :is(.modal,dialog) :is(a,summary) {color:var(--accent);}
+.estimating :is(.modal,dialog) th {background:var(--head-bg);color:var(--secondary);border-color:var(--line);box-shadow:none;}
+.estimating :is(.modal,dialog) :is(input:not([type=checkbox],[type=radio]),textarea,select) {
+  background:var(--paper);border:1px solid var(--input-line);border-radius:5px;box-shadow:none;color:var(--ink);
+  min-width:0;max-width:100%;font-size:14px;min-height:35px;padding:7px 9px;
+}
+.estimating :is(.modal,dialog) :is(button,.btn) {
+  color:var(--ink);background:var(--paper);border:1px solid var(--input-line);box-shadow:none;
+  min-height:33px;border-radius:5px;padding:6px 12px;font:600 13px/1.35 "Segoe UI",Arial,sans-serif;
+  text-shadow:none;transform:none;cursor:pointer;
+}
+.estimating :is(.modal,dialog) button:enabled:hover {background:var(--good-bg);color:var(--accent);border-color:var(--good-edge);}
+.estimating :is(.modal,dialog) button.primary {background:var(--accent);color:var(--on-accent);border-color:var(--accent);}
+.estimating :is(.modal,dialog) button.primary:enabled:hover {background:var(--active);color:var(--on-accent);}
+.estimating :is(.modal,dialog) :is(button,select,input):disabled {opacity:.56;cursor:default;}
+.estimating :is(.modal,dialog) :is(button,summary,input,select,textarea,a,[tabindex]):focus-visible {outline:3px solid var(--focus);outline-offset:1px;}
+.estimating :is(.modal,dialog) :is(textarea,input)::placeholder,#desk input::placeholder {color:var(--muted);opacity:1;}
+.estimating select option {background:var(--paper);color:var(--ink);}
+.estimating :is(#estimateInspector,.modal) :is(.row,label,.field) {min-width:0;overflow-wrap:anywhere;}
+.estimating .modal :is(.row,.inline) {flex-wrap:wrap;}
+.estimating #estimateInspector {background:var(--paper);border-color:var(--line);color:var(--ink);}
+.estimating #desk #briefingToolsCard #decisionDownload {background:var(--paper);border-color:var(--input-line);}
+.estimating #desk #briefingToolsCard #decisionDownload:enabled:hover {background:var(--good-bg);}
+#desk .menuPanel {background:var(--paper);color:var(--ink);border-color:var(--line);box-shadow:var(--dialog-shadow);}
+#desk .menuPanel .menuItem {color:var(--ink);background:transparent;}
+#desk .menuPanel .menuItem:hover {background:var(--good-bg);color:var(--accent);}
+#desk .menuPanel :is(.menuLabel,.menuHead,.menuTitle,.small,.muted) {color:var(--muted);}
+#desk #plots #plotArea svg rect[fill="#fff"] {fill:var(--paper);}
+#desk #plotArea svg text {fill:var(--secondary);}
+#desk #plotArea svg text[fill="#162e3c"] {fill:var(--ink);}
+#desk #plotArea svg [fill="#08786c"] {fill:var(--series);}
+#desk #plotArea svg [fill="#65518c"] {fill:var(--baseline);}
+#desk #plotArea svg [stroke="#08786c"] {stroke:var(--series);}
+#desk #plotArea svg [stroke="#65518c"] {stroke:var(--baseline);}
+#desk #plotArea svg [stroke="#d9e3e6"] {stroke:var(--line);}
+#desk #plotArea svg [stroke="#fff"] {stroke:var(--paper);}
+@media(max-width:700px){
+  .estimating .modal :is(.modalHeader,.modalFooter,.modalBody) {padding:11px 12px;}
+  .estimating .modalHeader>div:first-child {min-width:0;overflow-wrap:anywhere;}
+  .estimating .modal .modalTitle {font-size:16px;}
+  .estimating .modal .btn {min-width:0;white-space:normal;}
+  .estimating .modal .modalFooter {gap:6px;}
+  .estimating .modal .modalFooter button {min-height:38px;}
+  .estimating .modal .row>label {min-width:0;flex-basis:210px;}
+}
+@media(prefers-reduced-motion:reduce){.estimating *{transition:none!important;scroll-behavior:auto!important;animation:none!important;}}
+
+/* Put the expression and the evaluated amount together. The action bar remains
+   reachable when the reference list, examples or annual breakdown are long. */
+#fxBackdrop .modal {width:min(1080px,100%);}
+#fxModalTitle {margin:0 0 4px;font-size:20px;}
+#fxModalSubtitle {display:flex;align-items:center;flex-wrap:wrap;gap:3px 16px;font-size:13px;color:var(--muted);overflow-wrap:anywhere;}
+#fxLineName {font-weight:600;color:var(--secondary);max-height:3em;overflow:auto;}
+#fxBackdrop .fxGrid {display:grid;grid-template-columns:minmax(0,1.07fr) minmax(0,1fr);gap:24px;margin:4px 0;}
+#fxBackdrop .fxPanel {border:0;border-radius:0;padding:0;min-width:0;background:none;margin:0;}
+#fxBackdrop .fxPanel+.fxPanel {padding-left:24px;border-left:1px solid var(--line);}
+#fxBackdrop .fx-heading {display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;}
+#fxBackdrop .fx-heading span {font:13px var(--mono);color:var(--muted);}
+#fxBackdrop label {display:block;font-weight:650;font-size:14px;line-height:1.45;margin:0;}
+#fxBackdrop #fxText {display:block;resize:vertical;min-height:98px;height:clamp(110px,16vh,185px);margin:9px 0;padding:13px 14px;background:var(--panel2);font:15px/1.65 var(--mono);width:100%;tab-size:2;}
+#fxBackdrop #fxText[aria-invalid=true] {border-color:var(--bad);}
+#fxBackdrop #fxFnChips {gap:6px;margin:0;}
+#fxBackdrop .fxChip {border-color:var(--line);padding:5px 9px;min-height:31px;font:600 12px var(--mono);color:var(--accent);}
+#fxBackdrop #fxPreview {display:flex;align-items:center;flex-wrap:wrap;gap:5px 12px;justify-content:space-between;min-height:60px;margin:18px 0;padding:12px 14px;border:1px solid var(--good-edge);border-radius:5px;background:var(--good-bg);font:600 14px/1.45 "Segoe UI",sans-serif;color:var(--good);overflow-wrap:anywhere;}
+#fxBackdrop #fxPreview strong {font-size:22px;line-height:1.18;letter-spacing:-.02em;color:var(--ink);}
+#fxBackdrop #fxPreview small {font-size:13px;display:block;flex-basis:100%;max-height:6em;overflow:auto;}
+#fxBackdrop #fxPreview.bad {background:var(--bad-bg);border-color:var(--bad-edge);color:var(--bad);}
+#fxBackdrop #fxFiscalDriver,#fxBackdrop #fxVarSearch {width:100%;margin:8px 0 0;}
+#fxBackdrop .hint {margin:7px 0 0;font-size:13px;}
+#fxReferenceHelp {font-size:13px;padding:9px 12px;border:0;border-radius:5px;margin-top:12px;}
+#fxReferenceHelp summary {font-weight:600;cursor:pointer;}
+#fxReferenceHelp p {margin:8px 0 1px;}
+#fxBackdrop .tableWrap {width:100%;padding:0;border:1px solid var(--line);border-radius:5px;margin:10px 0 0;max-height:clamp(200px,40vh,390px);overflow:auto;box-shadow:none;}
+#fxBackdrop #fxVarTable {table-layout:fixed;border-collapse:separate;border-spacing:0;}
+#fxVarTable :is(th,td){font-size:13px;padding:7px 9px;line-height:1.33;overflow-wrap:anywhere;white-space:normal;min-width:0;}
+#fxBackdrop #fxVarTable thead th {background:var(--head-bg);font-size:12px;}
+#fxVarTable :first-child:is(th,td){width:39%;}
+#fxVarTable :last-child:is(th,td){text-align:right;width:26%;}
+#fxBackdrop .fxVarBtn {width:100%;text-align:left;overflow-wrap:anywhere;white-space:normal;padding:4px 3px;font:600 13px/1.45 var(--mono);color:var(--accent);text-decoration:underline;text-underline-offset:3px;border:none;background:none;display:block;border-radius:4px;}
+#fxBackdrop .fxVarBtn:hover {background:var(--good-bg);}
+#fxBackdrop #fxVarTable .fx-used {background:var(--soft);}
+#fxBackdrop .fx-used-label {display:block;color:var(--good);font-weight:600;font-size:11px;}
+#fxBackdrop .modalFooter span {margin-right:auto;font-size:13px;}
+#fxBackdrop .modalFooter button {min-height:36px;width:auto;justify-content:center;}
+#desk .helpCode,.estimating .modal .phHintBox {color:var(--secondary);background:var(--soft);border-color:var(--line);}
+.estimating .modal :is(.phPanel,.bulkEditRow,.bulkPreviewBox) {min-width:0;background:var(--panel2);border:1px solid var(--line);border-radius:6px;color:var(--ink);}
+#desk #dlMenu .menuPanel {max-width:calc(100vw - 24px);max-height:min(420px,65dvh);overflow:auto;overscroll-behavior:contain;border-radius:6px;}
+#desk #dlMenu button:focus-visible {outline-offset:-3px;background:var(--good-bg);color:var(--accent);}
+#desk #dlMenu .menuSep {background:var(--line);}
+#tooltipPop {background:var(--paper);color:var(--ink);border:1px solid var(--input-line);border-radius:7px;box-shadow:var(--dialog-shadow);padding:14px;font-size:13px;line-height:1.46;max-height:calc(100dvh - 22px);overflow:auto;}
+#tooltipPop.hidden {visibility:hidden;}
+#tooltipPop[role=tooltip] {pointer-events:none;}
+#tooltipPop[role=tooltip] .tipMore {display:none;}
+#tooltipPop .tipBody {color:var(--secondary);}
+#tooltipPop .tipTitle {color:var(--ink);font-weight:650;font-size:15px;}
+#tooltipPop :is(.tipMore,.tipClose) {border:1px solid var(--input-line);background:var(--soft);color:var(--accent);min-height:31px;min-width:31px;padding:4px 8px;border-radius:5px;}
+#tooltipPop :is(.tipMore,.tipClose):hover {background:var(--good-bg);}
+#tooltipPop button:focus-visible {outline:3px solid var(--focus);outline-offset:1px;}
+.estimating .modal .bulkEditRow .bulkEditLabel {color:var(--secondary);font-size:13px;}
+.estimating .modal .bulkEditRow .bulkEditHint {color:var(--muted);font-size:12px;}
+.estimating .modal .helpCallout {background:var(--soft);color:var(--ink);border:1px solid var(--line);border-left:3px solid var(--accent);border-radius:5px;}
+.estimating .modal .helpCallout :is(b,strong) {color:var(--ink);}
+#phBackdrop .phGrid {grid-template-columns:repeat(auto-fit,minmax(min(100%,365px),1fr));}
+#phBackdrop .phTableWrap table {min-width:0!important;width:100%;table-layout:fixed;}
+#phBackdrop .phTableWrap :is(th,td) {min-width:0!important;padding:8px 6px;}
+#phBackdrop :is(.phRow,.phTableWrap,.fxMetaLeft,.tag,.phPanel) {min-width:0;max-width:100%;overflow-wrap:anywhere;white-space:normal;}
+#phBackdrop .phPanel h4 {font-size:15px;}
+#phBackdrop .phRow label {margin:4px 0;}
+#phBackdrop .phRow :is(select,input) {width:100%;}
+#phBackdrop .modalFooter button {width:auto;justify-content:center;}
+.estimating .modal :is(.fxMetaRow,.fxMetaLeft,.tag,#phLineName) {flex-wrap:wrap;max-width:100%;white-space:normal;overflow-wrap:anywhere;}
+.estimating .modal :is(.modalFooter,.modalHeader) button {justify-content:center;}
+.estimating .modal .modalHeader button {flex-shrink:0;}
+.estimating .modal :is(.bulkEditRow,.phGrid) select {width:100%;}
+@media(max-width:860px) {
+  #fxBackdrop .fxGrid {grid-template-columns:minmax(0,1fr);gap:16px;}
+  #fxBackdrop .fxPanel+.fxPanel {border-left:none;border-top:1px solid var(--line);padding:15px 0 0;}
+  #fxBackdrop .modalFooter span {display:none;}
+  #fxBackdrop #fxText {height:105px;}
+  #fxBackdrop #fxFnChips {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));}
+  #fxBackdrop .fxChip {min-height:34px;padding:5px 7px;justify-content:center;}
+  #fxBackdrop #fxPreview {margin:13px 0;padding:10px 12px;}
+  #fxBackdrop #fxPreview strong {font-size:19px;}
+  #fxVarTable :is(th,td){padding:6px 4px;font-size:12px;}
+  #fxBackdrop .fxVarBtn {font-size:12px;}
+}

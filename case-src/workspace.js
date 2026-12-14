@@ -198,8 +198,17 @@ function mountDesk(){
   $("#btnRun").addEventListener("click",()=>{if (!tour.active && !$("#drawers :focus"))for(const d of $("#drawers").children)d.open=false;});
   document.addEventListener("case:pin",()=>{if(desk.active==="charts") renderDeskCharts();});
   desk.ready=true;
+  setupGuidance(wrapper);
   deskColumns("cost");
   deskTab("inputs");
+  setupAppearance(wrapper);
+  setupSizing(wrapper);
+  setupRiskInputs(wrapper);
+  setupLineFit(wrapper);
+  // Contextual links live outside the original app and require a complete DOM.
+  initTooltips();
+  renderDeskCharts();
+  docsCheck(true);
 }
 function deskColumns(name){
   desk.columns=name;
@@ -402,7 +411,7 @@ function deskRefresh(){
     const select=tr.querySelector('[data-k="dist"]');
     if(select){
       select.title=distSemantics(select.value).long;
-      const labels={PERT:"PERT",TRI:"Triangular",DET:"Fixed",NORM:"Normal",LOGN_Q:"Logn P10/90",LOGN:"Logn base",UNIF:"Uniform"};
+      const labels={PERT:"PERT",TRI:"Triangular",DET:"Fixed",NORM:"Normal",LOGN_Q:"Logn fit",LOGN:"Logn base",UNIF:"Uniform"};
       for(const option of select.options){
         if(!labels[option.value] || option.textContent===labels[option.value])continue;
         option.title=option.textContent;
@@ -431,7 +440,7 @@ function deskRefresh(){
   const scope=search||desk.branch?"Filtered point estimate":"Program point estimate";
   box.innerHTML=`<div class="profile-top"><div><h3>${scope} <span>${escapeHtml(String(profile.basis))} USD · Base ${escapeHtml(String(profile.base))}</span></h3><strong>${money(total)}</strong></div>
     <button id="openFiscal">FY Profile &nbsp; →</button></div>
-    <div id="yearStrip">${annual.map(y=>`<div><span>${escapeHtml(y.fy)}</span><div><i style="width:${100*y.amount/peak}%"></i></div><strong>${money(y.amount)}</strong></div>`).join("")}</div>
+    <div id="yearStrip" role="region" tabindex="0" aria-label="Working point estimate by fiscal year">${annual.map(y=>`<div><span>${escapeHtml(y.fy)}</span><div><i style="width:${100*y.amount/peak}%"></i></div><strong>${money(y.amount)}</strong></div>`).join("")}</div>
     <div class="live-foot">${picked.some(r=>r.risk)?"Includes expected discrete risk. ":""}${profile.issues.length?'<button id="reviewGaps">Review '+profile.issues.length+' missing index '+(profile.issues.length===1?'level':'levels')+'</button>':""}<span>Updated from current inputs</span></div>`;
   $("#openFiscal").onclick=()=>{fiscalView.mode="point";deskTab("fiscal");};
   if($("#reviewGaps"))$("#reviewGaps").onclick=()=>deskOpen("inflationCard");

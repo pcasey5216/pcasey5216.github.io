@@ -15,12 +15,12 @@
 }
 #desk-checks :is(.checks-head,.check-row) { flex-wrap:wrap; }
 #desk-checks :is(.check-pass,.check-fail) { font-weight:600; color:var(--accent); }
-#desk-checks .check-fail { color:#9a2b24; }
+#desk-checks .check-fail { color:var(--bad); }
 #desk-checks .check-group h3 {
   background:var(--soft); margin-top:12px; padding:7px 10px; border-left:3px solid var(--accent); color:var(--ink);
 }
-#desk-checks [data-level=warn] h3 { color:#774408; background:#fef5df; border-color:#9f5c0a; }
-#desk-checks [data-level=error]:has(li) h3 { color:#85251a; background:#fff1ef; border-color:#a32315; }
+#desk-checks [data-level=warn] h3 { color:var(--warn); background:var(--warn-bg); border-color:var(--warn); }
+#desk-checks [data-level=error]:has(li) h3 { color:var(--bad); background:var(--bad-bg); border-color:var(--bad); }
 #desk-checks ul { list-style:none; padding:0; }
 #desk-checks .check-group li { padding:10px 4px; }
 #desk-checks .check-group li + li { border-top:1px solid var(--line); }

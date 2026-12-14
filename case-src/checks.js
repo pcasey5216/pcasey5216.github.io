@@ -19,7 +19,7 @@ function checkFindings(model, result, current, countsOnly=false){
   const {settings,lines,vars}=model;
   const layers=normalizeLayers(settings.layers);
   const findings={error:[],warn:[],info:[]};
-  const semantics=/^(Normal distribution uses|Legacy lognormal keeps)/;
+  const semantics=/^(Normal distribution uses|Normal spread is|Legacy lognormal keeps)/;
   const control=(label,id)=>({label,id});
   const locate=(line,field)=>({label:"Line "+(lines.indexOf(line)+1),line,field});
   const variable=(v,field)=>({label:v.name || "Variables",id:"varsCard",variable:v,field});

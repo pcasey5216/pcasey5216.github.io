@@ -5,7 +5,7 @@ const raw=fs.readFileSync(entry,'utf8');
 let html=raw.replace(/\r\n/g,'\n');
 for(const ext of ['css','js']){
   const begin='/* CASE workbench '+ext+' */',end='/* End CASE workbench '+ext+' */';
-  const names=['workspace','fiscal','compare','checks','charts','privacy'];
+  const names=['workspace','fiscal','compare','checks','charts','privacy','appearance','sizing','riskinputs','linefit','guidance'];
   const files=names.map(name=>path.join(__dirname,name+'.'+ext));
   const contents=files.map(file=>fs.readFileSync(file,'utf8').trim()).join('\n\n').replace(/\r\n/g,'\n');
   const block=begin+'\n'+contents+'\n'+end;

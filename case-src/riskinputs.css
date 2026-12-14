@@ -1,0 +1,31 @@
+/* Risk register compares conditional impacts side by side at worksheet widths. */
+#desk #riskRegisterCard .cardBody>.chk{display:inline-flex;align-items:center;flex-direction:row;gap:8px;min-height:32px;width:auto;background:none;color:var(--ink);padding:0;font-size:14px;font-weight:600;}
+#desk #riskRegisterCard #riskEnabled{width:17px;height:17px;margin:0;accent-color:var(--accent);}
+#desk #riskRegisterCard .cardBody>.hint{margin:4px 0 12px;max-width:116ch;font-size:13px;}
+#desk #riskEvents fieldset{margin:0;min-width:0;padding:12px;border:1px solid var(--line);border-radius:5px;color:var(--ink);background:var(--paper);}
+#desk #riskEvents fieldset[data-risk-index]{margin-bottom:12px;display:grid;grid-template-columns:minmax(0,1fr);gap:12px;}
+#desk #riskEvents legend{padding:0 6px;font:600 14px/1.4 "Segoe UI",Arial,sans-serif;color:var(--ink);}
+#desk #riskEvents .row,#desk #riskEvents .risk-form,#desk #riskEvents .risk-pair{display:grid;gap:10px;min-width:0;align-items:end;}
+#desk #riskEvents .row{grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));margin:0;}
+#desk #riskEvents .risk-pair{grid-template-columns:repeat(auto-fit,minmax(min(100%,450px),1fr));align-items:stretch;gap:14px;}
+#desk #riskEvents .risk-form{grid-template-columns:minmax(115px,1fr) minmax(190px,1.5fr);}
+#desk #riskEvents .risk-form.risk-amounts{grid-template-columns:repeat(auto-fit,minmax(min(100%,120px),1fr));margin-top:10px;}
+#desk #riskEvents label{min-width:0;min-height:0;gap:4px;display:flex;flex-direction:column;align-items:stretch;line-height:1.4;font-size:13px;color:var(--ink);}
+#desk #riskEvents :is(input,select){min-width:0;width:100%;margin:0;}
+#desk #riskEvents input[type=number]{text-align:right;font-variant-numeric:tabular-nums;}
+#desk #riskEvents fieldset.risk-active{border-color:var(--accent);}
+#desk #riskEvents .risk-applies{color:var(--accent);font-size:12px;margin-left:10px;}
+#desk #riskEvents .risk-hint{font-size:12px;color:var(--muted);margin:6px 0 9px;overflow-wrap:anywhere;}
+#desk #riskEvents .risk-fit{background:var(--soft);color:var(--ink);margin:0;padding:8px 10px;border-radius:4px;overflow-wrap:anywhere;font-size:13px;}
+#desk #riskEvents .risk-fit strong{color:var(--accent);}
+#desk #riskEvents .risk-fit.risk-error{color:var(--bad);font-weight:600;}
+#desk #riskEvents .row[data-risk-allocation]{border-top:1px solid var(--line);padding-top:10px;}
+#desk #riskEvents .row:last-child{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;}
+#desk #riskEvents button[data-risk-action]{min-width:0;flex:none;white-space:normal;min-height:32px;align-self:end;}
+#desk #riskEvents button[data-risk-action="dropEvent"]{color:var(--bad);}
+@media(max-width:470px){
+  #desk #riskRegisterCard .cardBody,#desk #riskEvents fieldset{padding:10px;}
+  #desk #riskEvents fieldset[data-risk-index]{padding:4px;border:0;}
+  #desk #riskEvents .risk-form,#desk #riskEvents .risk-form.risk-amounts{grid-template-columns:minmax(0,1fr);}
+  #desk #riskEvents .risk-applies{display:block;margin:0;}
+}

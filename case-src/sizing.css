@@ -1,0 +1,54 @@
+/* Draggable worksheet dividers, with a non-drag alternative in Layout. */
+#desk #workbench {gap:0;grid-template-columns:var(--wbs-size,324px) 20px minmax(0,1fr)}
+#desk .sizeGrip {
+  display:flex;align-items:center;justify-content:center;cursor:col-resize;touch-action:none;
+  user-select:none;color:var(--muted);border-radius:3px;
+}
+#desk .sizeGrip::after {content:"";width:3px;height:16px;border-inline:1px solid currentColor;opacity:.78}
+#desk #wbsDivider {align-self:stretch;min-height:60px}
+#desk #wbsDivider::after {height:42px}
+#desk .sizeGrip:is(:hover,:focus-visible,.sizing) {
+  color:var(--accent);background:var(--soft);box-shadow:inset 0 0 0 1px var(--accent)
+}
+#desk .sizeGrip:focus-visible {outline-offset:-2px}
+#desk #deskSheet .sheet-title {gap:12px;flex-wrap:wrap;height:auto;min-height:56px;padding-block:6px}
+#desk #deskSheet h2 {margin-right:auto}
+#desk #sheetLayout {min-width:48px;padding:4px}
+#desk #sheetLayout[aria-expanded=true] {background:var(--soft);box-shadow:inset 0 -2px var(--accent)}
+#desk #sheetSizing {display:flex;align-items:end;gap:10px;flex-wrap:wrap;padding:12px 16px;background:var(--soft);border-bottom:1px solid var(--line)}
+#desk #sheetSizing label {display:grid;gap:4px;font-size:12px;font-weight:600}
+#desk #sheetSizing #sizePixels {width:84px}
+#desk #sheetSizing p {margin:0;font-size:12px;line-height:1.45;color:var(--muted);flex:1 1 250px}
+#desk #linesTable.sized {table-layout:fixed}
+#desk #linesTable.sized[data-view] tr>:is(th,td) {min-width:0!important;max-width:none}
+#desk #linesTable.sized th:not(:first-child) {padding-right:18px}
+#desk #linesTable.sized th .sizeGrip {position:absolute;inset:0 0 0 auto;width:16px}
+#desk #linesTable.sized td .phSummary {max-width:100%;overflow-wrap:anywhere}
+#desk #linesTable.sized .baseEval {overflow:hidden;text-overflow:ellipsis}
+@media(max-width:960px){
+  #desk #workbench {grid-template-columns:minmax(0,1fr)}
+  #desk #wbsDivider {min-height:24px;cursor:row-resize}
+  #desk #wbsDivider::after {width:42px;height:3px;border:0;border-block:1px solid currentColor}
+  #desk #branchRows {max-height:none}
+}
+@media(max-width:680px){
+  #desk #deskSheet .sheet-title {gap:4px;min-height:44px}
+  #desk #deskSheet #deskColumns {max-width:47%}
+  #desk #sheetSizing {padding:10px}
+  #desk #linesTable.sized[data-view=cost] tr>:first-child {width:32px}
+  #desk #linesTable.sized[data-view=cost] tr>:nth-child(2) {width:var(--col-name)}
+  #desk #linesTable.sized[data-view=cost] tr>:nth-child(3) {width:var(--col-wbs)}
+  #desk #linesTable.sized[data-view=cost] tr>:nth-child(4) {width:var(--col-appn)}
+  #desk #linesTable.sized[data-view=cost] tr>:nth-child(6) {width:var(--col-base)}
+  #desk #linesTable.sized[data-view=cost] tr>:nth-child(7) {width:var(--col-distribution)}
+  #desk #linesTable.sized[data-view=cost] tr>:nth-child(10) {width:var(--col-low)}
+  #desk #linesTable.sized[data-view=cost] tr>:nth-child(11) {width:var(--col-high)}
+  #desk #linesTable.sized[data-view=cost] tr>:nth-child(17) {width:var(--col-actions)}
+}
+@media(max-width:360px){
+  #desk #deskSheet #deskColumns {max-width:50%;font-size:12px;padding-inline:4px}
+  #desk #deskSheet .sheet-title {gap:3px}
+  #desk #sheetSizing {gap:6px}
+  #desk #sheetSizing #sizePixels {width:70px}
+  #desk #sheetSizing #sizeReset {padding-inline:8px}
+}

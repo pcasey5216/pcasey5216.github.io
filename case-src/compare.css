@@ -1,5 +1,5 @@
 #runComparison {
-  --baseline: #65518c;
+  --baseline: var(--baseline);
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 12px;
@@ -45,8 +45,8 @@
 #runComparison .pair-choice select:disabled { opacity: 1; background: var(--soft); color: var(--ink); }
 #runComparison .pair-choice .btn { grid-column: 2; grid-row: 2; }
 #runComparison .pair-caution, #runComparison .pair-storage {
-  background: #fff7e5;
-  color: #674316;
+  background: var(--warn-bg);
+  color: var(--warn);
   border-left: 3px solid var(--amber);
   padding: 10px 12px;
 }

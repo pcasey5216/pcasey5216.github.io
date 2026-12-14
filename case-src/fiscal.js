@@ -22,7 +22,7 @@ function fiscalProfile(mode = "point", source = state){
   const factors = basis === "TY" ? buildInflationFactorCache(model,years) : null;
   const expected = new Map();
   for(const event of risks.events){
-    for(const a of event.allocs) expected.set(a.lineIndex,event.probability * (event.low/2+event.high/2) * a.fraction);
+    for(const a of event.allocs) expected.set(a.lineIndex,event.probability * event.fit.mean * a.fraction);
   }
   const issues = new Set();
   const timingNotes = [];

@@ -1,0 +1,35 @@
+/* Fit stays beside the distribution selector. Leave the existing grid columns intact. */
+#desk #linesTable tr td:nth-child(7) {position:relative}
+#desk #linesTable tr td select[data-k="dist"] {width:calc(100% - 32px)!important;padding-inline:1px;font-size:12px}
+#desk #linesTable tr td button[data-act="lineFit"] {width:28px;padding-inline:2px;color:var(--accent);border-color:var(--input-line)}
+#desk #linesTable tr td button[data-act="lineFit"]:hover {background:var(--good-bg)}
+#desk #linesTable tr td :is(.semPill,.fitMedian) {white-space:normal;overflow-wrap:anywhere;line-height:1.25}
+#desk #linesTable .fitMedian {font-size:11px;margin-top:2px}
+@media(max-width:680px){
+  #desk #linesTable[data-view=cost] tr>td:nth-child(7) {flex-wrap:wrap;justify-content:space-between}
+  #desk #linesTable tr td .fitMedian {width:100%}
+}
+#desk #lineFit {width:min(500px,calc(100vw - 24px));max-width:100%;padding:0;overflow:hidden}
+#desk #lineFit form {max-height:calc(100dvh - 32px);display:flex;flex-direction:column}
+#desk #lineFit .fit-body {padding:20px;overflow:auto;overscroll-behavior:contain;min-height:0}
+#desk #lineFit h2 {font-size:19px;margin:0 0 4px}
+#desk #lineFit p {margin:0 0 14px;line-height:1.48;font-size:13px;overflow-wrap:anywhere}
+#desk #lineFit #fitSource {color:var(--accent);font-weight:600}
+#desk #lineFit #fitMethodRow {margin-bottom:12px}
+#desk #lineFit #fitFields {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(160px,100%),1fr));gap:12px}
+#desk #lineFit label {display:grid;gap:5px;min-width:0;font-size:13px;font-weight:600}
+#desk #lineFit :is(input,select) {font-size:14px;width:100%;min-height:36px;padding:7px 9px}
+#desk #lineFit #fitError {color:var(--bad);font-weight:600;margin:12px 0 0}
+#desk #lineFit :is(#fitError,#fitPreview):empty {display:none}
+#desk #lineFit #fitPreview {display:grid;grid-template-columns:auto 1fr;gap:8px 15px;background:var(--soft);padding:12px;border-radius:5px;font-size:13px}
+#desk #lineFit dt {color:var(--muted)}
+#desk #lineFit dd {font-weight:600;text-align:right;margin:0;overflow-wrap:anywhere}
+#desk #lineFit #fitScale {color:var(--muted);margin:0}
+#desk #lineFit .fit-actions {padding:12px 20px;display:flex;gap:8px;justify-content:end;border-top:1px solid var(--line)}
+@media(max-width:440px){
+  #desk #lineFit .fit-body {padding:14px}
+  #desk #lineFit #fitPreview {grid-template-columns:1fr;gap:3px}
+  #desk #lineFit dd {text-align:left}
+  #desk #lineFit .fit-actions {padding:10px 14px}
+  #desk #lineFit button {min-height:38px}
+}
