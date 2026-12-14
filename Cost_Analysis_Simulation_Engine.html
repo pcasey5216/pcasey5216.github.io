@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; object-src 'none'; form-action 'none'; script-src 'sha256-gJVWi4XRmpJs9E3EiKF1eGKx7oMfwQhfDqDnakzpeBk='; script-src-attr 'none'; style-src 'unsafe-inline'; img-src data: blob:; worker-src blob:; frame-src 'self'; connect-src 'self'" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; object-src 'none'; form-action 'none'; script-src 'sha256-hP/KP3E9ffeMwwzgrEZ6pVHBnzjHhrEx5mw1gYT6CCg='; script-src-attr 'none'; style-src 'unsafe-inline'; img-src data: blob:; worker-src blob:; frame-src 'self'; connect-src 'self'" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
   <meta name="referrer" content="no-referrer" />
   <meta name="description" content="Practice cost estimating with fictional data. Review costs by fiscal year, model uncertainty and compare simulated budgets in this browser." />
@@ -21201,7 +21201,8 @@ function openDetailsAncestors(el){
       if(!el) return;
 
       const rect = el.getBoundingClientRect();
-      const pad = 8;
+      // Phone header rows have only four pixels between the scenario and run stamp.
+      const pad = innerWidth<=960 && el.closest(".desk-head") ? 2 : 8;
 
       // Focus box (clamped to viewport)
       const focus = $("#tourFocus");

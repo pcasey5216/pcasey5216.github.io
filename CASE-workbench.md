@@ -1,8 +1,40 @@
-# CASE 5.3.1 workbench
+# CASE 5.4 workbench
 
 [Open the offline workbench](Cost_Analysis_Simulation_Engine.html) in a modern browser. The root HTML contains the application, worker, Help and built-in examples. The portfolio entry and public URL are unchanged. The optional online example opens a preview before changing the working estimate. Local files continue to work offline.
 
-## Reviewing 5.3.1
+## Working in 5.4
+
+* **Appearance** switches the worksheet, menus and dialogs between Light, Dark and System. Light is the initial setting. System follows the device. Briefing files use their own print palette.
+* Drag the WBS divider to make room for descriptions or costs. On a stacked screen, drag it vertically. Drag a column edge to resize that field. Use **Layout** for exact pixels and **Reset all** for the original sizes. Focus a divider and use arrow keys, hold Shift for larger steps or press Enter to reset that divider. Double-click also resets it. Layout and appearance stay in this browser, outside model and run evidence.
+* Choose **Edit** on a formula line. The preview uses the evaluated base cost. Selecting a function wraps the selected expression. Search by variable, line or fiscal year to insert a reference. **Ctrl+Enter** saves a valid formula and **Escape** discards the draft. The active line is omitted from its own reference list. Annual evaluation replaces schedule weights for that line.
+* Open **Tours** for guided tasks or **Help** for searchable instructions, the glossary, calculation methods and examples. **F6** moves between the tour and its highlighted control. To inspect a dialog, close the dialog before continuing the tour. The arrow keys, Home, End and Escape work in Tours and the CSV download menu.
+
+### Entering line uncertainty
+
+Choose a distribution in a cost row, then choose **Fit**. Start with a positive numeric or calculated base. This is an alternative way to enter the line’s existing percentage parameters. The saved percentages stay relative to the current base, so a later change in an equation or rate also scales the dollar range. Use **Undo** to reverse a saved fit.
+
+| Line distribution | Inputs | Interpretation |
+| --- | --- | --- |
+| Uniform, triangular, Beta-PERT | Minimum and maximum dollars spanning the base | Triangular and Beta-PERT use the base as mode. Beta-PERT uses a mode weight of four. |
+| Normal | Standard deviation in dollars or CV in percent | The base sets the underlying mean. Fit stores a symmetric two-standard-deviation span on each side. Negative line draws become zero. |
+| Fitted lognormal | P10 and P90 dollars or arithmetic mean and CV in percent | Fit stores both percentiles relative to the base. Percentiles are unbounded-tail reference points. The base remains the deterministic estimate. |
+| Legacy lognormal or fixed | Read-only explanation in Fit | Legacy lognormal keeps the base median. Fixed removes the line’s own draw. Shared variables and risk events can still affect its cost. |
+
+For a $100 base with bounds of $80 and $150, the means are $115 uniform, $110 triangular and $105 Beta-PERT. For a lognormal fit to P10 of $80 and P90 of $180, the implied median is $120. With mean and CV inputs, divide percentage CV by 100 first. Compute `sigma² = log(1 + CV²)` and `mu = log(mean) − sigma² / 2` on the log scale. See [NIST’s lognormal reference](https://www.itl.nist.gov/div898/handbook/eda/section3/eda3669.htm).
+
+### Entering discrete risk
+
+The risk register separates the probability of an event from the size of its cost if it occurs. For each mitigation case enter probability from 0 to 1 and conditional base-year costs. A uniform pair with equal bounds gives a fixed impact. The other choices are triangular or Beta-PERT with minimum, mode and maximum, or lognormal with P10/P90 or arithmetic mean and CV. Verify the active case, allocation shares and enabled layer. Do not include the same impact again in line or schedule assumptions.
+
+A 25% chance of a $40,000 conditional mean adds $10,000 to the BY point estimate. A trial samples occurrence once and uses one shared impact for the event’s allocations. FY escalation and WBS aggregation then operate on the allocations. The conditional mean and a particular run’s mean can differ substantially. Test different seeds and trial counts for long tails.
+
+### Version and rollback
+
+Back up complete working packages, other scenarios and evidence separately before changing versions. Earlier uniform event cases keep their flat fields and seeded behavior. The optional `impactSpec` field is version 1 for the other shapes. Use 5.4 or later for these files. The 5.3.1 import test rejects them because they lack the old uniform endpoints. Line fits keep the existing percentage fields. There is no bulk rewrite of stored scenarios.
+
+For rollback, close all tabs and open the 5.3.1 entry from `a34644f` in a fresh profile. Restore the pre-upgrade packages. Retain new event models separately for use with 5.4. A code rollback cannot recover deleted browser data or recreate pins. Generate a fresh training folder for each revision and verify its matching response headers.
+
+## Data handling and the 5.3.1 safeguards
 
 Use the **Privacy & sharing** panel and [data handling guide](SECURITY.md) before working with saved files. Use fictional data only. To share a result, **Charts → Download summary only** exports aggregate results without the editable model. The full decision report embeds the run’s editable estimate. For a backup, keep notes and documentation enabled. Turning that option off omits supporting notes and source documentation but keeps model inputs, names and identifiers. Editable lines CSV includes notes and uses UTF-8 with a byte order mark for Excel.
 
@@ -130,12 +162,17 @@ node tests/case-storage-safety.cjs
 node tests/case-export-safety.cjs
 node tests/case-demo.cjs
 node tests/case-policy.cjs
+node tests/case-sizing.cjs
+node tests/case-linefit.cjs
+node tests/case-riskinputs.cjs
+node tests/case-appearance.cjs
+node tests/case-guidance.cjs
 ```
 
-The reference test serves only the release files on loopback. Add `--live` to repeat the read-only checks against the public Pages site.
+The reference test serves only the release files on loopback. The public site can be on a different version. The default checks run locally. Set `CASE_OLD_ENTRY` to a preserved 5.3.1 HTML file to compare seeded uniform events and old-version rejection in the risk suite. Set the local `CASE_PRESENTER_CODE` to include the presenter route in the guidance suite. Keep the prompt value out of logs and source control.
 
 With the local presenter code in `CASE_PRESENTER_CODE`, run `node tests/case-presenter-ui.cjs` to exercise the locked tour. For matched offline measurements run `node tests/case-measure.cjs ../captures after-10000`. Set `CASE_HTML` to the starting file for the baseline and `CASE_TRIALS` to change sample count. The timing script creates separate profiles, measures a numeric edit and runs the edited model.
 
 ## What still needs work
 
-Additional distribution methods, new schedule simulation features, a full variable-unit algebra system and joint confidence were intentionally deferred. The interface retains specialized editors, the legacy detailed results and the original self-test harness. The new browser tests cover the workbench itself. Large-grid rendering remains on the main thread. The simulation already uses a worker with a chunked fallback. Human screen-reader evaluation, analyst timing, complete playback of every optional tour, Firefox and field performance on a published site remain open.
+The interface retains specialized editors, detailed results and the original self-test harness. Large-grid rendering remains on the main thread. The simulation uses a worker with a chunked fallback. Additional distribution families, independent schedule networks, full variable-unit algebra and joint confidence remain out of scope. Human screen-reader evaluation, real phones, analyst timing, Firefox, Safari and field performance on a published site still need review.
