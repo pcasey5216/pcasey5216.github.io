@@ -38,8 +38,13 @@ const entry = process.env.CASE_URL || pathToFileURL(path.resolve(__dirname,"../C
     });
     const baseline=await run();
     await open();
-    await p.click("#comparePinRun");
+    // Move focus before persistence completes, while Compare Runs is still open.
+    await p.evaluate(()=>{
+      document.querySelector("#comparePinRun").click();
+      document.querySelector("#tab-inputs").focus();
+    });
     await p.getByRole("button",{name:"Unpin",exact:true}).waitFor();
+    assert.equal(await p.evaluate(()=>document.activeElement.id),"tab-inputs");
     await p.getByRole("tab",{name:/WBS.*inputs/i}).click();
     const field=p.locator('#linesTbody [data-k="baseCost"]').first();
     await field.fill("150"); await field.press("Tab");

@@ -19,7 +19,8 @@ async function main() {
     const messages = [];
     page.on("pageerror", e=>messages.push(e.message));
     await page.goto(entry);
-    await page.addScriptTag({path:axePath});
+    // Install the local test library through Playwright, leaving the page policy enforced.
+    await page.evaluate(fs.readFileSync(axePath,"utf8"));
     const welcome = page.locator("#btnWelcomeClose");
     if(await welcome.isVisible()) await welcome.click();
     const click = id => page.locator(id).click();

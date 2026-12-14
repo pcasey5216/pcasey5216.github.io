@@ -24,7 +24,9 @@ const entry=process.env.CASE_URL || pathToFileURL(path.resolve(__dirname,"../Cos
     };
     const download=async id=>{
       const [d]=await Promise.all([p.waitForEvent("download"),click(id)]);
-      return fs.readFile(await d.path(),"utf8");
+      const file=await fs.readFile(await d.path(),"utf8");
+      if(d.suggestedFilename().endsWith(".csv")) assert.match(file,/^\uFEFF[^\uFEFF]/,"Excel CSV requires exactly one UTF-8 mark");
+      return file;
     };
     if(await p.locator("#btnWelcomeClose").isVisible()) await click("#btnWelcomeClose");
     const names=["=2+2","   @formula","+3+4","-9+2","'quoted","'=literal","\t=TEST",'<em id="case-data-only">note</em>',"製品, α"];

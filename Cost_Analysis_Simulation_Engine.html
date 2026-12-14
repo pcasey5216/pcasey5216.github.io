@@ -2,8 +2,13 @@
 <html lang="en">
 <head>
   <meta charset="utf-8" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; object-src 'none'; form-action 'none'; script-src 'sha256-TwtkuPXr/pX5yuCpwQm45tS0xX1+69Kxfg6bWtaE0IM='; script-src-attr 'none'; style-src 'unsafe-inline'; img-src data: blob:; worker-src blob:; frame-src 'self'; connect-src 'self'" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <title>CASE — Cost Analysis &amp; Simulation Engine (v5.3.0)</title>
+  <meta name="referrer" content="no-referrer" />
+  <meta name="description" content="Practice cost estimating with fictional data. Review costs by fiscal year, model uncertainty and compare simulated budgets in this browser." />
+  <link rel="canonical" href="https://pcasey5216.github.io/Cost_Analysis_Simulation_Engine.html" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 30'%3E%3Crect width='28' height='30' rx='5' fill='%23122e3b'/%3E%3Cpath fill='%2354d8bd' d='M1 6 15 0l12 5-14 6zM1 15l6-3 6 3 8-3.5 6 2.5-14 6zM1 24l6-3 6 3 8-3.5 6 2.5-14 6z'/%3E%3C/svg%3E" />
+  <title>CASE — Cost Analysis &amp; Simulation Engine (v5.3.1)</title>
   <style>
     :root{
       --bg:#0b1220; --panel:#101a33; --panel2:#0f1930; --text:#e8eefc; --muted:#a9b6d6;
@@ -739,6 +744,27 @@ body.layout-stack.layout-swap #cardInputs{ order: 2; }
       padding: 14px 16px;
       border-top: 1px solid rgba(255,255,255,0.08);
     }
+    #pkgExportBackdrop .modal{display:flex;flex-direction:column;max-height:92vh;max-height:92dvh;min-width:0}
+    #pkgExportBackdrop .modalBody{min-height:0;overflow:auto;overscroll-behavior:contain}
+    #pkgExportBackdrop .modalFooter{flex-wrap:wrap;padding:10px 12px}
+    #pkgExportBackdrop .modalFooter .btn{padding-inline:10px}
+    #pkgExportBackdrop .row{flex-wrap:wrap}
+    #pkgExportBackdrop .row>label{flex:1 1 225px;min-width:0}
+    #pkgExportBackdrop fieldset{flex:2 1 410px;min-width:0;margin:0;padding:0;border:0}
+    #pkgExportBackdrop legend{font-weight:600;margin-bottom:6px}
+    #pkgExportBackdrop .layerChecks{display:flex;flex-wrap:wrap;gap:8px}
+    #pkgExportBackdrop .layerChecks .chk{flex-direction:row;align-items:center;min-height:34px;margin:0}
+    #pkgExportBackdrop #pkgScope{line-height:1.45;margin-top:10px}
+    @media(max-width:540px){
+      #pkgExportBackdrop .modalFooter{display:grid;grid-template-columns:1fr 1.2fr;gap:6px}
+      #pkgExportBackdrop .modalFooter .btn{min-width:0;padding-inline:4px;white-space:normal}
+    }
+    #desk #deskActions #btnExport:has(small){display:flex;flex-direction:column;gap:0;padding:3px 7px}
+    #desk #deskActions #btnExport small{font:400 11px/1.3 "Segoe UI",Arial,sans-serif;color:#c2d7df}
+    #desk #briefingToolsCard #decisionSummaryDownload{width:100%;min-height:38px}
+    #desk #briefingToolsCard #decisionDownload{width:100%;color:var(--ink);background:white;border-color:#9badb7}
+    #desk #briefingToolsCard #decisionDownload:enabled:hover{background:#ecf7f5;color:var(--accent)}
+    #desk #briefingToolsCard .exportScope{margin:5px 0 10px;font-size:13px}
 
     @media (max-width: 720px){
       .wbsTree{ max-height: 280px; }
@@ -2401,9 +2427,40 @@ body.estimating .app {padding:0; width:100%; max-width:none; gap:0; display:bloc
   #desk #summaryGrid .v {font-size:14px;}
   #desk #runTables {padding:10px;}
 }
+
+#desk .desk-skip {position:absolute;inset-inline-start:var(--gutter);top:-150px;padding:8px 14px;background:white;color:#00544a;z-index:200;}
+#desk .desk-skip:focus {top:8px;outline:3px solid #007967;}
+#desk #caseNotice {display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:34px;
+  padding:0 var(--gutter);background:#e2f0ef;border-bottom:1px solid #bed6d4;color:#294952;font-size:13px;line-height:1.35;}
+#desk #caseNotice strong {color:#064f49;margin-right:8px;}
+#desk #casePrivacy {font:600 13px/1.35 "Segoe UI",Arial,sans-serif;min-height:32px;background:none;border:none;
+  color:#075a52;padding:4px 0 4px 6px;text-decoration:underline;text-underline-offset:3px;}
+#desk #casePrivacyPanel {box-sizing:border-box;color:var(--ink);background:white;padding:0;border:1px solid #81959e;border-radius:8px;
+  font-size:15px;line-height:1.52;max-height:85vh;max-height:85dvh;width:min(94vw,650px);overflow:auto;overscroll-behavior:contain;scroll-padding-top:70px;}
+#casePrivacyPanel::backdrop {background:rgb(10 30 40 / .58);}
+#casePrivacyPanel header {position:sticky;top:0;display:flex;align-items:center;justify-content:space-between;gap:12px;background:white;border-bottom:1px solid #ccd7df;padding:12px 20px;}
+#desk #casePrivacyPanel h2 {font-size:20px;line-height:1.25;margin:0;}
+#desk #casePrivacyPanel h3 {font-size:16px;margin:18px 0 0;color:#07584e;}
+#casePrivacyPanel .privacy-copy {padding:10px 20px 20px;}
+#casePrivacyPanel p {margin:6px 0 10px;}
+#casePrivacyPanel a {color:#00635b;text-underline-offset:3px;}
+#desk #casePrivacyPanel a:focus-visible {outline:3px solid #1665a6;}
+#desk #comparisonDisclosure {color:var(--muted);font-size:13px;}
+@media(max-width:680px){
+  #desk #caseNotice {padding-block:5px;font-size:12px;gap:6px;}
+  #desk #caseNotice strong {display:block;}
+  #desk #casePrivacy {white-space:normal;font-size:12px;max-width:92px;min-height:40px;}
+}
+@media(forced-colors:active){
+  #desk [role=tab][aria-selected=true]{border-bottom:4px solid Highlight;}
+  #desk :is(button,input,select,summary,a):focus-visible{outline:3px solid Highlight;}
+}
 /* End CASE workbench css */
   </style>
   <style>
+    #desk #storageRecovery:not([hidden]){display:flex;align-items:center;flex-wrap:wrap;gap:8px 15px;background:#fff2de;color:#693404;padding:10px var(--gutter);border-bottom:1px solid #c58a38;line-height:1.5;}
+    #desk #storageRecovery span{flex:1 1 360px;}
+    #desk #storageRecovery button{white-space:normal;}
     #estimateInspector{width:min(46rem,94vw);max-height:86vh;overflow:auto;color:var(--text);background:var(--panel,#182134);border:1px solid var(--border,#667085);border-radius:14px;padding:1.25rem}
     #estimateInspector::backdrop{background:rgba(0,0,0,.55)}
     #estimateInspector header,.traceLinks{display:flex;align-items:center;justify-content:space-between;gap:.6rem;flex-wrap:wrap}
@@ -2421,7 +2478,7 @@ body.estimating .app {padding:0; width:100%; max-width:none; gap:0; display:bloc
         <div class="logo" aria-hidden="true"></div>
         <div class="titleWrap">
           <h1>CASE</h1>
-          <div class="sub">Cost Analysis &amp; Simulation Engine • schedule phasing + risk simulation • <span class="pill">v5.3.0</span></div>
+          <div class="sub">Cost Analysis &amp; Simulation Engine • schedule phasing + risk simulation • <span class="pill">v5.3.1</span></div>
         </div>
       </div>
 
@@ -2782,7 +2839,7 @@ body.estimating .app {padding:0; width:100%; max-width:none; gap:0; display:bloc
                   <button class="btn ghost" id="btnScenarioDelete">Delete</button>
                 </div>
                 <div style="display:flex; gap:8px; flex-wrap:wrap; justify-content:flex-end">
-                  <button class="btn" id="btnScenarioExport">Export JSON</button>
+                  <button class="btn" id="btnScenarioExport" aria-describedby="modelExportScope">Export JSON</button>
                   <button class="btn" id="btnScenarioImport">Import JSON</button>
                   <input type="file" id="scenarioFile" accept="application/json" style="display:none"/>
                 </div>
@@ -2793,7 +2850,7 @@ body.estimating .app {padding:0; width:100%; max-width:none; gap:0; display:bloc
                   <div class="pill" title="Scenario Package = Settings + Lines + Active WBS template (if set).">Scenario Package</div>
                 </div>
                 <div style="display:flex; gap:8px; flex-wrap:wrap; justify-content:flex-end">
-                  <button class="btn" id="btnPackExport" title="Export a shareable scenario package (optionally includes settings, variables, inflation indices, and WBS selection) as JSON.">Export Package</button>
+                  <button class="btn" id="btnPackExport" aria-describedby="modelExportScope" title="Review the editable inputs and choose what to include in the package.">Export Package</button>
                   <button class="btn" id="btnPackImport" title="Import a scenario package JSON (or legacy pack) or a CSV of cost lines.">Import Package/CSV</button>
                   <input type="file" id="packFile" accept=".json,.csv,application/json,text/csv" style="display:none"/>
                 </div>
@@ -2805,12 +2862,13 @@ body.estimating .app {padding:0; width:100%; max-width:none; gap:0; display:bloc
                 </div>
                 <div style="display:flex; gap:8px; flex-wrap:wrap; justify-content:flex-end">
                   <button class="btn" id="btnExampleLoadLcc" title="Add the full program LCC example scenarios (Baseline / Conservative / Aggressive) and load Baseline.">Load full program LCC example</button>
-                  <button class="btn ghost" id="btnReviewPackExport" title="Download a review pack JSON containing all example scenarios and a short reviewer README.">Export review pack</button>
+                  <button class="btn ghost" id="btnReviewPackExport" aria-describedby="modelExportScope" title="Download a review pack JSON containing all example scenarios and a short reviewer README.">Export review pack</button>
                 </div>
               </div>
 
 
 
+              <p class="hint" id="modelExportScope">JSON and review packs can include complete inputs and notes. Review the contents before sharing. For totals alone, use Charts and select <b>Download summary only</b>.</p>
               <div class="hint" style="margin-top:10px">
                 The working estimate autosaves in this browser. Save a named scenario to keep a separate copy.
               </div>
@@ -3038,7 +3096,10 @@ body.estimating .app {padding:0; width:100%; max-width:none; gap:0; display:bloc
           </details>
 
           <div style="height:12px"></div>
-          <div hidden id="storageRecovery" role="alert">Browser storage failed. Download the current editable model before closing this page. <button class="btn" id="btnStorageRecovery">Download recovery package</button></div>
+          <div hidden id="storageRecovery" role="alert">
+            <span id="storageNotice">Browser storage failed. Download the current model before closing this tab.</span>
+            <button class="btn" id="btnStorageRecovery" title="Save a private copy of the current model including notes and assumptions.">Download recovery package</button>
+          </div>
           <div class="status warn" id="statusBox">
             <div role="status" aria-live="polite" aria-atomic="true">
               <strong>Ready.</strong>
@@ -3058,9 +3119,9 @@ body.estimating .app {padding:0; width:100%; max-width:none; gap:0; display:bloc
               <div class="row" style="justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap">
                 <div class="small muted" id="diagSub">Boot checks, wiring, docs coverage, and last run status.</div>
                 <div class="row" style="gap:8px; flex-wrap:wrap">
-                  <button class="btn sm ghost" id="btnDiagCopy" title="Copy diagnostic report to clipboard">Copy report</button>
-                  <button class="btn sm ghost" id="btnDiagReset" title="Clear saved data for this tool (localStorage).">Reset saved data</button>
-                  <button class="btn sm ghost" id="btnSelfCheck" title="Run the built-in self-test suite (no data leaves the page).">Self-check</button>
+                  <button class="btn sm ghost" id="btnDiagCopy" title="Copy version, checks and error counts without model data, error messages or file paths">Copy status only</button>
+                  <button class="btn sm ghost" id="btnDiagReset" title="Review what will be removed from this browser before clearing CASE data.">Reset saved data</button>
+                  <button class="btn sm ghost" id="btnSelfCheck" title="Run the built-in self-test with a separate fictional model.">Self-check</button>
                 </div>
               </div>
               <pre id="diagPre"></pre>
@@ -3076,9 +3137,9 @@ body.estimating .app {padding:0; width:100%; max-width:none; gap:0; display:bloc
         </div>
 
         <div class="footerNote">
-          <span>Autosaves locally in your browser (no data leaves the page).</span>
+          <span>Use fictional data only. This browser can retain your estimates.</span>
           <span class="pill">FY = Oct 1 – Sep 30</span>
-          <span class="pill" id="buildPill">v5.3.0</span>
+          <span class="pill" id="buildPill">v5.3.1</span>
         </div>
       </div>
 
@@ -3235,7 +3296,7 @@ body.estimating .app {padding:0; width:100%; max-width:none; gap:0; display:bloc
 
 <div class="card" style="border-radius: 16px" id="briefingToolsCard">
               <div class="cardHeader">
-                <h2>Briefing tools</h2>
+                <h2>Funding decision</h2>
                 <div class="pill" id="briefingNote">Budget probability + top drivers</div>
               </div>
               <div class="cardBody">
@@ -3267,9 +3328,12 @@ body.estimating .app {padding:0; width:100%; max-width:none; gap:0; display:bloc
                 <div class="row" style="align-items:flex-end;margin-top:12px">
                   <label>Funding percentile<input id="decisionPercentile" type="number" min="0" max="100" step="1" value="80"></label>
                   <label>Contingency reference<select id="decisionReference"><option value="pe">Point estimate</option><option value="mean">Expected cost</option></select></label>
-                  <button class="btn" id="decisionDownload" type="button">Download decision report</button>
                 </div>
                 <p id="decisionSummary" class="small" aria-live="polite"></p>
+                <button class="btn primary" id="decisionSummaryDownload" type="button" aria-describedby="summaryScope" disabled>Download summary only</button>
+                <p id="summaryScope" class="hint exportScope">Totals, budget and coverage with dollar basis and sampling details. No names, notes or editable model.</p>
+                <button class="btn" id="decisionDownload" type="button" aria-describedby="decisionScope" disabled>Download decision report</button>
+                <p id="decisionScope" class="hint exportScope"><b>Includes the editable model</b> with names, notes and assumptions. Review before sharing.</p>
 
                 <div style="height:12px"></div>
 
@@ -3462,16 +3526,16 @@ body.estimating .app {padding:0; width:100%; max-width:none; gap:0; display:bloc
                 <h2>Results table</h2>
                                 <div class="row" style="justify-content:flex-end; gap:8px; align-items:center">
                   <details class="menuDetails" id="dlMenu">
-                    <summary class="btn sm ghost" title="Download CSV files for specific sections.">Download CSV ▾</summary>
+                    <summary class="btn sm ghost" title="CSV files can include inputs, identifiers and notes. For totals alone, use Download summary only.">Download CSV with details ▾</summary>
                     <div class="menuPanel" role="menu" aria-label="Download CSV menu">
-                      <button class="menuItem" id="btnDlSummary" role="menuitem">Summary CSV</button>
+                      <button class="menuItem" id="btnDlSummary" role="menuitem">Summary CSV with run details</button>
                       <button class="menuItem" id="btnDlFY" role="menuitem">FY profile CSV</button>
                       <button class="menuItem" id="btnDlLines" role="menuitem">Editable cost lines CSV</button>
                       <button class="menuItem" id="btnDlLineResults" role="menuitem">Per-line results CSV</button>
                       <button class="menuItem" id="btnDlWbs" role="menuitem">WBS roll-up CSV</button>
                       <button class="menuItem" id="btnDlWbsFy" role="menuitem">WBS by FY CSV</button>
                       <div class="menuSep" aria-hidden="true"></div>
-                      <button class="menuItem" id="btnDlFull" role="menuitem">Full results CSV</button>
+                      <button class="menuItem" id="btnDlFull" role="menuitem">Full CSV with inputs and notes</button>
                     </div>
                   </details>
                   <button class="btn" id="btnCopySummary" title="Copy summary metrics as tab-separated text.">Copy summary</button>
@@ -3738,7 +3802,7 @@ body.estimating .app {padding:0; width:100%; max-width:none; gap:0; display:bloc
      * CASE — Cost Analysis & Simulation Engine (v5.1.0-presenterDemo)
      * - Fixed correlation implementation (supports negative ρ when valid).
      * - Date parsing and FY mapping are UTC-stable.
-     * - LocalStorage stays small (results arrays are not persisted).
+     * - Large run evidence uses a separate IndexedDB store.
      *********************/
 
     const $ = (sel, el=document) => el.querySelector(sel);
@@ -3783,7 +3847,7 @@ body.estimating .app {padding:0; width:100%; max-width:none; gap:0; display:bloc
     }
 
 // ---------- Diagnostics (Pass 1: boot/run reliability) ----------
-    const DIAG_BUILD = "v5.3.0";
+    const DIAG_BUILD = "v5.3.1";
     const diag = {
       build: DIAG_BUILD,
       lastSelfCheckAt: null,
@@ -3967,33 +4031,74 @@ body.estimating .app {padding:0; width:100%; max-width:none; gap:0; display:bloc
       }
     }
 
-    function resetSavedData(){
-      if(!diagnosticChild)clearComparisonEvidence();
+    async function resetSavedData(){
+      if(diagnosticChild || !storageAccess.canReset()) return;
+      const ok = confirm("Permanently delete this CASE edition’s saved work from this browser profile?\n\nThis clears the working estimate, named scenarios, older CASE saves, preferences and this page’s recent and pinned runs. It cancels active work and reloads the starter model. Other open tabs of this edition may also lose unsaved edits.\n\nExport anything you need and close the other tabs first. Files you downloaded and other browser profiles are unaffected. This cannot be undone.");
+      if(!ok || !storageAccess.canReset()) return;
+      storageAccess.resetting = true;
+      clearTimeout(_saveTimer);
+      _saveTimer = null;
+      cancelSimulation(false);
+      const deskRoot = $("#desk");
+      deskRoot.inert = true;
+      setStatus("warn", "Clearing CASE data…", "Wait for the starter model to reopen.");
       try{
-        // Keys used by the tool
-        const keys = [
-          "case_v4_0_state",
-          "case_v4_0_ui_prefs",
-          "case_v4_0_scenarios",
-          "case_v4_0_scenario_selected",
-          // legacy keys (for seamless upgrades)
-          "costtool_v1_0_state",
-          "costtool_v0_9_state",
-          "costtool_v1_0_ui_prefs",
-          "costtool_v1_scenarios",
-          "costtool_v1_scenario_selected",
-          "costtool_wbs_collapsed"
-        ];
-        for(const k of keys) localStorage.removeItem(k);
-      }catch{}
-      // In-memory resets (safe)
-      try{ lastResultsFull = null; }catch{}
-      diag.lastRunAt = null;
-      diag.lastRunOk = null;
-      diag.lastRunMs = null;
-      diag.lastError = null;
-      setStatusFallback("good","Reset complete.","Saved data cleared. Reload the page for a clean start.");
-      renderDiagnostics(true);
+        // Finish existing transactions first. Do not erase named scenarios if
+        // the browser denied access to the run store.
+        await clearComparisonEvidence();
+        const keys = [LS_KEY, LS_KEY_OLD, LS_KEY_OLD2, UI_PREF_KEY, UI_PREF_KEY_OLD,
+          SCN_KEY, SCN_KEY_OLD, SCN_SEL_KEY, SCN_SEL_KEY_OLD, WBS_COLLAPSE_KEY,
+          "CET_helpLastSectionId", "case_v460_welcome_seen", "case_v460_welcome_never",
+          "case_v460_banner_dismissed"];
+        sessionStorage.removeItem("case_v460_welcome_skip_once");
+        for(const key of keys) localStorage.removeItem(key);
+        if(keys.some(key=>localStorage.getItem(key)!==null) || sessionStorage.getItem("case_v460_welcome_skip_once")!==null){
+          throw new Error("Some saved data remains.");
+        }
+        // Notify other copies only after verified deletion. No model data or
+        // permanent identifiers are attached to this transient notification.
+        localStorage.setItem(RESET_SIGNAL,"cleared");
+        localStorage.removeItem(RESET_SIGNAL);
+      }catch{
+        deskRoot.inert = false;
+        storageAccess.resetting = false;
+        storageAccess.resetFailed = true;
+        storageAccess.notice("Reset incomplete. Some data may remain. Saving is paused. Download any work to keep, then retry Reset saved data or check browser storage permissions.");
+        setStatus("bad", "Reset incomplete.", "Verify browser storage access before trying again.");
+        return;
+      }
+      finishStorageReset();
+    }
+
+    function finishStorageReset(){
+      // No debounce, undo action, worker or later edit may repopulate a
+      // just-cleared store. Reload also discards every open editor and cache.
+      storageAccess.resetting = true;
+      clearTimeout(_saveTimer);
+      cancelSimulation(false);
+      state = defaultState();
+      lastResultsFull = null;
+      _undoStack.length = _redoStack.length = 0;
+      if(tour._beforeUnload) window.removeEventListener("beforeunload",tour._beforeUnload);
+      const message = document.createElement("p");
+      message.setAttribute("role","status");
+      message.textContent = "Saved CASE data cleared. Reopening the starter estimate…";
+      document.body.replaceChildren(message);
+      location.reload();
+    }
+
+    // Never include arbitrary error text, paths, model inputs or document locations
+    // in a clipboard handoff. Local diagnostics retain the detailed trace.
+    function diagnosticStatusText(){
+      const result=ok=>ok===true?"passed":ok===false?"failed":"not completed";
+      return [
+        "CASE "+DIAG_BUILD,
+        "Startup "+result(diag.bootOk),
+        "Latest estimate "+result(diag.lastRunOk),
+        "Engine test "+result(diag.lastSelfTest?.pass),
+        "Warnings "+(Number(diag.warningsCount)||0),
+        "Errors "+(Number(diag.errorsCount)||0)
+      ].join("\n");
     }
 
     function diagReport(){
@@ -5811,6 +5916,101 @@ function fyStartUTC(fy){
     const LS_KEY_OLD2 = "costtool_v0_9_state";
     const UI_PREF_KEY = "case_v4_0_ui_prefs";
     const UI_PREF_KEY_OLD = "costtool_v1_0_ui_prefs";
+    const SCN_KEY = "case_v4_0_scenarios";
+    const SCN_SEL_KEY = "case_v4_0_scenario_selected";
+    const SCN_KEY_OLD = "costtool_v1_scenarios";
+    const SCN_SEL_KEY_OLD = "costtool_v1_scenario_selected";
+    const RESET_SIGNAL = "case_v4_0_reset";
+
+    // The working estimate and scenario library share one browser namespace.
+    // Serialize writers with Web Locks. Compare saved snapshots too, including
+    // older tabs that predate locking and browsers without the Locks API.
+    const storageAccess = (() => {
+      const watched = [LS_KEY, SCN_KEY, LS_KEY_OLD, LS_KEY_OLD2, SCN_KEY_OLD];
+      const baseline = new Map();
+      let release, suspended = false, conflict = false, inaccessible = false;
+      function notice(message){
+        $("#storageNotice").textContent = message;
+        $("#storageRecovery").hidden = false;
+      }
+      function pause(){
+        conflict = true;
+        notice("Saving paused in this tab. Another CASE tab is open or saved data changed. Download any local edits before closing the other tabs and reloading this one. Recovery files include private model details.");
+        $("#btnDiagReset").disabled = true;
+      }
+      function unchanged(){
+        if(conflict || suspended || inaccessible || access.resetting) return false;
+        for(const [key,raw] of baseline){
+          if(localStorage.getItem(key)!==raw){ pause(); return false; }
+        }
+        return true;
+      }
+      const access = {
+        resetting:false, resetFailed:false, notice,
+        canWrite(){
+          if(access.resetFailed) return false;
+          try{ return unchanged(); }
+          catch{ showStorageFailure("Browser storage is unavailable."); return false; }
+        },
+        canReset(){ return !conflict && !suspended && !access.resetting && (access.resetFailed || access.canWrite()); },
+        write(key,value){
+          if(!access.canWrite()) return false;
+          localStorage.setItem(key,value);
+          if(baseline.has(key)) baseline.set(key,value);
+          return true;
+        }
+      };
+      function acquire(){
+        if(diagnosticChild || !navigator.locks) return Promise.resolve();
+        suspended = true;
+        return new Promise(resolve=>{
+          navigator.locks.request(LS_KEY, {ifAvailable:true}, lock=>{
+            suspended = false;
+            if(!lock){ pause(); resolve(); return; }
+            const held = new Promise(done=>{ release=done; });
+            access.canWrite();
+            resolve();
+            return held;
+          }).catch(()=>{
+            suspended = false;
+            pause();
+            resolve();
+          });
+        });
+      }
+      if(!diagnosticChild){
+        try{ for(const key of watched) baseline.set(key,localStorage.getItem(key)); }
+        catch{
+          inaccessible = true;
+          notice("Browser storage is unavailable. Download a recovery package to keep your work.");
+        }
+        window.addEventListener("storage", event=>{
+          if(event.key===RESET_SIGNAL && event.newValue==="cleared" && !access.resetting){
+            // Keep the tab that initiated reset as writer after both reload.
+            try{ sessionStorage.setItem(RESET_SIGNAL,"other"); }catch{}
+            finishStorageReset();
+            return;
+          }
+          if(event.key===null || watched.includes(event.key)) access.canWrite();
+        });
+        window.addEventListener("pagehide",()=>{
+          suspended = true;
+          release?.();
+          release = null;
+        });
+        window.addEventListener("pageshow", event=>{
+          if(event.persisted){ suspended=false; acquire().then(()=>access.canWrite()); }
+        });
+      }
+      try{
+        if(!diagnosticChild && sessionStorage.getItem(RESET_SIGNAL)==="other"){
+          sessionStorage.removeItem(RESET_SIGNAL);
+          pause();
+        }
+      }catch{}
+      access.ready = conflict || inaccessible ? Promise.resolve() : acquire();
+      return access;
+    })();
 
     function defaultModelSettings(){
       return {
@@ -6337,8 +6537,19 @@ if(typeof s.layers.costUnc === "undefined") s.layers.costUnc = true;
       deskSchedule();
       if(stamp.textContent !== label) stamp.textContent = label;
       stamp.title = meta?.runId || "";
-      button.textContent = edited ? "Export prior run" : "Export";
-      button.title = !meta ? "Download an editable scenario package." : edited ? "Export the displayed run with its original inputs. Choose Run to estimate current edits." : "Download the displayed run as CSV.";
+      const exportLabel = edited ? "Export prior CSV" : meta ? "Export CSV" : "Export";
+      if(button.dataset.exportLabel !== exportLabel){
+        button.dataset.exportLabel = exportLabel;
+        button.textContent = exportLabel;
+        if(meta){
+          const scope = document.createElement("small");
+          scope.textContent = "Inputs + notes";
+          button.append(scope);
+        }
+      }
+      button.title = !meta ? "Review an editable scenario package." :
+        (edited ? "CSV of the prior run, excluding unsimulated edits. " : "CSV of the completed run. ") +
+        "Includes model inputs, IDs and notes. For totals alone, use Download summary only in Charts.";
     }
 
     function loadState(){
@@ -6373,8 +6584,7 @@ if(typeof s.layers.costUnc === "undefined") s.layers.costUnc = true;
           lastRankMeta: state.lastRankMeta || null,
           lastWbs: state.lastWbs || null
         };
-        localStorage.setItem(LS_KEY, JSON.stringify(slim));
-        return true;
+        return storageAccess.write(LS_KEY, JSON.stringify(slim));
       }catch{ showStorageFailure("Autosave failed."); return false; }
     }
 
@@ -6692,6 +6902,52 @@ if(typeof s.layers.costUnc === "undefined") s.layers.costUnc = true;
       return out;
     }
 
+    // This remains an editable model, not an anonymous summary. Project the
+    // supported calculation fields instead of trying to guess every name
+    // under which an import may have nested comments or supporting material.
+    function packageCalculationInputs(model){
+      const pick=(record,keys)=>Object.fromEntries(keys
+        .filter(k=>Object.hasOwn(record,k) && (record[k]===null || ["string","number","boolean"].includes(typeof record[k])))
+        .map(k=>[k,record[k]]));
+      const fyValues=values=>pick(values,Object.keys(values).filter(k=>/^FY\d{4}$/i.test(k.trim())));
+      const out=pick(model,["name","wbsTemplateId"]);
+      out.lines=model.lines.map(line=>{
+        const row=pick(line,["id","name","wbs","appn","baseCost","baseMode","baseExpr","fyDriver",
+          "scheduleEffect","extensionAnnualBY","dist","lowPct","highPct","start","end","phase",
+          "rampPct","skew","corrGroup","inflRule"]);
+        if(line.phasing){
+          row.phasing=pick(line.phasing,["type","start","end","rampPct","skew"]);
+          if(line.phasing.fy) row.phasing.fy=fyValues(line.phasing.fy);
+        }
+        return row;
+      });
+      if(model.vars) out.vars=model.vars.map(v=>{
+        const row=pick(v,["id","name","type","value","unit","basis","byFY","byFYConfirmed","dist","lowPct","highPct"]);
+        if(v.series) row.series=fyValues(v.series);
+        return row;
+      });
+      if(model.inflationTables){
+        out.inflationTables=Object.fromEntries(Object.entries(model.inflationTables).map(([appn,table])=>
+          [appn,{...pick(table,["label"]),levels:fyValues(table.levels || {})}]));
+      }
+      const s=model.settings;
+      if(s){
+        const settings=pick(s,["iterations","seed","sampling","corrMode","rho","rhoA","rhoB","rhoC","baseYearFY","outputBasis","distPreview"]);
+        if(s.layers) settings.layers=pick(s.layers,Object.keys(defaultModelSettings().layers));
+        if(s.scheduleCase) settings.scheduleCase=pick(s.scheduleCase,["probability","slipYears","extraYears"]);
+        if(s.riskEvents) settings.riskEvents=s.riskEvents.map(event=>{
+          const risk=pick(event,["id","name","activeCase"]);
+          for(const key of ["untreated","mitigated"]){
+            if(event[key]) risk[key]=pick(event[key],["probability","low","high"]);
+          }
+          if(event.allocations) risk.allocations=event.allocations.map(a=>pick(a,["id","wbs","appn","fy","percent"]));
+          return risk;
+        });
+        out.settings=settings;
+      }
+      return out;
+    }
+
     function buildScenarioPackageFromState(st, opts={}){
       const incSettings = (opts.includeSettings !== false);
       const incVars = (opts.includeVars !== false);
@@ -6726,7 +6982,7 @@ if(typeof s.layers.costUnc === "undefined") s.layers.costUnc = true;
           wbsSelection: !!incWbs,
           notes: !!incNotes
         },
-        scenario
+        scenario:incNotes ? scenario : packageCalculationInputs(scenario)
       };
       if(incNotes && notes) pkg.notes = notes;
       return pkg;
@@ -6769,6 +7025,7 @@ if(typeof s.layers.costUnc === "undefined") s.layers.costUnc = true;
 
       $("#pkgName").value = state.workspaceIdentity?.name || state.provenance?.packageName || "Scenario Package";
       $("#pkgNotes").value = state.provenance?.notes || "";
+      $("#pkgExportBackdrop .modalBody").scrollTop=0;
       renderPkgExportJson();
     }
 
@@ -6777,6 +7034,7 @@ if(typeof s.layers.costUnc === "undefined") s.layers.costUnc = true;
       if(!back) return;
       back.style.display = "none";
       _pkgExportObj = null;
+      for(const id of ["pkgName","pkgNotes","pkgJson"]) document.getElementById(id).value="";
       syncBodyScrollLock();
     }
 
@@ -6795,6 +7053,10 @@ if(typeof s.layers.costUnc === "undefined") s.layers.costUnc = true;
     function renderPkgExportJson(){
       try{
         const opts = getPkgExportOpts();
+        $("#pkgNotes").disabled=!opts.includeNotes;
+        $("#pkgScope").textContent = opts.includeNotes
+          ? "Includes notes and supporting records from the selected sections. A complete package can also include a comparison model. Review the JSON before sharing."
+          : "Names, IDs, formulas, dates and prices remain. Excludes notes, line documentation, risk, schedule and correlation commentary, prior source records and the comparison model.";
         const pkg = buildScenarioPackageFromState(state, opts);
         _pkgExportObj = pkg;
         const ta = $("#pkgJson");
@@ -6804,6 +7066,7 @@ if(typeof s.layers.costUnc === "undefined") s.layers.costUnc = true;
         const ta = $("#pkgJson");
         if(ta) ta.value = "ERROR: " + (e?.message||String(e));
       }
+      $("#btnPkgExportDownload").disabled=$("#btnPkgExportCopy").disabled=!_pkgExportObj;
     }
 
     async function copyPkgExportJson(){
@@ -7160,11 +7423,6 @@ if(typeof s.layers.costUnc === "undefined") s.layers.costUnc = true;
       setStatus("good","Import applied.","Your inputs were updated. Press Run to refresh outputs.");
     }
 // -------- Scenario Manager (localStorage) --------
-    const SCN_KEY = "case_v4_0_scenarios";
-    const SCN_SEL_KEY = "case_v4_0_scenario_selected";
-    const SCN_KEY_OLD = "costtool_v1_scenarios";
-    const SCN_SEL_KEY_OLD = "costtool_v1_scenario_selected";
-
     // -------- WBS Template Library (MIL-STD-881F) --------
     const WBS_TEMPLATES = {
       mil881f_appB_electronics_avionics_generic: {
@@ -7758,7 +8016,10 @@ function safeParseJSON(raw){
     function saveScenarios(list){
       if(scenarioReadFailed){ showStorageFailure("Scenario save failed."); return false; }
       try{
-        localStorage.setItem(SCN_KEY, JSON.stringify(list));
+        if(!storageAccess.write(SCN_KEY, JSON.stringify(list))){
+          setStatus("warn","Scenario not saved.","Download a recovery package to keep local edits.");
+          return false;
+        }
         return true;
       }catch(e){
         showStorageFailure("Scenario save failed.");
@@ -7824,7 +8085,7 @@ function safeParseJSON(raw){
       try{ return localStorage.getItem(SCN_SEL_KEY) ?? localStorage.getItem(SCN_SEL_KEY_OLD) ?? ""; }catch{ return ""; }
     }
     function setSelectedScenarioId(id){
-      try{ localStorage.setItem(SCN_SEL_KEY, id || ""); }catch{}
+      try{ storageAccess.write(SCN_SEL_KEY, id || ""); }catch{}
     }
 
     function scenarioNameDefault(){
@@ -12132,7 +12393,7 @@ renderHealth();
             })
           : null;
 
-        localStorage.setItem(UI_PREF_KEY, JSON.stringify({
+        storageAccess.write(UI_PREF_KEY, JSON.stringify({
           activeStep: isWorkflowStep(state.uiPrefs.activeStep) ? state.uiPrefs.activeStep : "setup",
           showAdvanced: !!state.uiPrefs.showAdvanced,
           focusMode: !!state.uiPrefs.focusMode,
@@ -13819,7 +14080,7 @@ function renderResultsTables(summary, fy){
       const peLine = (isFiniteNumber(summary.pe) && isFiniteNumber(summary.pePctl))
         ? ` Point estimate ${fmtMoneyFull(summary.pe)} sits at P${Math.round(summary.pePctl*100)}.`
         : "";
-      el.textContent = `P80 means there is an 80% chance total cost will be at or below ${p80}. Buffer (P80−P50): ${buf}. Spread (P90−P10): ${spread}.${peLine}`;
+      el.textContent = `Simulated P80 is ${p80}. For at least 80% trial coverage, use ≥80% under Funding decision. P80 minus P50 is ${buf}. The P90 to P10 spread is ${spread}.${peLine}`;
     }
 
     function renderKpiExtras(summary){
@@ -14297,7 +14558,7 @@ function renderResultsTables(summary, fy){
     }
     function saveWbsCollapsed(){
       try{
-        localStorage.setItem(WBS_COLLAPSE_KEY, JSON.stringify(Array.from(wbsCollapsed)));
+        storageAccess.write(WBS_COLLAPSE_KEY, JSON.stringify(Array.from(wbsCollapsed)));
       }catch{}
     }
 
@@ -15687,7 +15948,9 @@ try{ renderConvergenceAdvisor(res.conv, res.meta ? res.meta.iterations : null); 
       renderStepper();
     }
 
-        function downloadTextFile(text, filename, mime="text/csv;charset=utf-8"){
+    function downloadTextFile(text, filename, mime="text/csv;charset=utf-8"){
+      // Windows Excel uses the byte order mark to recognize UTF-8 on a direct open.
+      if(/^text\/csv(?:;|$)/i.test(mime) && !text.startsWith("\uFEFF")) text="\uFEFF"+text;
       const blob = new Blob([text], {type:mime});
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
@@ -15742,10 +16005,44 @@ try{ renderConvergenceAdvisor(res.conv, res.meta ? res.meta.iterations : null); 
       const d=selectedDecision(res);
       const canExport=!!res?.meta?.inputs && Number.isFinite(d?.funding);
       $("#decisionDownload").disabled=!canExport;
+      $("#decisionSummaryDownload").disabled=!canExport;
       if(!res?.meta?.inputs){ label.textContent="Run the model to prepare a reproducible decision report."; return; }
       if(!d){ label.textContent="Enter a whole percentile from 0 to 100."; return; }
       label.textContent=canExport ? "P"+d.percentile+" funding "+decisionMoney(d.funding)+" · Contingency "+decisionMoney(d.contingency)+" "+res.meta.outputBasis + (Number.isFinite(d.floor) ? " · Minimum for ≥"+d.percentile+"% coverage "+decisionMoney(d.floor) : " · Rerun to verify coverage") :
         "This summary does not contain the selected percentile. Rerun to restore the trial distribution.";
+    }
+    // A deliberately separate, one-way briefing export. Never copy a report,
+    // chart SVG, model object, user text or file name into this document.
+    function downloadDecisionSummary(){
+      const res=getLastResultsForExport(), d=selectedDecision(res), meta=res?.meta;
+      if(!meta?.inputs || !Number.isFinite(d?.funding)) return;
+      const money=decisionMoney, s=res.summary;
+      const basis=meta.outputBasis==="TY"?"Then-year":meta.outputBasis==="BY"?"Base-year":"Unavailable";
+      const sampling=meta.sampling==="LHS"?"Latin hypercube":meta.sampling==="MC"?"Monte Carlo":"Unavailable";
+      const version=typeof meta.engineVersion==="string" && /^v\d+\.\d+\.\d+$/.test(meta.engineVersion) ? meta.engineVersion : "version unrecorded";
+      const baseFY=Number.isInteger(meta.baseYearFY) ? "FY"+meta.baseYearFY : "unrecorded";
+      const samples=Number.isSafeInteger(meta.iterations) ? meta.iterations.toLocaleString("en-US") : "Unrecorded";
+      const hasTrials=!!res.totals?.length;
+      const covered=hasTrials && d.budget!==null ? upperBound(res.totals,d.budget) : null;
+      const coverage=covered===null ? (d.budget===null ? "Budget not entered" : "Rerun for coverage") :
+        (100*covered/res.totals.length).toFixed(4)+"% ("+covered.toLocaleString("en-US")+" of "+res.totals.length.toLocaleString("en-US")+")";
+      const rows=[
+        ["Point estimate",money(s.pe)],["Mean",money(s.mean)],
+        ...[...new Set([50,80,90,d.percentile])].sort((a,b)=>a-b).map(p=>["P"+p,money(p===d.percentile ? d.funding : s["p"+p])]),
+        ["Contingency at P"+d.percentile+" relative to "+(d.reference==="mean"?"mean":"point estimate"),money(d.contingency)],
+        ["Minimum for ≥"+d.percentile+"% coverage",money(d.floor)],
+        ["Budget",d.budget===null?"Not entered":money(d.budget)],["Trials at or below budget",coverage]
+      ];
+      const html='<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'+
+        '<title>CASE funding summary</title><style>body{max-width:44rem;margin:2rem auto;padding:0 1rem;font:16px/1.45 system-ui;color:#192f3d}'+
+        'h1{font-size:1.6rem;margin:0}table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}caption{font-weight:700;text-align:left;background:#eff5f6;padding:.6rem}'+
+        'th,td{text-align:left;vertical-align:top;padding:.5rem;border-bottom:1px solid #b7c9ce;overflow-wrap:anywhere}td{text-align:right}tr{break-inside:avoid}</style>'+
+        '<main><h1>CASE funding summary</h1><p>'+basis+' USD · Base '+baseFY+'<br>'+sampling+' · '+samples+' trials · CASE '+version+'</p>'+
+        (meta.indexWarnings?.length?'<p><strong>Provisional amounts.</strong> Review missing index levels in CASE.</p>':'')+
+        '<table><caption>Last completed estimate</caption><tbody>'+rows.map(([k,v])=>'<tr><th scope="row">'+escapeHtml(k)+'</th><td>'+escapeHtml(v)+'</td></tr>').join("")+'</tbody></table>'+
+        '<p>Amounts reflect the completed run. Later edits are excluded. Coverage counts simulated totals at or below the selected budget. The minimum rounds up to whole cents and may differ from a displayed percentile.</p>'+
+        '<p>This summary omits the editable model. Confirm the recipient may receive these figures.</p></main></html>';
+      downloadTextFile(html,"CASE-funding-summary.html","text/html;charset=utf-8");
     }
     function downloadDecisionReport(){
       const res=getLastResultsForExport();
@@ -15780,7 +16077,7 @@ try{ renderConvergenceAdvisor(res.conv, res.meta ? res.meta.iterations : null); 
       }
       const html='<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>CASE funding decision</title>'+
         '<style>body{font:16px/1.5 system-ui;color:#17202b;max-width:65rem;margin:2rem auto;padding:0 1rem}table{border-collapse:collapse;width:100%;margin:1rem 0}th,td{text-align:left;vertical-align:top;border-bottom:1px solid #ccc;padding:.4rem;overflow-wrap:anywhere}h2{margin:1.8rem 0 .5rem}section{overflow:auto}a{color:#204d88}</style>'+
-        '<main><h1>CASE funding decision</h1><p>'+escapeHtml(m.outputBasis+' USD · Base FY'+m.baseYearFY+' · '+m.ranAt)+'</p>'+
+        '<main><h1>CASE funding decision</h1><p><strong>Includes the editable model.</strong> Review its inputs and notes before forwarding this file.</p><p>'+escapeHtml(m.outputBasis+' USD · Base FY'+m.baseYearFY+' · '+m.ranAt)+'</p>'+
         (m.indexWarnings?.length ? '<p><strong>Provisional index levels</strong> · '+escapeHtml(m.indexWarnings.join(" "))+'</p>' : '')+
         table(["Decision measure","Value"],facts)+(res.totals?.length ? casePlot(res,"cdf") : "")+'<h2>Fiscal-year profile</h2><p>Each FY P80 describes that year’s own distribution. Program funding uses the distribution of total cost.</p>'+
         table(["Fiscal year","Mean","Marginal FY P80"],fy)+'<h2>Cost drivers</h2><p>Spearman ranks measure association with total cost. Shared inputs can move several lines together.</p><section>'+table(["Cost line","WBS","Spearman ρ with total","Distribution","Assumption","Source"],top)+'</section>'+
@@ -17036,7 +17333,7 @@ try{
         }
       }
       if(mismatch) details.push("FAIL: Scenario package round-trip lost meaning (normalized mismatch).");
-      else details.push("OK: Scenario package round-trip preserves key fields (schema v1)");
+      else details.push("OK: Scenario package round-trip preserves key fields (schema v"+SCENARIO_PKG_SCHEMA_VERSION+")");
 
       // Simulation should match (same settings + same lines)
       try{
@@ -18456,6 +18753,7 @@ try{
       $("#decisionPercentile").addEventListener("input",renderDecisionSummary);
       $("#decisionReference").addEventListener("change",renderDecisionSummary);
       $("#decisionDownload").addEventListener("click",downloadDecisionReport);
+      $("#decisionSummaryDownload").addEventListener("click",downloadDecisionSummary);
       if(state.reviewDecision?.runId && state.reviewDecision.runId===state.lastMeta?.runId){
         $("#decisionPercentile").value=state.reviewDecision.percentile;
         $("#decisionReference").value=state.reviewDecision.reference;
@@ -18608,7 +18906,11 @@ try{
       });
 
 $("#btnReset").addEventListener("click", ()=>{
+        if(!confirm("Replace the current working estimate and its displayed results with the starter example? Export any edits you want to keep. Named scenarios and pinned evidence will stay in this browser.")) return;
         cancelSimulation(false);
+        clearTimeout(_saveTimer);
+        _saveTimer=null;
+        _undoStack.length = _redoStack.length = 0;
         state = defaultState();
         lastResultsFull = null;
         saveState();
@@ -20016,8 +20318,8 @@ if($("#scenarioSelect")){
           "Apply the recommendation, then re-run to confirm."
         ]},
         { el:"#btnExport", title:"Export results CSV", bullets:[
-          "After a run, Export downloads briefing-ready tables (summary + FY + roll-ups).",
-          "Pair results exports with scenario sharing for traceability."
+          "Export CSV includes the completed run’s inputs and notes. Review the file before sharing.",
+          "For aggregate results without an editable model, use Charts and choose Download summary only."
         ]},
         { el:"#btnPackExport", title:"Export scenario package (inputs)", bullets:[
           "Packages share your inputs for reproducibility and peer review.",
@@ -20830,7 +21132,7 @@ function openDetailsAncestors(el){
       }
       if($("#btnDiagCopy")){
         $("#btnDiagCopy").addEventListener("click", async ()=>{
-          await copyText(diagReport());
+          await copyText(diagnosticStatusText());
         });
       }
       if($("#btnDiagReset")){
@@ -21133,7 +21435,7 @@ function openDetailsAncestors(el){
       },
       p80: {
         title: "P80",
-        body: "An 80% chance the total is at or below this value (a common conservative funding point).",
+        body: "The 80th percentile of simulated totals. Use ≥80% for the minimum budget that covers at least 80% of trials.",
         bullets: [
           "Risk margin is often summarized as P80 − P50.",
           "Choose percentiles based on decision context and stakeholder risk tolerance."
@@ -21297,7 +21599,7 @@ function openDetailsAncestors(el){
         if(!visible(el) && ref.row && ref.act){
           el = document.querySelector('#linesTbody tr[data-id="' + CSS.escape(ref.row) + '"] [data-act="' + CSS.escape(ref.act) + '"]');
         }
-        if(visible(el) && !el.closest("[inert]")) el.focus({preventScroll:true});
+        if(!diagnosticChild && visible(el) && !el.closest("[inert]")) el.focus({preventScroll:true});
       };
       const sync = ()=>{
         const open = backdrops.filter(visible).sort((a,b)=>(parseInt(getComputedStyle(a).zIndex)||0) - (parseInt(getComputedStyle(b).zIndex)||0));
@@ -21321,7 +21623,7 @@ function openDetailsAncestors(el){
             }
           }
           const initial = controls(next)[0];
-          if(!next.contains(document.activeElement)) initial?.focus({preventScroll:true});
+          if(!diagnosticChild && !next.contains(document.activeElement)) initial?.focus({preventScroll:true});
         }
         if(previous && !open.includes(previous)){
           restore(invokers.get(previous));
@@ -21398,7 +21700,7 @@ function openDetailsAncestors(el){
 
         try{ closeHelpToc(); }catch{}
         setHelpActive(target, {scroll:true, closeToc:false, persist:true});
-        setTimeout(()=>{ $("#helpSearch")?.focus(); }, 30);
+        if(!diagnosticChild) setTimeout(()=>{ $("#helpSearch")?.focus(); }, 30);
       }catch{}
     }
     function closeHelp(){
@@ -21409,7 +21711,7 @@ function openDetailsAncestors(el){
         try{ ensureHelpBindings(); }catch{}
         try{
           const active = $("#helpToc")?.querySelector(".helpTocItem.active")?.getAttribute("data-help-nav");
-          if(active) localStorage.setItem("CET_helpLastSectionId", active);
+          if(active) storageAccess.write("CET_helpLastSectionId", active);
         }catch{}
         try{ closeHelpToc(); }catch{}
         back.classList.remove("open");
@@ -21490,7 +21792,7 @@ function setHelpActive(sectionId, opts={scroll:false, closeToc:false, persist:tr
         });
 
         if(opts.persist){
-          try{ localStorage.setItem("CET_helpLastSectionId", id); }catch{}
+          try{ storageAccess.write("CET_helpLastSectionId", id); }catch{}
         }
         updateHelpSectionBtnLabel(id);
 
@@ -21675,10 +21977,10 @@ const CASE_GLOSSARY = {
   // Expanded glossary (beginner + analyst + SME) — v5.1.0-presenterDemo
   point_estimate: { label:"Point Estimate (PE)", short:"Deterministic total before uncertainty layers.", definition:"Beginner: The point estimate is the “single best guess” total before uncertainty is applied. In CASE, it is the sum of each line’s base cost (or formula result), phased across fiscal years, plus (optional) inflation conversion depending on Output Basis.\n\nAnalyst: PE is the reference point used to compare against probabilistic outputs (P50/P80/etc.). If PE lands at a low percentile (e.g., PE% ≈ 20), your point estimate is optimistic relative to your modeled uncertainty.\n\nSME / math: PE is the deterministic model output f(x) evaluated at the base inputs, before random sampling (and before applying correlation-driven copula sampling)." },
   pe_percentile: { label:"PE% (Point Estimate Percentile)", short:"Percentile position of the deterministic point estimate on the S‑curve.", definition:"Beginner: PE% answers: “Where does the point estimate fall on the S‑curve?” If PE% = 30, the point estimate is at roughly P30, meaning ~70% of simulated outcomes are higher than PE.\n\nAnalyst: PE% is a quick realism check. Very low PE% can indicate underestimated uncertainty or missing risk drivers; very high PE% can indicate overly conservative ranges or double-counted risk.\n\nSME / math: PE% is the empirical CDF evaluated at PE: PE% ≈ F̂(PE)." },
-  pxx: { label:"Pxx (Percentile)", short:"A probability-based cost point (e.g., P80 = 80% not-to-exceed).", definition:"Beginner: A percentile is a “not-to-exceed” level with a probability attached. P80 means ~80% of simulated totals are at or below that value.\n\nAnalyst: Percentiles are how many programs communicate confidence: P50 (median) for most-likely planning; P80 or P90 for budget targets depending on risk posture.\n\nSME / math: Pxx is an empirical quantile of the simulated distribution. CASE computes it by sorting sampled totals and selecting the corresponding order statistic.", aliases:["percentile", "quantile", "p50", "p80", "p90"] },
-  p50: { label:"P50", short:"Median of simulated outcomes.", definition:"Beginner: P50 is the median — half of outcomes are below it and half are above.\n\nAnalyst: If you want a “middle of the road” probabilistic number, P50 is the standard.\n\nSME / math: 0.50 quantile of the simulated totals.", aliases:["median"] },
-  p80: { label:"P80", short:"80th percentile budget point.", definition:"Beginner: P80 is a more conservative point than P50. About 80% of outcomes are below it.\n\nAnalyst: Often used as a budget point when you want a high chance of not exceeding.\n\nSME / math: 0.80 quantile of the simulated totals." },
-  p90: { label:"P90", short:"90th percentile budget point.", definition:"Beginner: P90 is a very conservative point. About 90% of outcomes are below it.\n\nAnalyst: Used when uncertainty is high or the cost of overrun is severe.\n\nSME / math: 0.90 quantile of the simulated totals." },
+  pxx: { label:"Pxx (Percentile)", short:"A ranked value from the simulated totals.", definition:"CASE sorts total costs and selects the trial at zero-based index round(p × (N − 1)). P50 is the median. For a budget target, check the actual count of trials at or below that budget. Ties and cent rounding can change coverage.", aliases:["percentile","quantile","p50","p80","p90"] },
+  p50: { label:"P50", short:"Median of simulated outcomes.", definition:"CASE selects the middle rank, taking the upper of two central observations for an even count. The median can differ from the most frequent outcome.", aliases:["median"] },
+  p80: { label:"P80", short:"The 80th percentile of simulated totals.", definition:"The budget needed to cover at least 80% of trials can differ from the displayed percentile. Check the trial count under Funding decision." },
+  p90: { label:"P90", short:"90th percentile budget point.", definition:"Beginner: P90 is a very conservative point. P90 is the simulated 90th percentile. Ties and rounding can change the coverage count.\n\nAnalyst: Used when uncertainty is high or the cost of overrun is severe.\n\nSME / math: 0.90 quantile of the simulated totals." },
   mean: { label:"Mean (Expected value)", short:"Average of simulated totals; sensitive to the right tail.", definition:"Beginner: The mean is the average of all simulated totals.\n\nAnalyst: The mean is sensitive to extreme high outcomes (the right tail). If your distribution is skewed, the mean may be higher than P50.\n\nSME / math: E[X] estimated by the sample mean across iterations.", aliases:["expected value", "ev", "average"] },
   stdev: { label:"Standard Deviation (σ)", short:"Spread of outcomes around the mean (in dollars).", definition:"Beginner: Standard deviation measures spread — how wide outcomes are.\n\nAnalyst: Bigger σ means more uncertainty; σ is in dollars.\n\nSME / math: σ ≈ sqrt(Var[X]) estimated from samples.", aliases:["sigma", "std dev", "standard deviation"] },
   cv: { label:"Coefficient of Variation (CV)", short:"Relative uncertainty: σ/mean.", definition:"Beginner: CV compares spread to size. It’s standard deviation divided by mean.\n\nAnalyst: CV lets you compare uncertainty across programs of different scale.\n\nSME / math: CV = σ / μ.", aliases:["coefficient of variation"] },
@@ -21719,7 +22021,7 @@ const CASE_GLOSSARY = {
   line_ref: { label:"LINE# reference", short:"Reference other line bases in formulas (LINE1, LINE2…).", definition:"Beginner: Use LINE1, LINE2, … in formulas to reference other line base values.\n\nAnalyst: Helps model dependent items (e.g., spares as % of kits).\n\nSME: CASE evaluates in dependency order and detects cycles." },
   lcc: { label:"Life Cycle Cost (LCC)", short:"Total cost across the program life cycle.", definition:"Beginner: Total program cost from start to finish.\n\nAnalyst: Includes development, procurement, sustainment, and disposal.\n\nSME: Probabilistic LCC is a distribution; percentiles communicate confidence." },
   o_and_s: { label:"Operations & Support (O&S)", short:"Sustainment costs after fielding.", definition:"Beginner: Cost to operate and maintain after fielding.\n\nAnalyst: Often dominates LCC.\n\nSME: Usually recurring; model with steady-state phasing and tails." },
-  percentile: { label:"Percentile", short:"Probability-based cost point.", definition:"Beginner: A percentile is a “not-to-exceed” level with a probability attached. P80 means ~80% of simulated totals are at or below that value.\n\nAnalyst: Percentiles are how many programs communicate confidence: P50 (median) for most-likely planning; P80 or P90 for budget targets depending on risk posture.\n\nSME / math: Pxx is an empirical quantile of the simulated distribution. CASE computes it by sorting sampled totals and selecting the corresponding order statistic." },
+  percentile: { label:"Percentile", short:"A cost at a selected rank.", definition:"P50 is the simulated median. P80 is the 80th percentile. Funding decision counts simulated totals at or below the budget. Use ≥80% to find the smallest cent amount that covers at least 80% of trials." },
   variance: { label:"Variance", short:"Spread measure (σ²).", definition:"Beginner: Spread squared.\n\nAnalyst: Helps think about uncertainty drivers.\n\nSME: Var=σ²." },
   unit_cost: { label:"Unit cost", short:"Cost per unit.", definition:"Beginner: Cost per unit.\n\nAnalyst: Common driver: total = QTY × unit cost.\n\nSME: Consider uncertainty and correlation if same supplier/materials." },
   quantity: { label:"Quantity (QTY)", short:"Number of items.", definition:"Beginner: Number of items.\n\nAnalyst: Put quantities in Variables for transparency.\n\nSME: If quantity is uncertain, model it via variable uncertainty or scenarios." },
@@ -21749,7 +22051,7 @@ const CASE_GLOSSARY = {
   rhoA: { label:"ρA (Group A Correlation)", short:"Within-group correlation for Corr Group A.", definition:"Beginner: ρA sets how strongly lines in Corr Group A move together.\n\nAnalyst: Put only common-driver lines into Group A.\n\nSME: Valid lower bound depends on group size N_A: ρA ≥ −1/(N_A−1).", aliases:["group a rho"] },
   rhoB: { label:"ρB (Group B Correlation)", short:"Within-group correlation for Corr Group B.", definition:"Beginner: ρB sets how strongly lines in Corr Group B move together.\n\nAnalyst: Use when you have a second set of shared-driver elements.\n\nSME: Valid lower bound depends on group size N_B: ρB ≥ −1/(N_B−1).", aliases:["group b rho"] },
   rhoC: { label:"ρC (Group C Correlation)", short:"Within-group correlation for Corr Group C.", definition:"Beginner: ρC sets how strongly lines in Corr Group C move together.\n\nAnalyst: Use for a third shared-driver set if needed.\n\nSME: Valid lower bound depends on group size N_C: ρC ≥ −1/(N_C−1).", aliases:["group c rho"] },
-  rhoGlobal: { label:"Global ρ (Correlation)", short:"Uniform correlation across all lines.", definition:"Beginner: Global ρ (rho) is a single number from −1 to +1 that makes all lines move together.\n\nAnalyst: Positive ρ increases tail outcomes (P80/P90). If N lines are correlated, extremely negative ρ may be invalid.\n\nSME: Equicorrelation matrix requires ρ ≥ −1/(N−1). Correlation is applied in latent normal space then mapped to each line’s distribution via inverse CDF.", aliases:["rho", "global rho"] },
+  rhoGlobal: { label:"Global ρ (Correlation)", short:"Uniform correlation across all lines.", definition:"Beginner: Global ρ (rho) is a single number from −1 to +1 that makes all lines move together.\n\nAnalyst: Positive ρ can raise P80 or P90 in some estimates. If N lines are correlated, extremely negative ρ may be invalid.\n\nSME: Equicorrelation matrix requires ρ ≥ −1/(N−1). Correlation is applied in latent normal space then mapped to each line’s distribution via inverse CDF.", aliases:["rho", "global rho"] },
   sampling: { label:"Sampling Method", short:"How random draws are generated.", definition:"Beginner: CASE can draw random samples with Standard Monte Carlo or Latin Hypercube Sampling (LHS).\n\nAnalyst: LHS usually gives smoother percentiles (P50/P80/P90) with fewer iterations than pure MC.\n\nSME: LHS stratifies each marginal U(0,1) into N bins and permutes; correlation (if enabled) is applied via a Gaussian copula on the latent normals.", aliases:["lhs", "monte carlo", "mc"] },
   skew: { label:"Schedule Skew", short:"Shift phasing earlier or later (shape only).", definition:"Beginner: Skew shifts the phasing curve earlier (front-load) or later (back-load) without changing the total cost.\n\nAnalyst: Use to represent schedule slip/acceleration effects on when dollars occur.\n\nSME: Implemented as a remapping of the trapezoid weight profile across FY bins while preserving normalization.", aliases:["phasing skew", "front-load", "back-load"] },
   status: { label:"Status (Row)", short:"Validation state: OK / warning / error.", definition:"Beginner: Status shows whether a row looks correct.\n- Green: OK\n- Yellow: Warning (review)\n- Red: Error (fix before running)\n\nAnalyst: Use status to catch missing APPN, invalid distribution parameters, formula issues, or phasing weights that don’t sum.\n\nSME: Status is driven by the central validation engine; errors block simulation, warnings allow run but are flagged in diagnostics.", aliases:["row status", "validation"] },
@@ -22637,7 +22939,7 @@ function initHelpCenter(){
         const back = $("#welcomeBackdrop");
 
         const getLS = (k)=>{ try{ return localStorage.getItem(k); }catch{ return null; } };
-        const setLS = (k,v)=>{ try{ localStorage.setItem(k,v); }catch{} };
+        const setLS = (k,v)=>{ try{ storageAccess.write(k,v); }catch{} };
         const getSS = (k)=>{ try{ return sessionStorage.getItem(k); }catch{ return null; } };
         const setSS = (k,v)=>{ try{ sessionStorage.setItem(k,v); }catch{} };
 
@@ -22870,6 +23172,7 @@ function mountDesk(){
   const wrapper=document.createElement("div");
   wrapper.id="desk";
   wrapper.innerHTML=`
+    <a class="desk-skip" href="#deskMain">Skip to the active worksheet</a>
     <header class="desk-head">
       <div class="desk-brand" title="Cost Analysis & Simulation Engine"><svg width="28" height="30" aria-hidden="true" viewBox="0 0 28 30"><path fill="#54d8bd" d="M1 6 15 0l12 5-14 6zM1 15l6-3 6 3 8-3.5 6 2.5-14 6zM1 24l6-3 6 3 8-3.5 6 2.5-14 6z"/></svg><h1>CASE</h1></div>
       <button type="button" id="deskScenario" data-drawer="scenarioCard" title="Open or save a scenario">${deskIcon("M6 9l6 6 6-6")}</button>
@@ -22878,11 +23181,16 @@ function mountDesk(){
       <div id="deskActions"></div>
     </header>
     <div class="desk-nav"><nav role="tablist" aria-label="Estimate workspace">${deskTabs.map(([id,name,icon])=>`<button role="tab" id="tab-${id}" aria-controls="panel-${id}" data-tab="${id}">${deskIcon(icon)}${name}</button>`).join("")}</nav><div id="deskHelp"></div></div>
+    <aside id="caseNotice" aria-label="Training and data use">
+      <span><strong>Training only</strong> <span>Use fictional data. This browser can retain your work.</span></span>
+      <button type="button" id="casePrivacy" aria-haspopup="dialog" aria-controls="casePrivacyPanel">Privacy &amp; sharing</button>
+    </aside>
     <div id="deskProgress"></div>
-    <main>${deskTabs.map(([id])=>`<section role="tabpanel" id="panel-${id}" aria-labelledby="tab-${id}" tabindex="0" hidden><div id="desk-${id}" class="desk-pane"></div></section>`).join("")}</main>
+    <main id="deskMain" tabindex="-1">${deskTabs.map(([id])=>`<section role="tabpanel" id="panel-${id}" aria-labelledby="tab-${id}" tabindex="0" hidden><div id="desk-${id}" class="desk-pane"></div></section>`).join("")}</main>
     <div id="deskMessages"></div>
-    <footer><span>CASE &nbsp; / &nbsp; Cost Analysis &amp; Simulation Engine</span><button id="deskExamples" type="button" data-drawer="scenarioCard">Examples &amp; reference reports</button><span id="deskVersion"></span></footer>`;
+    <footer><span>CASE &nbsp; / &nbsp; Cost Analysis &amp; Simulation Engine</span><button id="deskExamples" type="button" data-drawer="scenarioCard">Fictional program example</button><span id="deskVersion"></span></footer>`;
   app.prepend(wrapper);
+  setupPrivacyPanel(wrapper);
   const move=(to,...ids)=>ids.forEach(id=>$(to).append(document.getElementById(id)));
   $("#deskScenario").prepend($("#workspaceName"));
   move("#deskBasis","workspaceBasis");
@@ -22928,7 +23236,16 @@ function mountDesk(){
   $("#linesCard").open=true;
   $("#linesCard>summary").hidden=true;
   move("#drawers","scenarioCard","varsCard","inflationCard","riskRegisterCard","wbsLibraryCard");
-  setupCaseReference();
+  let exampleTarget=$("#btnExampleLoadLcc");
+  /* CASE companion start */
+  exampleTarget=setupCaseReference();
+  /* CASE companion end */
+  if(exampleTarget.id==="btnExampleLoadLcc"){
+    const note=document.createElement("p");
+    note.className="hint";
+    note.textContent="This training demo keeps its saves separate from the full CASE edition. Reset saved data clears this demo’s records only.";
+    $("#scenarioCard .cardBody").append(note);
+  }
   move("#deskConfig","settingsRow","corrRationaleWrap","layersWrap","btnDefaults","btnReset");
   const assign=document.createElement("form");
   assign.id="directAssign";
@@ -22985,12 +23302,11 @@ function mountDesk(){
   for(const button of wrapper.querySelectorAll("[data-drawer]")){
     button.setAttribute("aria-controls",button.dataset.drawer);
     button.addEventListener("click",()=>{
-      const reference=button.id==="deskExamples";
-      deskDrawer(button.dataset.drawer,!reference);
-      if(reference){
-        const target=$("#referencePreview").hidden?$("#referenceReconciliation"):$("#referencePreview");
-        target.focus();
-        target.scrollIntoView({block:"center"});
+      const examples=button.id==="deskExamples";
+      deskDrawer(button.dataset.drawer,!examples);
+      if(examples){
+        exampleTarget.focus();
+        exampleTarget.scrollIntoView({block:"center"});
       }
     });
   }
@@ -23276,8 +23592,10 @@ function deskRefresh(){
   if($("#reviewGaps"))$("#reviewGaps").onclick=()=>deskOpen("inflationCard");
 }
 
+/* CASE companion start */
 // The companion data stays separate. A hosted import is previewed before replacement.
 function setupCaseReference(){
+  $("#deskExamples").textContent="Examples & reference reports";
   const hosted=/^https?:$/.test(location.protocol);
   const base=new URL("case-reference-example/",hosted ? location.href : "https://pcasey5216.github.io/");
   const section=document.createElement("div");
@@ -23301,7 +23619,7 @@ function setupCaseReference(){
   if(!hosted){
     preview.hidden=true;
     status.textContent="Online links · Use Import for a downloaded model.";
-    return;
+    return $("#referenceReconciliation");
   }
   preview.onclick=async()=>{
     preview.disabled=true;
@@ -23329,7 +23647,9 @@ function setupCaseReference(){
       preview.disabled=false;
     }
   };
+  return preview;
 }
+/* CASE companion end */
 
 // Fiscal allocation uses the same inputs, weights and conversion functions as
 // simulationSteps. No draws, rounded money, or marginal percentiles enter this table.
@@ -23759,7 +24079,7 @@ const runEvidence = (() => {
     return ready;
   }
   function write(operation){
-    return restore().then(db => db && transaction(db,"readwrite",operation)).catch(storageFailed);
+    return restore().then(db => db && storageAccess.canWrite() && transaction(db,"readwrite",operation)).catch(storageFailed);
   }
   function record(result){
     if(!result?.meta?.inputs || !result.meta.runId || !result.totals?.length || diagnosticChild) return;
@@ -23776,12 +24096,19 @@ const runEvidence = (() => {
       };
     });
   }
-  function clear(){
+  async function clear(){
+    // Reset must report a denied or aborted clear, not skip it like an
+    // optional background write. Wait for restore before purging its cache.
+    const db = await restore();
+    if(!db) throw new Error("Run evidence storage is unavailable.");
+    await transaction(db,"readwrite",store=>{
+      store.clear();
+      store.count().onsuccess=e=>{ if(e.target.result!==0)store.transaction.abort(); };
+    });
     pin = null;
     recent.clear();
     proposedId = candidateId = "";
     changed();
-    return write(store => store.clear());
   }
   async function setPin(run){
     pin = run;
@@ -23790,8 +24117,14 @@ const runEvidence = (() => {
     button.disabled = true;
     await write(store => run ? store.put(run,"pin") : store.delete("pin"));
     changed();
+    // An IndexedDB write can finish between focusing another tab and pressing Enter.
+    // Restore only a control we are replacing, never pull focus back from elsewhere.
+    if(!isOpen()) return;
+    const active = document.activeElement;
+    const restoreId = active===document.body ? button.id :
+      $("#runComparison")?.contains(active) ? active.id : "";
     renderComparison();
-    $("#comparePinRun")?.focus({preventScroll:true});
+    if(restoreId) document.getElementById(restoreId)?.focus({preventScroll:true});
   }
   function choices(){
     const list = historyIds().reverse().map(id => recent.get(id)).filter(Boolean);
@@ -23998,6 +24331,10 @@ function renderComparison(){
   const data=runComparisonData(base,other,budget);
   heading.append(control("compareCsv","Export CSV",()=>downloadComparison(data,base,other,true)),
     control("compareDownload","Evidence JSON",()=>downloadComparison(data,base,other,false)));
+  const notice=create("p","CSV includes settings and changed inputs. Evidence JSON includes both models, including notes. Review both files before sharing.","pair-storage");
+  notice.id="comparisonDisclosure";
+  for(const button of heading.querySelectorAll("button")) button.setAttribute("aria-describedby",notice.id);
+  heading.after(notice);
   const summary=create("div",undefined,"pair-summary");
   summary.append(create("span",data.comparable ? "Change = candidate − baseline" : "Deltas unavailable"),
     control("compareBudget",budget===null?"Set shared budget":"Budget "+decisionMoney(budget),()=>deskOpen("inBudget")));
@@ -24504,6 +24841,45 @@ function setupCharts(){
   $("#briefingNote").textContent="USD";
   $("#rankDriversHint").textContent="Spearman rank correlation measures association with total cost. Shared inputs can affect several lines. It does not establish causality or isolate a single input.";
 }
+
+// Keep the notice and instructions inside the one-file app, including file: copies.
+function setupPrivacyPanel(wrapper){
+  const panel=document.createElement("dialog");
+  panel.id="casePrivacyPanel";
+  panel.setAttribute("aria-labelledby","privacyTitle");
+  panel.innerHTML=`
+    <header><h2 id="privacyTitle">Privacy &amp; sharing</h2>
+      <button type="button" id="privacyClose" autofocus>Close</button></header>
+    <div class="privacy-copy">
+      <p><strong>Use fictional data only.</strong> Keep client, personal, proprietary and restricted information out of this training tool. Have an analyst verify the assumptions and arithmetic before using results in a decision.</p>
+      <h3>What this browser keeps</h3>
+      <p>CASE calculates estimates here and tries to save your working estimate, preferences and named scenarios in this browser profile. It also saves up to six recent runs and a separate pinned baseline when storage is available.</p>
+      <p>Someone using the same profile could reopen your work. Other pages on this site share its browser storage boundary. Use a dedicated profile and edit in one tab. Clearing site data or ending a private session can erase your only copy.</p>
+      <h3>Network activity</h3>
+      <p id="privacyNetwork"></p>
+      <h3>Before sharing a file</h3>
+      <p>In Charts, choose <strong>Download summary only</strong> for aggregate results without the model. Even totals may be sensitive. The full decision report embeds an editable estimate. CSV exports, comparison files, packages and recovery copies can disclose inputs, notes or changes.</p>
+      <h3>Remove saved work</h3>
+      <p>Back up only what you want to keep. Close other CASE tabs. Open <strong>Diagnostics</strong>, expand <strong>Input checklist and developer details</strong>, then <strong>Diagnostics</strong> and choose <strong>Reset saved data</strong>. Reset example only replaces the working model. Delete any downloaded copies separately.</p>
+      <h3>Questions and accessibility</h3>
+      <p>For general inquiries, see the <a href="https://github.com/pcasey5216" rel="noopener noreferrer" target="_blank">owner’s GitHub profile (opens a new tab)</a>. For an accessibility issue, describe the step, browser and expected behavior using a fictional example.</p>
+      <p>A private security reporting address has not been designated. Keep estimates, diagnostics and security details out of public posts. Ask for a private channel before sharing details.</p>
+    </div>`;
+  wrapper.append(panel);
+  const online=/^https?:$/.test(location.protocol);
+  let message=online
+    ? "Your browser requests this page from the host. The host can log requests. GitHub Pages logs visitors’ IP addresses for security."
+    : "This copy opens from a file. Calculations work offline.";
+  /* CASE companion start */
+  if(online) message+=" Preview working estimate requests the public example from the same site.";
+  /* CASE companion end */
+  panel.querySelector("#privacyNetwork").textContent=message+
+    " CASE does not upload your estimate during calculation. Opening external links contacts those sites.";
+  const opener=wrapper.querySelector("#casePrivacy");
+  opener.onclick=()=>{panel.showModal();panel.scrollTop=0;};
+  panel.querySelector("#privacyClose").onclick=()=>panel.close();
+  panel.addEventListener("close",()=>opener.focus({preventScroll:true}));
+}
 /* End CASE workbench js */
 // -------- Init --------
     const boot = ()=>{ 
@@ -24518,7 +24894,7 @@ function setupCharts(){
       }
       try{ 
         domCheck();
-        try{ const hb = document.getElementById('helpBuildInfo'); if(hb) hb.textContent = `Build: ${DIAG_BUILD} — Runs locally in your browser (no data leaves your machine).`; }catch{}
+        try{ const hb = document.getElementById('helpBuildInfo'); if(hb) hb.textContent = `Build: ${DIAG_BUILD} — Use fictional data only. Calculations run in this browser.`; }catch{}
 
         if(diag.missingIds && diag.missingIds.length){
           diag.bootOk = false;
@@ -24532,6 +24908,7 @@ function setupCharts(){
         wire(); 
         runtimeAudit();
         mountDesk();
+        if(!diagnosticChild) $("#deskProgress").before($("#storageRecovery"));
         // Phase 4.6 glossary tooltips: ensure dotted terms initialize even if Help isn't opened
         try{ initGlossarySystem(); }catch(e){}
         diag.bootOk = true;
@@ -24556,8 +24933,9 @@ function setupCharts(){
         parent.postMessage({caseDiagnostic:window.name,result},"*");
       }
     }
-    if(document.readyState === "loading") window.addEventListener("DOMContentLoaded", startPage);
-    else startPage();
+    function startWithStorage(){ storageAccess.ready.then(startPage); }
+    if(document.readyState === "loading") window.addEventListener("DOMContentLoaded", startWithStorage);
+    else startWithStorage();
 
   </script>
 
@@ -25015,51 +25393,49 @@ function setupCharts(){
       <div class="modalHeader">
         <div>
           <div class="modalTitle" id="pkgExportTitle">Export Scenario Package</div>
-          <div class="muted small">Create a shareable JSON package that reproduces this model (optionally including settings, variables, and inflation tables).</div>
+          <div class="muted small">Save an editable model. Use all sections for a complete backup.</div>
         </div>
         <button class="btn ghost" id="btnPkgExportClose" aria-label="Close export package dialog">Close</button>
       </div>
 
       <div class="modalBody">
         <div class="row" style="align-items:flex-end">
-          <label style="flex:1">
+          <label>
             Package name
             <input id="pkgName" placeholder="e.g., DSAM v1 — Feb 2026" />
             <div class="hint">Used for the default filename.</div>
           </label>
-          <label style="min-width:220px">
-            Include
+          <fieldset>
+            <legend>Include</legend>
             <div class="layerChecks" style="margin-top:0">
               <label class="chk" title="Include simulation settings (seed, iterations, sampling, correlation controls, output basis, base year)."><input type="checkbox" id="pkgIncSettings" checked /> Settings</label>
               <label class="chk" title="Include scenario Variables used by formulas."><input type="checkbox" id="pkgIncVars" checked /> Variables</label>
               <label class="chk" title="Include inflation tables (indices) so BY↔TY is reproducible."><input type="checkbox" id="pkgIncInfl" checked /> Inflation</label>
               <label class="chk" title="Include the active WBS template selection (template id)."><input type="checkbox" id="pkgIncWbs" checked /> WBS selection</label>
-              <label class="chk" title="Include optional notes (free text)."><input type="checkbox" id="pkgIncNotes" checked /> Notes</label>
+              <label class="chk"><input type="checkbox" id="pkgIncNotes" aria-describedby="pkgScope" checked /> Notes and documentation</label>
             </div>
             <div class="hint">Lines are always included. In Replace mode, omitted sections keep their current values. Included empty sections clear those values.</div>
-          </label>
+          </fieldset>
         </div>
-
-        <div style="height:10px"></div>
+        <p id="pkgScope" role="status"></p>
 
         <label>
-          Notes (optional)
+          Package notes
           <textarea id="pkgNotes" rows="3" placeholder="Assumptions, scope notes, or what changed..." style="resize: vertical"></textarea>
-          <div class="hint">Notes are included only if <b>Notes</b> is checked.</div>
         </label>
 
         <div style="height:10px"></div>
 
         <label>
-          Scenario package JSON (schema v1)
+          Scenario package JSON (schema v2)
           <textarea id="pkgJson" rows="12" readonly style="font-family: var(--mono); font-size: 12px; line-height: 1.35; resize: vertical; height: 280px;"></textarea>
-          <div class="hint">Tip: Use <b>Import Pack/CSV</b> to load this JSON in another CASE build.</div>
+          <div class="hint">Use <b>Import</b> to load this JSON in another CASE build.</div>
         </label>
       </div>
 
       <div class="modalFooter">
-        <button class="btn ghost" id="btnPkgExportCopy">Copy JSON</button>
-        <button class="btn primary" id="btnPkgExportDownload">Download .json</button>
+        <button class="btn ghost" id="btnPkgExportCopy" aria-describedby="pkgScope">Copy JSON</button>
+        <button class="btn primary" id="btnPkgExportDownload" aria-describedby="pkgScope">Download .json</button>
       </div>
     </div>
   </div>
@@ -25223,9 +25599,9 @@ function setupCharts(){
                     <li>Choose <b>Run estimate</b>. Charts shows the last successful run. The header flags subsequent edits. Choose <b>Download decision report</b> for a briefing with its captured model.</li>
                     <li>In <b>Compare Runs</b>, pin a baseline before editing and rerunning. The pin is stored on this device independently of the six recent runs. Export evidence JSON to keep both input snapshots.</li>
                   </ol>
-                  <p>Use Export for the last completed results CSV. To transfer current inputs, use the scenario menu’s Export Package. Clear browser data only after downloading any models or evidence you need.</p>
+                  <p>The header CSV contains full records from the last completed estimate. Choose <b>Download summary only</b> for aggregate results. To transfer current inputs, use the scenario menu’s Export Package. Clear browser data only after downloading any models or evidence you need.</p>
                   <div class="helpCallout">
-                    <strong>Tip:</strong> Hold <span class="helpCode">Shift</span> while clicking <span class="helpCode">Run</span> to execute a quick self‑check (inputs + wiring) before you brief.
+                    Open <b>Diagnostics</b> and use <b>Run engine self-test</b> to check the engine on a separate fictional example.
                   </div>
                 
 <!-- DOC_EXPAND_V5_0_5 -->
@@ -25243,7 +25619,7 @@ function setupCharts(){
     <li>Read <b>P50</b> and <b>P80</b>, then check <b>Budget Probability</b> for a target budget.</li>
   </ol>
   <div class="helpExample">
-    <div><b>Rule of thumb:</b> <span class="k">P80</span> is “~80% confidence budget,” <span class="k">P50</span> is “middle outcome.”</div>
+    <div>P50 is the simulated median. P80 is the 80th percentile. Use ≥80% under Funding decision to meet the trial coverage target.</div>
   </div>
 </details>
 
@@ -25275,7 +25651,7 @@ function setupCharts(){
 
                 <section class="helpSection" id="help-workflow">
                   <h3>Workflow by Step</h3>
-                  <p>Use <b>Build</b> to load a scenario, edit variables and cost lines, and adjust WBS or schedule. <b>Run</b> holds simulation settings and starts the calculation. <b>Review</b> opens results, the funding-budget question, and the run export. The estimate bar shows the working model, dollar basis, validation messages and last run. Select the validation count to inspect the affected inputs.</p>
+                  <p>Open the scenario name in the header to load a model. Edit costs in <b>WBS &amp; Inputs</b> and check <b>FY Profile</b>. Use <b>Run settings</b> to select assumptions, then <b>Run estimate</b>. Review <b>Charts</b>, <b>Compare Runs</b> and <b>Diagnostics</b>.</p>
                   <h4>1) Setup</h4>
                   <ul>
                     <li><strong>Iterations</strong>: more iterations = smoother percentiles (slower).</li>
@@ -25371,17 +25747,17 @@ function setupCharts(){
                   <h4>Scenario vs Scenario JSON vs Scenario Package</h4>
                   <ul>
                     <li><strong>Scenario</strong>: a named configuration you can <span class="helpCode">Load</span> / <span class="helpCode">Save</span> / <span class="helpCode">Save As…</span>.</li>
-                    <li><strong>Export/Import JSON</strong>: exports or imports <em>one</em> scenario (inputs only). Good for emailing a single “case.”</li>
-                    <li><strong>Scenario Package</strong>: exports a complete pack (settings + lines + active WBS template selection). Best for formal sharing and repeatability.</li>
+                    <li><strong>Export/Import JSON</strong>: exports or imports <em>one</em> scenario (inputs only). Check the full model, including its notes, before sharing.</li>
+                    <li><strong>Scenario Package</strong>: exports the current model with the sections you select. Keep all sections for a complete backup. Clear Notes and documentation to omit supporting text. Line names, formulas and amounts remain.</li>
                   </ul>
                   <h4>Recommended workflow</h4>
                   <ol>
                     <li>Build inputs → <strong>Save As…</strong> a scenario name (e.g., <span class="helpCode">Baseline – Cost only</span>).</li>
-                    <li><strong>Export Pack</strong> to share the full configuration with a reviewer.</li>
-                    <li>After running, use top‑bar <strong>Export</strong> to download a results CSV for briefing/traceability.</li>
+                    <li><strong>Export Package</strong> to share the full configuration with a reviewer.</li>
+                    <li>For a briefing, open Charts and choose <strong>Download summary only</strong>. The header CSV includes inputs and notes.</li>
                   </ol>
                   <div class="helpCallout">
-                    <strong>Note:</strong> Results arrays are not persisted in storage to keep files small. Re‑run after importing to regenerate outputs.
+                    Editable packages carry model inputs. Run the estimate again after import. This browser can retain trial totals for six recent runs and a pinned comparison.
                   </div>
                 
 <!-- DOC_EXPAND_V5_0_5 -->
@@ -25400,7 +25776,7 @@ function setupCharts(){
     <li>Reviewer imports the package and runs with the same seed + iterations.</li>
     <li>Discuss: PE%, P50/P80/P90, budget probability, top drivers, FY profile.</li>
   </ol>
-  <p>Each completed run records its model, seed, method and run ID. If you edit the model, the outputs show “Edited since run.” Choose <b>Export prior run</b> to report those results with the inputs that produced them, or choose <b>Run</b> to calculate a new estimate.</p>
+  <p>Each completed run records its model, seed, method and run ID. If you edit the model, the outputs show “Edited since run.” Choose <b>Export prior CSV</b> to report those results with the inputs that produced them, or choose <b>Run</b> to calculate a new estimate.</p>
   <p>Reopening CASE restores the last run in summary-only mode, including the point estimate and WBS fiscal-year means. Re-run to regenerate trial-level charts and budget probabilities. Historical runs created before input snapshots have summary data only.</p>
 </details>
 
@@ -25629,7 +26005,7 @@ function setupCharts(){
                     <li>Non-dollar units use <strong>N/A</strong>.</li>
                   </ul>
                   <h4>Uncertainty</h4>
-                  <p>If <strong>Variable uncertainty</strong> is enabled in <em>Layering (Run Compare)</em>, each variable with a non‑<strong>DET</strong> distribution is sampled once per iteration. Any cost lines that reference that variable inherit the sampled value (functional correlation). For deterministic variables, choose <strong>DET</strong>.</p>
+                  <p>If <strong>Variable uncertainty</strong> is enabled in <em>Run settings</em>, each variable with a non‑<strong>DET</strong> distribution is sampled once per iteration. Any cost lines that reference that variable inherit the sampled value (functional correlation). For deterministic variables, choose <strong>DET</strong>.</p>
                 </section>
 
 
@@ -25657,14 +26033,14 @@ function setupCharts(){
 
 <section class="helpSection" id="help-ui-density">
 
-                  <h3>Screen Density and Wide Mode</h3>
-                  <p>These options are <strong>UI-only</strong> and do <em>not</em> change your estimate math or simulation results. They just help you fit more on screen.</p>
+                  <h3>Worksheet layout</h3>
+                  <p>Changing the visible columns does not change the estimate.</p>
                   <ul>
-                    <li><strong>Density</strong>: choose <em>Compact</em> to reduce padding and row height, or <em>Comfortable</em> for readability.</li>
-                    <li><strong>Wide mode</strong>: increases the maximum page width so side-by-side Inputs/Outputs use more horizontal space on large monitors.</li>
+                    <li>Use <strong>Cost &amp; uncertainty</strong> to review rates, distributions and bounds.</li>
+                    <li>Switch to <strong>Dates &amp; phasing</strong> to review the schedule or choose <strong>All columns</strong>.</li>
                   </ul>
                   <div class="helpCallout">
-                    <strong>Tip:</strong> If you’re doing lots of line edits, try <em>Compact</em> + <em>Side-by-side</em> + <em>Wide mode</em>.
+                    Press Alt and an arrow key to move between editable cells.
                   </div>
                 </section>
 
@@ -25673,7 +26049,7 @@ function setupCharts(){
                   <p>WBS mapping is optional but recommended for traceability and storytelling.</p>
                   <ul>
                     <li>Assign WBS codes to cost lines to enable roll-ups.</li>
-                    <li>Use “Show only missing” to quickly identify unassigned lines.</li>
+                    <li>Select Unassigned in Work breakdown to find lines without a WBS code.</li>
                     <li>Roll-ups help answer: “Which branches drive mean cost?” and “Which drive uncertainty?”</li>
                   </ul>
                 
@@ -25699,15 +26075,15 @@ function setupCharts(){
                   <h3>Reading Results</h3>
                   <ul>
                     <li><strong>Mean</strong>: the average simulated total.</li>
-                    <li><strong>P50</strong>: “coin‑flip” point; 50% chance actual is below.</li>
-                    <li><strong>P80</strong>: common budgeting point; 80% chance actual is below.</li>
-                    <li><strong>S‑curve</strong>: use it to make probability statements (“There’s a 20% chance we exceed $X”).</li>
-                    <li><strong>PE%</strong>: probability that total cost is ≤ the <em>point estimate</em> (sum of base costs). Lower PE% means your base is optimistic vs modeled uncertainty.</li>
+                    <li><strong>P50</strong> is the median simulated total.</li>
+                    <li><strong>P80</strong> is the 80th percentile of simulated totals.</li>
+                    <li>The <strong>S‑curve</strong> shows the fraction of simulated totals at or below each cost.</li>
+                    <li><strong>PE%</strong> is the share of simulated totals at or below the point estimate in the selected dollar basis. The point estimate reflects scheduled costs and expected event costs when enabled.</li>
                   </ul>
                   <div class="helpCallout">
-                    <strong>Quick story:</strong> “Our P50 is the most likely planning point; our P80 is a conservative funding point; the difference is the risk margin.”
+                    P80 minus P50 measures the funding difference between two percentiles. Actual costs can differ from the simulated outcomes.
                   </div>
-                  <p class="muted small">Tip: Use the <strong>Briefing tools</strong> card to compute budget probability and to capture talking points like “confidence at $X.”</p>
+                  <p class="muted small">In <strong>Funding decision</strong>, enter the proposed budget and check the trial count. Use <strong>≥80%</strong> to find the minimum cent amount that meets the 80% target.</p>
                 
 <!-- DOC_EXPAND_V5_0_5 -->
 <details class="helpDetails">
@@ -25743,7 +26119,7 @@ function setupCharts(){
     <li>Use this to answer: “If we fund at $X, what confidence do we have?”</li>
   </ul>
   <div class="helpCallout">
-    <strong>Common briefing language:</strong> “At a budget of <span class="helpCode">$X</span>, we have <span class="helpCode">Y%</span> confidence of not exceeding.”
+    Under these assumptions, <span class="helpCode">Y%</span> of simulated totals were at or below <span class="helpCode">$X</span>.
   </div>
   <p class="muted small">Note: Budget probability depends on your modeled uncertainty and correlation assumptions. If inputs change, re-run to refresh.</p>
 
@@ -25776,7 +26152,7 @@ function setupCharts(){
   <h4>Run Compare metrics</h4>
   <ul>
     <li><strong>P50 / P80 / Mean</strong>: headline points from the simulated totals.</li>
-    <li><strong>PE%</strong>: probability total ≤ the <em>point estimate</em> (sum of base costs). Lower PE% implies an optimistic base vs modeled uncertainty.</li>
+                    <li><strong>PE%</strong> is the share of simulated totals at or below the point estimate in the selected dollar basis. The point estimate reflects scheduled costs and expected event costs when enabled.</li>
     <li><strong>CV</strong>: coefficient of variation (σ/μ). Higher CV indicates more relative spread.</li>
     <li><strong>Layers</strong>: which uncertainty toggles were active for that run.</li>
   </ul>
@@ -25803,16 +26179,16 @@ function setupCharts(){
                   <h3>Imports / Exports</h3>
                   <h4>Share inputs</h4>
                   <ul>
-                    <li><strong>Export Pack</strong>: settings + cost lines + active WBS template selection (JSON). Best for sharing a complete configuration.</li>
-                    <li><strong>Import Pack/CSV</strong>: import a Pack (JSON) or a cost‑lines CSV.</li>
+                    <li><strong>Export Package</strong> saves lines and selected sections as JSON. Review the preview, including inputs and names, even when Notes and documentation is off.</li>
+                    <li><strong>Import Package/CSV</strong>: import a Pack (JSON) or a cost‑lines CSV.</li>
                     <li><strong>Scenario Export/Import JSON</strong>: exports/imports a <em>single</em> named scenario (inputs only).</li>
                   </ul>
                   <h4>Share results</h4>
                   <ul>
-                    <li>Top‑bar <strong>Export</strong> downloads a results CSV (available after running).</li>
+                    <li>The header CSV includes results and input records, which can contain private notes. Check the file before sharing.</li>
                   </ul>
                   <div class="helpCallout">
-                    <strong>Best practice:</strong> Share a Pack for reproducibility + a results CSV for briefing. Reviewers can import the Pack and re‑run to validate.
+                    Use <b>Download summary only</b> for aggregate results. A decision report contains the editable model. Treat it as a full copy.
                   </div>
                 
 <!-- DOC_EXPAND_V5_0_5 -->
@@ -25823,7 +26199,7 @@ function setupCharts(){
     <li><b>CSV:</b> best for Excel/PowerPoint tables.</li>
     <li><b>Review Pack:</b> for the built-in example to onboard reviewers quickly.</li>
   </ul>
-  <div class="helpCallout good"><b>Privacy:</b> CASE runs locally; exports are files you save. No data is transmitted.</div>
+  <div class="helpCallout good"><b>Privacy &amp; sharing</b><p>Use fictional data only. Calculations run in this browser, which can retain scenarios and run history. Loading a hosted page or requesting an online example contacts the host. CASE creates estimate exports in this browser. GitHub Pages logs visitor IP addresses for security. Exported files can include reviewer notes and editable inputs. See Privacy &amp; sharing above the worksheet for storage and reset instructions.</p></div>
 </details>
 
 </section>
@@ -26129,7 +26505,7 @@ function setupCharts(){
                           <h4>Top drivers (Spearman rank tornado)</h4>
                           <button class="btn sm ghost copyMathBtn" data-copy-math="math-topdrivers">Copy section</button>
                         </div>
-                        <p>CASE estimates driver influence using <span class="glossDot" data-glosskey="spearman">Spearman</span> rank correlation (ρ) between each line’s sampled cost and the sampled total:</p>
+                        <p>CASE measures association using <span class="glossDot" data-glosskey="spearman">Spearman</span> rank correlation (ρ) between each line’s sampled cost and the sampled total:</p>
                         <ol>
                           <li>Take sampled trials (subsampled if needed to cap runtime).</li>
                           <li>Convert each vector to ranks.</li>
@@ -26154,13 +26530,13 @@ function setupCharts(){
                           <h4>Convergence advisor</h4>
                           <button class="btn sm ghost copyMathBtn" data-copy-math="math-convergence">Copy section</button>
                         </div>
-                        <p>After a run, CASE evaluates stability of key percentiles (especially <span class="glossDot" data-glosskey="p80">P80</span>) across checkpoints and against a 10k baseline run.</p>
+                        <p>After a run, CASE evaluates stability of key percentiles (especially <span class="glossDot" data-glosskey="p80">P80</span>) using the last three checkpoints or, for shorter runs when available, a separate 10,000-trial reference.</p>
                         <p>It recommends an iteration count that targets a stable P80 (heuristic; you should re‑run after applying the recommendation).</p>
                       
 
 <!-- MATH_EXPAND_V5_0_5 -->
 <h4>Convergence heuristic in CASE</h4>
-<p>CASE evaluates approximate P50/P80 at iteration checkpoints and reports the relative change between the last two checkpoints. If change is within small tolerances, the run is flagged as “likely stable” for those metrics.</p>
+<p>When enough checkpoints are available, CASE compares the range across the final three against the last value. A shorter run can use a 10,000-trial reference instead. Rerun with a different seed to assess variation.</p>
 <div class="helpCallout warn"><b>Tail caution:</b> P90/P95 can remain noisy after P50 converges. Increase N (and consider LHS) when decisions hinge on high confidence points.</div>
 
 </article>
@@ -26245,7 +26621,7 @@ function setupCharts(){
 
     <div class="glossaryItem" id="gloss-mean"><div class="glossaryTerm" data-gloss="gloss-mean">Mean</div><div class="glossaryDef">Average of simulated totals. For skewed distributions, the mean can differ from P50.</div></div>
 
-    <div class="glossaryItem" id="gloss-p50p80"><div class="glossaryTerm" data-gloss="gloss-p50p80">P50 / P80</div><div class="glossaryDef">Percentiles of the simulated total. P80 means an 80% chance the actual total is at or below that value (given the model’s assumptions).</div></div>
+    <div class="glossaryItem" id="gloss-p50p80"><div class="glossaryTerm" data-gloss="gloss-p50p80">P50 / P80</div><div class="glossaryDef">Percentiles of the simulated total. P50 is the median. P80 is the 80th percentile. Check coverage at the chosen budget using the simulated trial count.</div></div>
 
     <div class="glossaryItem" id="gloss-cdf"><div class="glossaryTerm" data-gloss="gloss-cdf">S‑curve (CDF)</div><div class="glossaryDef">Cumulative distribution function: maps cost → probability. Used for budget confidence statements.</div></div>
 
@@ -26287,7 +26663,7 @@ function setupCharts(){
 
     <div class="glossaryItem" id="gloss-scenario"><div class="glossaryTerm" data-gloss="gloss-scenario">Scenario</div><div class="glossaryDef">A saved set of inputs (lines, settings, options). Use scenarios to compare assumptions without overwriting your work.</div></div>
 
-    <div class="glossaryItem" id="gloss-pack"><div class="glossaryTerm" data-gloss="gloss-pack">Scenario Package</div><div class="glossaryDef">A shareable bundle of scenarios (and supporting libraries/settings). Best for peer review because it preserves structure and intent.</div></div>
+    <div class="glossaryItem" id="gloss-pack"><div class="glossaryTerm" data-gloss="gloss-pack">Scenario Package</div><div class="glossaryDef">The current editable scenario and its selected supporting sections. Keep all sections for a full backup.</div></div>
 
     <div class="glossaryItem" id="gloss-json"><div class="glossaryTerm" data-gloss="gloss-json">Scenario JSON</div><div class="glossaryDef">A single‑scenario export/import format. Good for backups or moving one scenario between machines.</div></div>
 

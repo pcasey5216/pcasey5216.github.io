@@ -72,7 +72,7 @@ const runEvidence = (() => {
     return ready;
   }
   function write(operation){
-    return restore().then(db => db && transaction(db,"readwrite",operation)).catch(storageFailed);
+    return restore().then(db => db && storageAccess.canWrite() && transaction(db,"readwrite",operation)).catch(storageFailed);
   }
   function record(result){
     if(!result?.meta?.inputs || !result.meta.runId || !result.totals?.length || diagnosticChild) return;
@@ -89,12 +89,19 @@ const runEvidence = (() => {
       };
     });
   }
-  function clear(){
+  async function clear(){
+    // Reset must report a denied or aborted clear, not skip it like an
+    // optional background write. Wait for restore before purging its cache.
+    const db = await restore();
+    if(!db) throw new Error("Run evidence storage is unavailable.");
+    await transaction(db,"readwrite",store=>{
+      store.clear();
+      store.count().onsuccess=e=>{ if(e.target.result!==0)store.transaction.abort(); };
+    });
     pin = null;
     recent.clear();
     proposedId = candidateId = "";
     changed();
-    return write(store => store.clear());
   }
   async function setPin(run){
     pin = run;
@@ -103,8 +110,14 @@ const runEvidence = (() => {
     button.disabled = true;
     await write(store => run ? store.put(run,"pin") : store.delete("pin"));
     changed();
+    // An IndexedDB write can finish between focusing another tab and pressing Enter.
+    // Restore only a control we are replacing, never pull focus back from elsewhere.
+    if(!isOpen()) return;
+    const active = document.activeElement;
+    const restoreId = active===document.body ? button.id :
+      $("#runComparison")?.contains(active) ? active.id : "";
     renderComparison();
-    $("#comparePinRun")?.focus({preventScroll:true});
+    if(restoreId) document.getElementById(restoreId)?.focus({preventScroll:true});
   }
   function choices(){
     const list = historyIds().reverse().map(id => recent.get(id)).filter(Boolean);
@@ -311,6 +324,10 @@ function renderComparison(){
   const data=runComparisonData(base,other,budget);
   heading.append(control("compareCsv","Export CSV",()=>downloadComparison(data,base,other,true)),
     control("compareDownload","Evidence JSON",()=>downloadComparison(data,base,other,false)));
+  const notice=create("p","CSV includes settings and changed inputs. Evidence JSON includes both models, including notes. Review both files before sharing.","pair-storage");
+  notice.id="comparisonDisclosure";
+  for(const button of heading.querySelectorAll("button")) button.setAttribute("aria-describedby",notice.id);
+  heading.after(notice);
   const summary=create("div",undefined,"pair-summary");
   summary.append(create("span",data.comparable ? "Change = candidate − baseline" : "Deltas unavailable"),
     control("compareBudget",budget===null?"Set shared budget":"Budget "+decisionMoney(budget),()=>deskOpen("inBudget")));

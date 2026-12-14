@@ -36,7 +36,7 @@ const selected = (process.env.CASE_SURFACES || "inspector,risk,schedule,comparis
             stable = current === last ? stable+1 : 0; last = current;
           }
         });
-        await view.addScriptTag({path:axePath});
+        if(!await view.evaluate(()=>!!window.axe)) await view.evaluate(await readFile(axePath,"utf8"));
         const results = await view.evaluate(async()=> (await axe.run(document,{
           runOnly:{type:"tag",values:["wcag2a","wcag2aa","wcag21a","wcag21aa","wcag22aa"]},
           resultTypes:["violations"]

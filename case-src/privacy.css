@@ -1,0 +1,27 @@
+#desk .desk-skip {position:absolute;inset-inline-start:var(--gutter);top:-150px;padding:8px 14px;background:white;color:#00544a;z-index:200;}
+#desk .desk-skip:focus {top:8px;outline:3px solid #007967;}
+#desk #caseNotice {display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:34px;
+  padding:0 var(--gutter);background:#e2f0ef;border-bottom:1px solid #bed6d4;color:#294952;font-size:13px;line-height:1.35;}
+#desk #caseNotice strong {color:#064f49;margin-right:8px;}
+#desk #casePrivacy {font:600 13px/1.35 "Segoe UI",Arial,sans-serif;min-height:32px;background:none;border:none;
+  color:#075a52;padding:4px 0 4px 6px;text-decoration:underline;text-underline-offset:3px;}
+#desk #casePrivacyPanel {box-sizing:border-box;color:var(--ink);background:white;padding:0;border:1px solid #81959e;border-radius:8px;
+  font-size:15px;line-height:1.52;max-height:85vh;max-height:85dvh;width:min(94vw,650px);overflow:auto;overscroll-behavior:contain;scroll-padding-top:70px;}
+#casePrivacyPanel::backdrop {background:rgb(10 30 40 / .58);}
+#casePrivacyPanel header {position:sticky;top:0;display:flex;align-items:center;justify-content:space-between;gap:12px;background:white;border-bottom:1px solid #ccd7df;padding:12px 20px;}
+#desk #casePrivacyPanel h2 {font-size:20px;line-height:1.25;margin:0;}
+#desk #casePrivacyPanel h3 {font-size:16px;margin:18px 0 0;color:#07584e;}
+#casePrivacyPanel .privacy-copy {padding:10px 20px 20px;}
+#casePrivacyPanel p {margin:6px 0 10px;}
+#casePrivacyPanel a {color:#00635b;text-underline-offset:3px;}
+#desk #casePrivacyPanel a:focus-visible {outline:3px solid #1665a6;}
+#desk #comparisonDisclosure {color:var(--muted);font-size:13px;}
+@media(max-width:680px){
+  #desk #caseNotice {padding-block:5px;font-size:12px;gap:6px;}
+  #desk #caseNotice strong {display:block;}
+  #desk #casePrivacy {white-space:normal;font-size:12px;max-width:92px;min-height:40px;}
+}
+@media(forced-colors:active){
+  #desk [role=tab][aria-selected=true]{border-bottom:4px solid Highlight;}
+  #desk :is(button,input,select,summary,a):focus-visible{outline:3px solid Highlight;}
+}

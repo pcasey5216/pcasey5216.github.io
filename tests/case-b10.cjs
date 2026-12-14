@@ -26,6 +26,7 @@ async function main(){
     await replace(p);
     const [d]=await Promise.all([p.waitForEvent('download'),click(p,'#btnDlLines')]);
     const csv=await fs.readFile(await d.path(),'utf8');
+    assert.match(csv,/^\uFEFF[^\uFEFF]/,"Exactly one UTF-8 mark for Excel");
     assert.ok(csv.includes('"Δ engines, ""North""\r\nsecond line\nthird line"'));
     await preview(p,'lines.csv',csv,'text/csv');
     await replace(p);

@@ -5,7 +5,7 @@ const raw=fs.readFileSync(entry,'utf8');
 let html=raw.replace(/\r\n/g,'\n');
 for(const ext of ['css','js']){
   const begin='/* CASE workbench '+ext+' */',end='/* End CASE workbench '+ext+' */';
-  const names=['workspace','fiscal','compare','checks','charts'];
+  const names=['workspace','fiscal','compare','checks','charts','privacy'];
   const files=names.map(name=>path.join(__dirname,name+'.'+ext));
   const contents=files.map(file=>fs.readFileSync(file,'utf8').trim()).join('\n\n').replace(/\r\n/g,'\n');
   const block=begin+'\n'+contents+'\n'+end;
@@ -16,8 +16,16 @@ for(const ext of ['css','js']){
     html=html.slice(0,at)+block+'\n'+html.slice(at);
   }
 }
+const demo=process.argv.includes('--demo');
+if(demo){
+  if(process.argv.includes('--check')) throw Error('Use --check on the standard entry only.');
+  const {assertDemoPath,demoHtml}=require('./demo.cjs');
+  assertDemoPath(process.argv[2]);
+  html=demoHtml(html);
+}
+html=require('./policy.cjs').seal(html,demo);
 new Function(html.split('<script>')[1].split('</script>')[0]);
 const built=raw.includes('\r\n')?html.replace(/\n/g,'\r\n'):html;
 if(process.argv.includes('--check')){
   if(raw!==built)throw Error('Run node case-src/build.cjs to refresh offline entry.');
-}else fs.writeFileSync(process.argv[2]||entry,built);
+}else fs.writeFileSync(process.argv[2]||entry,built,{flag:demo?'wx':'w'});

@@ -17,6 +17,7 @@ function mountDesk(){
   const wrapper=document.createElement("div");
   wrapper.id="desk";
   wrapper.innerHTML=`
+    <a class="desk-skip" href="#deskMain">Skip to the active worksheet</a>
     <header class="desk-head">
       <div class="desk-brand" title="Cost Analysis & Simulation Engine"><svg width="28" height="30" aria-hidden="true" viewBox="0 0 28 30"><path fill="#54d8bd" d="M1 6 15 0l12 5-14 6zM1 15l6-3 6 3 8-3.5 6 2.5-14 6zM1 24l6-3 6 3 8-3.5 6 2.5-14 6z"/></svg><h1>CASE</h1></div>
       <button type="button" id="deskScenario" data-drawer="scenarioCard" title="Open or save a scenario">${deskIcon("M6 9l6 6 6-6")}</button>
@@ -25,11 +26,16 @@ function mountDesk(){
       <div id="deskActions"></div>
     </header>
     <div class="desk-nav"><nav role="tablist" aria-label="Estimate workspace">${deskTabs.map(([id,name,icon])=>`<button role="tab" id="tab-${id}" aria-controls="panel-${id}" data-tab="${id}">${deskIcon(icon)}${name}</button>`).join("")}</nav><div id="deskHelp"></div></div>
+    <aside id="caseNotice" aria-label="Training and data use">
+      <span><strong>Training only</strong> <span>Use fictional data. This browser can retain your work.</span></span>
+      <button type="button" id="casePrivacy" aria-haspopup="dialog" aria-controls="casePrivacyPanel">Privacy &amp; sharing</button>
+    </aside>
     <div id="deskProgress"></div>
-    <main>${deskTabs.map(([id])=>`<section role="tabpanel" id="panel-${id}" aria-labelledby="tab-${id}" tabindex="0" hidden><div id="desk-${id}" class="desk-pane"></div></section>`).join("")}</main>
+    <main id="deskMain" tabindex="-1">${deskTabs.map(([id])=>`<section role="tabpanel" id="panel-${id}" aria-labelledby="tab-${id}" tabindex="0" hidden><div id="desk-${id}" class="desk-pane"></div></section>`).join("")}</main>
     <div id="deskMessages"></div>
-    <footer><span>CASE &nbsp; / &nbsp; Cost Analysis &amp; Simulation Engine</span><button id="deskExamples" type="button" data-drawer="scenarioCard">Examples &amp; reference reports</button><span id="deskVersion"></span></footer>`;
+    <footer><span>CASE &nbsp; / &nbsp; Cost Analysis &amp; Simulation Engine</span><button id="deskExamples" type="button" data-drawer="scenarioCard">Fictional program example</button><span id="deskVersion"></span></footer>`;
   app.prepend(wrapper);
+  setupPrivacyPanel(wrapper);
   const move=(to,...ids)=>ids.forEach(id=>$(to).append(document.getElementById(id)));
   $("#deskScenario").prepend($("#workspaceName"));
   move("#deskBasis","workspaceBasis");
@@ -75,7 +81,16 @@ function mountDesk(){
   $("#linesCard").open=true;
   $("#linesCard>summary").hidden=true;
   move("#drawers","scenarioCard","varsCard","inflationCard","riskRegisterCard","wbsLibraryCard");
-  setupCaseReference();
+  let exampleTarget=$("#btnExampleLoadLcc");
+  /* CASE companion start */
+  exampleTarget=setupCaseReference();
+  /* CASE companion end */
+  if(exampleTarget.id==="btnExampleLoadLcc"){
+    const note=document.createElement("p");
+    note.className="hint";
+    note.textContent="This training demo keeps its saves separate from the full CASE edition. Reset saved data clears this demo’s records only.";
+    $("#scenarioCard .cardBody").append(note);
+  }
   move("#deskConfig","settingsRow","corrRationaleWrap","layersWrap","btnDefaults","btnReset");
   const assign=document.createElement("form");
   assign.id="directAssign";
@@ -132,12 +147,11 @@ function mountDesk(){
   for(const button of wrapper.querySelectorAll("[data-drawer]")){
     button.setAttribute("aria-controls",button.dataset.drawer);
     button.addEventListener("click",()=>{
-      const reference=button.id==="deskExamples";
-      deskDrawer(button.dataset.drawer,!reference);
-      if(reference){
-        const target=$("#referencePreview").hidden?$("#referenceReconciliation"):$("#referencePreview");
-        target.focus();
-        target.scrollIntoView({block:"center"});
+      const examples=button.id==="deskExamples";
+      deskDrawer(button.dataset.drawer,!examples);
+      if(examples){
+        exampleTarget.focus();
+        exampleTarget.scrollIntoView({block:"center"});
       }
     });
   }
@@ -423,8 +437,10 @@ function deskRefresh(){
   if($("#reviewGaps"))$("#reviewGaps").onclick=()=>deskOpen("inflationCard");
 }
 
+/* CASE companion start */
 // The companion data stays separate. A hosted import is previewed before replacement.
 function setupCaseReference(){
+  $("#deskExamples").textContent="Examples & reference reports";
   const hosted=/^https?:$/.test(location.protocol);
   const base=new URL("case-reference-example/",hosted ? location.href : "https://pcasey5216.github.io/");
   const section=document.createElement("div");
@@ -448,7 +464,7 @@ function setupCaseReference(){
   if(!hosted){
     preview.hidden=true;
     status.textContent="Online links · Use Import for a downloaded model.";
-    return;
+    return $("#referenceReconciliation");
   }
   preview.onclick=async()=>{
     preview.disabled=true;
@@ -476,4 +492,6 @@ function setupCaseReference(){
       preview.disabled=false;
     }
   };
+  return preview;
 }
+/* CASE companion end */
