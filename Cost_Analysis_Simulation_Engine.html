@@ -2,13 +2,13 @@
 <html lang="en">
 <head>
   <meta charset="utf-8" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; object-src 'none'; form-action 'none'; script-src 'sha256-+SDx5rQbAvkl1ydUA7uKy4Mk+LjsZjpjCc9/147qIps='; script-src-attr 'none'; style-src 'unsafe-inline'; img-src data: blob:; worker-src blob:; frame-src 'self'; connect-src 'self'" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; object-src 'none'; form-action 'none'; script-src 'sha256-fhYVNfR1Pe8WD9RUlUCBaTDvaUwKumKJJixQcVmmRbc='; script-src-attr 'none'; style-src 'unsafe-inline'; img-src data: blob:; worker-src blob:; frame-src 'self'; connect-src 'self'" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
   <meta name="referrer" content="no-referrer" />
   <meta name="description" content="Practice cost estimating with fictional data. Review costs by fiscal year, model uncertainty and compare simulated budgets in this browser." />
   <link rel="canonical" href="https://pcasey5216.github.io/Cost_Analysis_Simulation_Engine.html" />
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 30'%3E%3Crect width='28' height='30' rx='5' fill='%23122e3b'/%3E%3Cpath fill='%2354d8bd' d='M1 6 15 0l12 5-14 6zM1 15l6-3 6 3 8-3.5 6 2.5-14 6zM1 24l6-3 6 3 8-3.5 6 2.5-14 6z'/%3E%3C/svg%3E" />
-  <title>CASE — Cost Analysis &amp; Simulation Engine (v5.4.0)</title>
+  <title>CASE — Cost Analysis &amp; Simulation Engine (v5.5.0)</title>
   <style>
     :root{
       --bg:#0b1220; --panel:#101a33; --panel2:#0f1930; --text:#e8eefc; --muted:#a9b6d6;
@@ -3121,7 +3121,7 @@ body.estimating .modal {display:flex;flex-direction:column;overflow:hidden;}
         <div class="logo" aria-hidden="true"></div>
         <div class="titleWrap">
           <h1>CASE</h1>
-          <div class="sub">Cost Analysis &amp; Simulation Engine • schedule phasing + risk simulation • <span class="pill">v5.4.0</span></div>
+          <div class="sub">Cost Analysis &amp; Simulation Engine • schedule phasing + risk simulation • <span class="pill">v5.5.0</span></div>
         </div>
       </div>
 
@@ -3782,7 +3782,7 @@ body.estimating .modal {display:flex;flex-direction:column;overflow:hidden;}
         <div class="footerNote">
           <span>Use fictional data only. This browser can retain your estimates.</span>
           <span class="pill">FY = Oct 1 – Sep 30</span>
-          <span class="pill" id="buildPill">v5.4.0</span>
+          <span class="pill" id="buildPill">v5.5.0</span>
         </div>
       </div>
 
@@ -4491,7 +4491,7 @@ body.estimating .modal {display:flex;flex-direction:column;overflow:hidden;}
     }
 
 // ---------- Diagnostics (Pass 1: boot/run reliability) ----------
-    const DIAG_BUILD = "v5.4.0";
+    const DIAG_BUILD = "v5.5.0";
     const diag = {
       build: DIAG_BUILD,
       lastSelfCheckAt: null,
@@ -29787,7 +29787,15 @@ function reviewQuestions(host,record,jump){
 </section>
 
 <section class="helpSection" id="help-whatsnew" hidden>
-<h3>What’s new in CASE 5.4</h3>
+<h3>What’s new in CASE 5.5</h3>
+<ul>
+<li>Run an estimate, then choose <strong>Review this run</strong> in Diagnostics. Inspect the frozen inputs, independent calculation checks and missing evidence.</li>
+<li>Check a budget against the saved trials and save a new funding decision. <strong>Ask about this run</strong> answers six scripted questions locally without a connected AI service.</li>
+<li>In Compare Runs, pin a baseline and open <strong>Compare courses of action</strong> to test alternatives and funding limits. Rerun a model saved in an earlier version before testing a range.</li>
+<li>Choose <strong>Review &amp; create PowerPoint</strong> in Charts to prepare editable slides. File verification checks the exact presentation. Review decisions are simulations only.</li>
+</ul>
+<p>Use fictional data only. Full review exports include inputs, notes and trial totals. Back up each review and alternative set separately.</p>
+<h4>Earlier changes in CASE 5.4</h4>
 <ul>
 <li>Match worksheet and dialog appearance in Light, Dark or system mode.</li>
 <li>Resize the work breakdown pane and cost-line columns with a pointer or keyboard.</li>

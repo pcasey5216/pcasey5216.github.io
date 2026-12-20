@@ -1,12 +1,14 @@
-# CASE 5.4 workbench
+# CASE 5.5 workbench
 
-## Local run review preview
+## Run review in 5.5.0
 
-The review branch retains the 5.4.0 calculation engine and adds separately versioned review features. Use a fresh profile with fictional estimates. Complete a run, then open **Diagnostics → Review this run** or **Charts → Review & create PowerPoint**. See [Run review and recovery](case-src/review.md), [Independent calculation checks](case-src/verify.md), [Courses of action](case-src/alternatives.md) and [Editable briefings](case-src/briefing.md).
+CASE 5.5.0 retains the 5.4.0 calculation methods and adds separately versioned review records. Use fictional estimates. Complete a run, then open **Diagnostics → Review this run** or **Charts → Review & create PowerPoint**. See [Run review and recovery](case-src/review.md), [Independent calculation checks](case-src/verify.md), [Courses of action](case-src/alternatives.md) and [Editable briefings](case-src/briefing.md).
+
+The question panel uses six local scripted questions. Review decisions are simulations. Earlier saved results remain available, but a summary cannot supply missing trial evidence. Rerun the working estimate in 5.5.0 to create a new review or test a range. For rollback to 5.4.0, follow the [recovery steps](case-src/review.md#rollback).
 
 [Open the offline workbench](Cost_Analysis_Simulation_Engine.html) in a modern browser. The root HTML contains the application, worker, Help and built-in examples. The portfolio entry and public URL are unchanged. The optional online example opens a preview before changing the working estimate. Local files continue to work offline.
 
-## Working in 5.4
+## Worksheet controls introduced in 5.4
 
 * **Appearance** switches the worksheet, menus and dialogs between Light, Dark and System. Light is the initial setting. System follows the device. Briefing files use their own print palette.
 * Drag the WBS divider to make room for descriptions or costs. On a stacked screen, drag it vertically. Drag a column edge to resize that field. Use **Layout** for exact pixels and **Reset all** for the original sizes. Focus a divider and use arrow keys, hold Shift for larger steps or press Enter to reset that divider. Double-click also resets it. Layout and appearance stay in this browser, outside model and run evidence.
@@ -32,7 +34,7 @@ The risk register separates the probability of an event from the size of its cos
 
 A 25% chance of a $40,000 conditional mean adds $10,000 to the BY point estimate. A trial samples occurrence once and uses one shared impact for the event’s allocations. FY escalation and WBS aggregation then operate on the allocations. The conditional mean and a particular run’s mean can differ substantially. Test different seeds and trial counts for long tails.
 
-### Version and rollback
+### Earlier 5.4 risk formats and rollback to 5.3.1
 
 Back up complete working packages, other scenarios and evidence separately before changing versions. Earlier uniform event cases keep their flat fields and seeded behavior. The optional `impactSpec` field is version 1 for the other shapes. Use 5.4 or later for these files. The 5.3.1 import test rejects them because they lack the old uniform endpoints. Line fits keep the existing percentage fields. There is no bulk rewrite of stored scenarios.
 

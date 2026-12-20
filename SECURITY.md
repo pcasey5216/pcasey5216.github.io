@@ -10,7 +10,7 @@ For general questions about accessibility, describe the affected step and expect
 
 ## Working with local data
 
-* The local review build keeps separate full run snapshots and alternative revisions. A run review or alternative archive includes trial totals, inputs and notes. A briefing review can include analyst text, reviewer reasons and unrounded claims. Back up these files separately, restrict their use and remove any downloaded copies separately from the browser reset.
+* CASE 5.5 keeps separate full run snapshots and alternative revisions in the browser. A run review or alternative archive includes trial totals, inputs and notes. A briefing review can include analyst text, reviewer reasons and unrounded claims. Back up these files separately, restrict their use and remove any downloaded copies separately from the browser reset.
 * The question panel is a local scripted reader. It has no provider or organizational access controls. File digests can detect changes against a trusted reference. Anyone with the files can compute new digests. A simulated review cannot authorize release.
 
 * Calculations take place in the browser. Loading a hosted page makes a request to its host. [GitHub Pages records visitor IP addresses for security](https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages#data-collection). Previewing a hosted reference requests that file. Following a link contacts its destination.

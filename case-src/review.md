@@ -1,6 +1,6 @@
 # Reviewing a completed run
 
-This local preview keeps the 5.4.0 calculation method, public entry filename and single-file build. Use a clean browser profile with fictional data. Chrome on Windows was used for development.
+CASE 5.5.0 keeps the 5.4.0 calculation method, public entry filename and single-file build. Use a clean browser profile with fictional data. Rerun an older estimate to capture full evidence and enable range tests for the new run.
 
 ## From estimate to decision
 
