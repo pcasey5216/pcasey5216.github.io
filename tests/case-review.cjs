@@ -114,6 +114,7 @@ async function axe(p){
       assert.deepEqual(await list(q),[]);await q.evaluate(()=>document.querySelector('.rv-message').classList.remove('rv-alert'));
     }
     await file(q,text);await q.getByText(/Review opened/).waitFor();
+    assert.equal(await q.evaluate(()=>caseReview.status()),"","A previous invalid file should not warn after recovery");
     assert.deepEqual(await list(q),[next]);await q.click('#review-decision');
     assert.match(await q.innerText('.rv-detail'),/15,999 of 20,000/);
     await q.click('#review-evidence');await axe(q);

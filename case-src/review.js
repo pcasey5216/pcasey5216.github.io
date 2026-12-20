@@ -9,7 +9,7 @@ const caseReview=(()=>{
   const plain=v=>v!==null && typeof v==="object" && !Array.isArray(v);
   const text=(v,n=256)=>typeof v==="string" && !!v.trim() && v.length<=n;
   const cents=x=>Number.isFinite(x) && x>=0 && x<=1e13 && Math.round(x*100)/100===x;
-  let database, loading, queue=Promise.resolve(), notice="", pending=0;
+  let database, loading, queue=Promise.resolve(), notice="", operationError="", pending=0;
   function inspect(root){
     let nodes=0;
     function walk(v,d){
@@ -160,12 +160,14 @@ const caseReview=(()=>{
     for(const e of document.querySelectorAll("[data-review-notice]"))e.textContent=status();
   }
   function status(){
-    return [pending?"Preparing frozen evidence…":"",notice,unsaved.size?unsaved.size+" review(s) only in memory. Export before closing.":""].filter(Boolean).join(" ");
+    return [pending?"Preparing frozen evidence…":"",notice,operationError,unsaved.size?unsaved.size+" review(s) only in memory. Export before closing.":""].filter(Boolean).join(" ");
   }
   function enqueue(work){
     pending++;
     const task=queue.then(async()=>{await restore();return work()});
-    queue=task.catch(error=>{notice=error.message}).finally(()=>{pending--;notify()});
+    // A successful retry clears the last operation error, never a persistent
+    // storage or recovery warning. Neither is part of the frozen evidence.
+    queue=task.then(()=>{operationError=""},error=>{operationError=error.message}).finally(()=>{pending--;notify()});
     return task;
   }
   const key=r=>r.id;
@@ -239,7 +241,7 @@ const caseReview=(()=>{
     await ready();
     requireValue(database,"Review storage unavailable.");
     await transaction("readwrite",s=>{s.clear();s.count().onsuccess=e=>{if(e.target.result)s.transaction.abort()}});
-    records.clear();runIds.clear();unsaved.clear();sizes.clear();order.clear();overflow=null;notice="";
+    records.clear();runIds.clear();unsaved.clear();sizes.clear();order.clear();overflow=null;notice=operationError="";
   }
   return Object.freeze({ready,list,get,validate,importMany,import:async r=>(await importMany([r]))[0],revise,capture,remove,clear,status,hash,LIMIT,
     temporary:id=>unsaved.has(id)||id===overflow?.id});
