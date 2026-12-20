@@ -258,6 +258,7 @@ function renderChecks(){
   }
   const receipt=create(side,"section",null,"check-sheet");
   create(receipt,"h2","Last successful run");
+  reviewLauncher(receipt,result);
   if(result){
     const meta=result.meta;
     const details=create(receipt,"dl");

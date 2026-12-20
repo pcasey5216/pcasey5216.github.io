@@ -1,0 +1,88 @@
+#desk-checks .review-launcher {margin:10px 0 0}
+#desk-checks #reviewRun,#caseReview #reviewSave,#caseReview #reviewBriefing {color:var(--on-accent);border-color:var(--accent);background:var(--accent)}
+#desk-checks [data-review-notice]:not(:empty) {color:var(--warn);margin:7px 0}
+#caseReview[open] {display:flex;flex-direction:column;width:min(1170px,96vw);height:min(890px,94dvh);max-width:96vw;padding:0;overflow:hidden;box-sizing:border-box}
+#caseReview * {box-sizing:border-box;min-width:0;overflow-wrap:anywhere}
+#caseReview :is(h2,h3,h4,p,dl,dd) {margin:0}
+#caseReview h2 {font-size:20px;letter-spacing:-.02em}
+#caseReview h3 {font-size:17px}
+#caseReview h4 {margin-top:12px}
+#caseReview p {margin-block:8px}
+#caseReview :is(small,label) {font-size:12px;color:var(--muted)}
+#caseReview label {display:grid;gap:4px}
+#caseReview :is(input,select,textarea) {width:100%}
+#caseReview input[hidden] {display:none}
+#caseReview .rv-bar {display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+#caseReview :is(header,footer) {padding:12px 20px;background:var(--soft);border-color:var(--line);flex:none}
+#caseReview header {border-bottom:1px solid var(--line);gap:16px}
+#caseReview header select {flex:1;min-width:120px;text-overflow:ellipsis}
+#caseReview footer {border-top:1px solid var(--line)}
+#caseReview footer small {flex:1 1 260px;text-align:right}
+#caseReview .rv-content {overflow:auto;overscroll-behavior:contain;padding:0 20px 18px}
+#caseReview .rv-message:empty {display:none}
+#caseReview .rv-message {padding:9px 12px;background:var(--good-bg);color:var(--good)}
+#caseReview .rv-alert {color:var(--warn);background:var(--warn-bg)}
+#caseReview .rv-caption,#caseReview .rv-count,#caseReview .rv-more {display:flex;gap:4px 16px;align-items:baseline;flex-wrap:wrap;font-size:13px;color:var(--muted);margin-block:12px}
+#caseReview .rv-caption :last-child {margin-left:auto}
+#caseReview .rv-stats,#caseReview .rv-values {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));background:var(--soft);border-block:1px solid var(--line)}
+#caseReview .rv-stats>div,#caseReview .rv-values>div {padding:11px 15px;border-left:1px solid var(--line)}
+#caseReview :is(.rv-stats,.rv-values)>div:first-child {border-left:0}
+#caseReview :is(.rv-stats,.rv-values) strong {display:block;font-size:clamp(15px,1.55vw,22px);letter-spacing:-.025em}
+#caseReview .rv-stats>div:last-child strong {color:var(--accent)}
+#caseReview .rv-nav {margin:12px 0;border-bottom:1px solid var(--line);padding-bottom:8px}
+#caseReview .rv-nav [data-page] {border:0;border-radius:0;background:transparent;border-bottom:3px solid transparent}
+#caseReview .rv-nav [aria-pressed=true] {color:var(--accent);border-bottom-color:var(--accent);background:var(--good-bg)}
+#caseReview #reviewBriefing {margin-left:auto}
+#caseReview .rv-layout {display:grid;grid-template-columns:minmax(0,42fr) minmax(0,58fr);gap:22px;align-items:start}
+#caseReview .rv-count strong {color:var(--ink);font-size:15px}
+#caseReview .rv-filters {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin:0 0 10px}
+#caseReview .rv-items {border-block:1px solid var(--line);overflow:auto;max-height:clamp(200px,41dvh,460px)}
+#caseReview .rv-items button {display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;text-align:left;border:none;border-radius:0;border-bottom:1px solid var(--line);padding:10px 9px;outline-offset:-3px}
+#caseReview .rv-items button small {flex:none;text-transform:capitalize}
+#caseReview .rv-items button[aria-pressed=true] {background:var(--good-bg);box-shadow:inset 3px 0 var(--accent)}
+#caseReview .rv-warning,#caseReview .rv-missing {color:var(--warn)}
+#caseReview .rv-error,#caseReview .rv-fail,#caseReview .rv-count .rv-error {color:var(--bad)}
+#caseReview .rv-pass {color:var(--good)}
+#caseReview .rv-detail {padding:14px 18px;border:1px solid var(--line);border-top:3px solid var(--accent);border-radius:4px}
+#caseReview .rv-detail .rv-bar {justify-content:space-between}
+#caseReview .rv-detail .rv-bar strong {text-transform:capitalize;font-size:13px}
+#caseReview .rv-detail:focus-visible {outline:2px solid var(--focus)}
+#caseReview .rv-values {grid-template-columns:1fr 1fr}
+#caseReview .rv-values strong {font-size:16px}
+#caseReview :is(code,pre) {display:block;padding:8px;white-space:pre-wrap;font:13px/1.5 Consolas,monospace}
+#caseReview code {background:var(--soft);margin-top:6px}
+#caseReview pre {max-height:270px;overflow:auto;margin:0}
+#caseReview details {margin:10px 0;padding:9px 12px;border:1px solid var(--line);border-radius:4px}
+#caseReview summary {cursor:pointer;font-weight:600}
+#caseReview dl {display:grid;grid-template-columns:minmax(65px,auto) 1fr;gap:0 12px;margin:10px 0;font-size:13px}
+#caseReview :is(dt,dd) {padding:6px 0;border-bottom:1px solid var(--line)}
+#caseReview dt {color:var(--muted)}
+#caseReview dd {text-align:right}
+#caseReview .rv-table {overflow:auto;max-height:206px;margin:10px 0}
+#caseReview table {width:100%;min-width:350px;border-collapse:collapse;font-size:13px}
+#caseReview :is(th,td) {background:transparent;padding:6px;text-align:right;color:var(--ink);border-bottom:1px solid var(--line)}
+#caseReview th:first-child {text-align:left}
+#caseReview thead th {position:sticky;top:0;background:var(--head-bg)}
+#caseReview .rv-mark {background:var(--good-bg)}
+#caseReview .rv-form {display:grid;gap:10px}
+#caseReview #reviewBack {display:none}
+@media(max-width:760px) {
+  #caseReview[open] {width:98vw;height:97dvh;max-width:98vw}
+  #caseReview :is(header,footer) {padding:9px 12px;gap:6px}
+  #caseReview .rv-content {padding:0 12px 16px}
+  #caseReview header select {order:3;flex-basis:100%}
+  #caseReview header button {margin-left:auto}
+  #caseReview .rv-layout {grid-template-columns:1fr;gap:8px}
+  #caseReview .rv-stats {grid-template-columns:1fr 1fr}
+  #caseReview .rv-caption {gap:3px 8px}
+  #caseReview .rv-caption :last-child {margin:0}
+  #caseReview :is(.rv-stats,.rv-values)>div {padding:7px}
+  #caseReview .rv-items {max-height:205px}
+  #caseReview .rv-filters {grid-template-columns:1fr}
+  #caseReview .rv-detail {padding:10px}
+  #caseReview footer small {text-align:left}
+  #caseReview :is(button,.rv-nav button) {min-height:40px;padding:5px 7px}
+  #caseReview .rv-nav {gap:4px}
+  #caseReview #reviewBack {display:inline-block}
+  #caseReview .rv-nav #reviewBriefing {margin:0}
+}

@@ -10,6 +10,7 @@ function setupPrivacyPanel(wrapper){
       <p><strong>Use fictional data only.</strong> Keep client, personal, proprietary and restricted information out of this training tool. Have an analyst verify the assumptions and arithmetic before using results in a decision.</p>
       <h3>What this browser keeps</h3>
       <p>CASE calculates estimates here and tries to save your working estimate, preferences and named scenarios in this browser profile. It also saves up to six recent runs and a separate pinned baseline when storage is available.</p>
+      <p>Diagnostics keeps a separate review library of completed runs, inputs, notes and trial totals until removed or reset. Full review files include all this evidence. Export needed records individually before changing versions or profiles.</p>
       <p>Someone using the same profile could reopen your work. Other pages on this site share its browser storage boundary. Use a dedicated profile and edit in one tab. Clearing site data or ending a private session can erase your only copy.</p>
       <h3>Network activity</h3>
       <p id="privacyNetwork"></p>
