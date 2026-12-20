@@ -352,7 +352,7 @@ const caseBriefing = (() => {
         <p id="cbLimits"></p>
         <details><summary>Check sources and exported data</summary>
           <p>Each claim references the frozen review ID and field. The workbook for each chart contains only its displayed series. Review the fiscal basis, support for assumptions and any analyst wording.</p>
-          <div id="cbClaims"></div>
+          <div id="cbClaims" role="region" aria-label="Claim sources" tabindex="0"></div>
         </details>
         <details id="cbReview"><summary>Simulate expert review</summary>
           <p>This rehearsal has no identity check or release authority. Keep the detached JSON file with your PowerPoint. It includes claim values at full precision, review comments and any selected notes. Revisions in this window disappear when closed.</p>
@@ -365,7 +365,7 @@ const caseBriefing = (() => {
           <p>Load a local review file to compare claim values and text. Reopen requires the same frozen record. A matching digest establishes file integrity only.</p>
           <label>Detached review (.json)<input type="file" accept=".json" id="cbManifestFile"></label>
           <label>Saved revision<select id="cbRevisions"><option value="">Choose a revision</option></select></label>
-          <div id="cbDifference"></div>
+          <div id="cbDifference" role="region" aria-label="Revision differences" tabindex="0"></div>
           <button id="cbRestore" disabled>Reopen selected revision</button>
           <label>Compare a PowerPoint to the active revision<input type="file" accept=".pptx" id="cbVerifyFile"></label>
           <p id="cbVerified" role="status"></p>
@@ -403,6 +403,9 @@ const caseBriefing = (() => {
     }
     grid.append(head,body);
     const scroll=document.createElement("div");
+    scroll.tabIndex=0;
+    scroll.setAttribute("role","region");
+    scroll.setAttribute("aria-label","Slide data");
     scroll.append(grid);
     host.append(scroll,node("p",slide.caution),node("small",slide.source),node("small",slide.reference));
     if(slide.notes)host.append(node("h4","Speaker notes"),node("p",slide.notes));
@@ -450,8 +453,10 @@ const caseBriefing = (() => {
     };
     const saveVersion=v=>{
       if(!v)return;
-      const key=v.content+"-"+v.history.length+"-"+v.state;
-      if(!versions.has(key))el("Revisions").add(new Option(v.content.slice(0,12)+" · "+v.state,key));
+      const same=[...versions.entries()].find(([,a])=>a.content===v.content && stableModelJSON(a.history)===stableModelJSON(v.history));
+      if(same)return same[0];
+      const key=String(versions.size+1);
+      el("Revisions").add(new Option(key+" · "+v.content.slice(0,12)+" · "+v.state,key));
       versions.set(key,v);
       return key;
     };
@@ -602,6 +607,7 @@ const caseBriefing = (() => {
     };
     el("Run").textContent="Run "+record.run.meta.runId+" · Review "+record.id.slice(0,12);
     el("Close").onclick=()=>panel.close();
+    panel.addEventListener("keydown",e=>e.stopPropagation());
     panel.addEventListener("close",()=>{seq++;clearTimeout(timer);panel.remove();opener?.focus({preventScroll:true});});
     panel.showModal();
     refresh();

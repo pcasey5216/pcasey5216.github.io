@@ -20,6 +20,7 @@
 #desk #briefingToolsCard .row>label {min-width:0;flex-basis:120px;}
 #desk #decisionDownload {flex:1 1 100%;min-height:38px;}
 #desk #decisionSummary {font-size:13px;line-height:1.6;}
+#desk #chartReview {width:100%;min-height:38px;margin-bottom:8px;border:1px solid var(--accent);color:var(--accent);background:var(--good-bg)}
 #desk #budgetStatus {padding:12px 10px;}
 #desk #inBudget {font-size:16px;font-weight:600;}
 #desk #driverDetails {border-top:1px solid var(--line);padding-top:12px;}

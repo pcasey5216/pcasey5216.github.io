@@ -128,6 +128,7 @@ function renderDeskCharts(){
   const svg=valid?casePlot(r,kind,allow&&plotState.overlay?p:null):"";
   $("#plotArea").innerHTML=svg||'<p>'+(r?'Rerun to restore the trial distribution. Fiscal-year results remain in the saved summary.':'Run the estimate to see its cost distribution and funding confidence.')+'</p>';
   $("#savePlot").disabled=$("#plotData").disabled=!svg;
+  $("#chartReview").disabled=!valid;
   $("#summaryGrid").hidden=!valid;
   if(svg && $("#runTables").open)refreshOutputCanvasesOnToggle();
 }
@@ -145,6 +146,11 @@ function setupCharts(){
   driver.before(extra);
   while(extra.nextSibling)extra.append(extra.nextSibling);
   $("#briefingToolsCard .cardHeader h2").textContent="Funding decision";
+  const review=document.createElement("button");
+  review.type="button";review.id="chartReview";review.className="btn";review.disabled=true;
+  review.textContent="Review & create PowerPoint";
+  review.onclick=()=>openRunReview(review,state.lastMeta?.runId,true);
+  $("#decisionSummary").after(review);
   $("#briefingNote").textContent="USD";
   $("#rankDriversHint").textContent="Spearman rank correlation measures association with total cost. Shared inputs can affect several lines. It does not establish causality or isolate a single input.";
 }

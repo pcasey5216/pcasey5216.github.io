@@ -34,6 +34,7 @@ const caseAlternatives = (() => {
   let history=[], records=new Map(), draft=null, current=null, loaded=false, dirty=false;
   let section, area, note, generation=0, loadFailed=false, unsaved=false, busy=false, sweepJob=null;
   let refreshPending=false, lastRaw=null;
+  const probeInputs=new Map();
 
   function validateSweep(s,refs){
     if(s===null) return;
@@ -100,7 +101,7 @@ const caseAlternatives = (() => {
     generation++;
     localStorage.removeItem(key);
     requireThat(localStorage.getItem(key)===null,"Decision history remains in storage.");
-    history=[]; records.clear(); current=draft=null; loaded=false; lastRaw=null;
+    history=[]; records.clear(); probeInputs.clear(); current=draft=null; loaded=false; lastRaw=null;
   }
   async function exportSet(){
     const revisions=lineage(current);
@@ -248,6 +249,7 @@ const caseAlternatives = (() => {
     else node.maxLength=max;
     node.value=value??"";
     node.disabled=!update;
+    if(!update) node.title=options ? node.selectedOptions[0]?.textContent||"" : node.value;
     if(update) node[options?"onchange":"oninput"]=()=>update(node.value,node);
     box.append(node); parent.append(box);
     return node;
@@ -314,8 +316,9 @@ const caseAlternatives = (() => {
       row("Minimum budget",({coverage:c})=>c?money(c.minimum):"—"),
       row("At minimum",({coverage:c})=>c?.at==null?"—":c.at.toLocaleString("en-US")+" qualify · "+c.required.toLocaleString("en-US")+" required"),
       row("One increment below",({coverage:c})=>c?.below==null?c?.minimum===0?"At zero":"—":money(c.previous)+" · "+c.below.toLocaleString("en-US")+" qualify"),
-      row((t.year||"FY")+" mean cap",({annualPass,run})=>resultCell(annualPass,
-        t.year && t.cap!=null ? money(run.fy.mean[run.fy.keys.indexOf(t.year)])+" / "+money(t.cap) : "No annual limit")),
+      row((t.year||"FY")+" mean cap",({annualPass,run,comparable})=>resultCell(annualPass,
+        !comparable ? "Incompatible" : !t.year ? t.cap==null ? "No annual limit" : "Choose a fiscal year" :
+          t.cap==null ? "Enter an annual cap" : money(run.fy.mean[run.fy.keys.indexOf(t.year)])+" / "+money(t.cap))),
       ...(t.unknown.trim()?[row(t.unknown,()=>resultCell(null,"External evidence needed"))]:[]),
       row("P80 rank · lower first",({rank})=>rank?"#"+rank:"Excluded"),
       ...["Point estimate","Mean","P50","P80","P90"].map((label,i)=>row(label,x=>x.comparable?money(x.metrics[i][2]):"—")),
@@ -342,7 +345,13 @@ const caseAlternatives = (() => {
     const t=r.terms, controls=div("coa-fields coa-terms");
     const refresh=()=>{
       dirty=true;
-      if(draft.sweep){ draft.sweep=null; $("#coaSweepOutput")?.replaceChildren(); report("The decision changed. Rerun the range to test these limits.",true); }
+      const reviewed=draft.members.some(m=>m.disposition!=="Open"), tested=!!draft.sweep;
+      if(tested){draft.sweep=null;$("#coaSweepOutput")?.replaceChildren();}
+      if(reviewed) draft.members.forEach((m,i)=>{
+        m.disposition="Open";
+        $("#coaDisposition"+i).value="Open";
+      });
+      if(reviewed || tested) report(["Decision limits changed.",reviewed?"Review the dispositions again.":"",tested?"Rerun the range to test these limits.":""].join(" "),true);
       matrix(r,$("#coaResults"));
     };
     const cash=(id,label,k)=>{
@@ -500,18 +509,21 @@ const caseAlternatives = (() => {
     const panel=details("Test one change across a range","coaProbe");
     const working=sources(r).map(lookup).find(item=>runId(item)===state.lastMeta?.runId &&
       modelSignature(item.run.meta.inputs)===modelSignature(state));
-    const fields=working?sweepFields(working.run.meta.inputs):[];
+    const fields=working && pair(lookup(r.base),working).comparable ? sweepFields(working.run.meta.inputs) : [];
     if(draft && fields.length){
       panel.append(small("Rerun "+title(working)+" with one scalar, line cost or schedule delay varied. Test 2–9 points, with an optional second seed. The model and run history stay unchanged."));
       const form=div("coa-fields coa-probe");
-      const choose=field(form,"coaParameter","Input and current value","0",()=>{},fields.map((f,i)=>[String(i),f.label+" · "+f.value+" "+f.units]));
-      field(form,"coaLow","Low","",()=>{});
-      field(form,"coaHigh","High","",()=>{});
-      field(form,"coaSpacing","Step","",()=>{});
-      field(form,"coaRepeat","Second seed","",()=>{}).placeholder="Optional";
+      if(!probeInputs.has(working.id)) probeInputs.set(working.id,{coaParameter:"0"});
+      const pending=probeInputs.get(working.id);
+      const probe=(id,label,options)=>field(form,id,label,pending[id]||"",v=>pending[id]=v,options);
+      const choose=probe("coaParameter","Input and current value",fields.map((f,i)=>[String(i),f.label+" · "+f.value+" "+f.units]));
+      probe("coaLow","Low");
+      probe("coaHigh","High");
+      probe("coaSpacing","Step");
+      probe("coaRepeat","Second seed").placeholder="Optional";
       form.append(button("coaTest","Run range",()=>testRange(working,fields[Number(choose.value)])));
       panel.append(form);
-    }else if(draft) panel.append(small("Add the latest unchanged working run to test a range. Use a scalar quantity or rate, a numeric line cost or a date-phased line."));
+    }else if(draft) panel.append(small("Add the latest unchanged working run with matching dollars and method. Use a scalar quantity or rate, a numeric line cost or a date-phased line."));
     else if(!r.sweep) panel.append(small("No range was tested in this revision."));
     const output=div("coa-range","coaSweepOutput");
     rangeOutput(r,output);
@@ -621,6 +633,7 @@ const caseAlternatives = (() => {
       }
     }catch(error){
       report(error.name==="AbortError"?"Range cancelled. No partial results saved.":error.message,true);
+      if(section.open && section.getClientRects().length) note.scrollIntoView({block:"center",behavior:"instant"});
     }finally{
       area.inert=false;busy=false;
       if(focus?.isConnected && document.activeElement===document.body) focus.focus({preventScroll:true});

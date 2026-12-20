@@ -93,7 +93,8 @@ function unpack(bytes,parent=""){
     };
     await go();
     const base=await run(100), active=await run(140);
-    await open(active);
+    await p.click("#tab-checks");await p.locator("#reviewRun").press("Enter");
+    await p.locator("#reviewBriefing").press("Enter");await ready();
     assert.match(await p.innerText("#cbPreview"),/\$140\.00/);
     assert.equal(await p.inputValue("#cbDisclosure"),"Summary only");
     const summary=await down("#cbExport");
@@ -128,7 +129,7 @@ function unpack(bytes,parent=""){
     const privateCopy=Object.values(await inspect(await down("#cbExport"),false)).join("");
     assert.doesNotMatch(privateCopy,/Changed note|Confirm the fiscal/);
     await p.keyboard.press("Escape");await p.waitForSelector("#caseBriefDialog",{state:"detached"});
-    assert.equal(await p.evaluate(()=>document.activeElement.id),"btnRun");
+    assert.equal(await p.evaluate(()=>document.activeElement.id),"reviewBriefing");
     await go();await open(active);
     await p.click("#cbRecover summary");
     const load=async blob=>upload("#cbManifestFile","review.json",blob);
@@ -155,6 +156,29 @@ function unpack(bytes,parent=""){
       assert.ok(await p.locator("#caseBriefDialog").evaluate(x=>x.scrollWidth<=x.clientWidth+1&&x.querySelector(".cb-body").scrollWidth<=x.querySelector(".cb-body").clientWidth+1));
       if(output&&width===390)await p.screenshot({path:path.join(output,"phone.png")});
     }
+    await p.keyboard.press("Escape");await p.waitForSelector("#caseBriefDialog",{state:"detached"});
+    await p.setViewportSize({width:1300,height:860});
+    const changedInput=await run(150);
+    await open(changedInput);await p.click("#cbRecover summary");await load(sidecar);
+    await p.getByText(/Review file loaded/).waitFor();
+    assert.ok(await p.isDisabled("#cbRestore"));
+    assert.match(await p.innerText("#cbDifference"),/S.mean changed/);
+    assert.match(await p.innerText("#cbState"),/Draft/);
+    await p.keyboard.press("Escape");await p.waitForSelector("#caseBriefDialog",{state:"detached"});
+    // Deliberately bypass the signed-record importer to test a failing arithmetic
+    // check on the export boundary, even if a record were to come from elsewhere.
+    await p.evaluate(async id=>{
+      const r=structuredClone(await caseReview.get(id));
+      r.run.summary.mean+=1;
+      openCaseBriefing(r,document.querySelector("#btnRun"));
+    },changedInput);
+    await ready();await p.click("#cbReview summary");
+    await p.fill("#cbReason","Intentional arithmetic discrepancy.");
+    await p.click("#cbRequest");
+    assert.ok(await p.isDisabled("#cbSign"));
+    assert.match(await p.textContent("#cbLimits"),/Review blocked/);
+    await p.fill("#cbReason","Correct the arithmetic.");await p.click("#cbReject");
+    assert.match(await p.textContent("#cbState"),/Changes requested/);
     assert.deepEqual(issues,[]);
     console.log("PASS native editable PPTX, XML and workbook privacy, deterministic bytes, review transitions, altered file, changed note, decision binding, reload and phone.");
   }finally{await b.close();}

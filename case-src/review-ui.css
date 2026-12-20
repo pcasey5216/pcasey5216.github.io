@@ -64,6 +64,8 @@
 #caseReview th:first-child {text-align:left}
 #caseReview thead th {position:sticky;top:0;background:var(--head-bg)}
 #caseReview .rv-mark {background:var(--good-bg)}
+#caseReview .rv-provisional td:last-child {color:var(--warn);background:var(--warn-bg)}
+#caseReview td[colspan] {color:var(--muted);font-style:italic}
 #caseReview .rv-form {display:grid;gap:10px}
 #caseReview #reviewBack {display:none}
 @media(max-width:760px) {

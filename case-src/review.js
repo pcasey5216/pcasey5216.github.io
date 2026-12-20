@@ -46,6 +46,7 @@ const caseReview=(()=>{
       plain(m.layers) && stableModelJSON(m.layers)===stableModelJSON(st.layers),"Missing or inconsistent run settings.");
     unique(src.lines,"line",2500); unique(src.vars,"variable",2500);
     unique(st.riskEvents??[],"event",1000); unique(run.lines,"result line",5000);
+    for(const event of st.riskEvents??[])unique(event.allocations,"allocation",2000);
     requireValue(src.lines.length>0 && src.lines.every((l,i)=>run.lines[i]?.id===l.id &&
       typeof l.name==="string" && (l.baseMode==="FORMULA" ? text(l.baseExpr,16384) : Number.isFinite(l.baseCost) && l.baseCost>=0)) &&
       src.vars.every(v=>text(v.name,512)),"Invalid cost line, formula or variable.");
@@ -89,6 +90,9 @@ const caseReview=(()=>{
     const record=JSON.parse(copy);
     const {run,decision}=record;
     validateRun(run);
+    requireValue(run.meta.methodVersion==="CASE-MC-5.2 / beta-PERT quantile / empirical WBS / lognormal fit v2" &&
+      run.meta.quantileConvention==="Ascending values, zero-based index round(p * (n - 1))" &&
+      ["MC","LHS"].includes(run.meta.sampling),"This statistical method is unsupported by review v1.");
     const signed=await seal(run,decision);
     requireValue(Object.keys(record).length===Object.keys(signed).length && Object.keys(signed).every(k=>
       k==="run" || k==="decision" || record[k]===signed[k]),"Integrity check failed. Obtain the original evidence or rerun the estimate.");

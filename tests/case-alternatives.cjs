@@ -74,6 +74,9 @@ async function captures(p){
 }
 async function leadership(b){
   const p=await open(b);
+  // Anchor the generator to the fiscal year used for the leadership figures.
+  // Production examples otherwise move with the system date each October.
+  if(await p.evaluate(()=>fiscalYearOfUTC(new Date())!==2027)) await p.clock.setFixedTime(new Date("2026-12-20T12:00:00Z"));
   const models=await p.evaluate(()=>buildReviewPackFromExample().scenarios);
   const refs=[];
   for(const label of ["Baseline","Aggressive","Conservative"]){
@@ -116,6 +119,7 @@ async function leadership(b){
   await captures(p);
   await p.click("#coaRevise");
   await p.fill("#coaBudget","200M");
+  assert.equal(await p.inputValue("#coaDisposition0"),"Open");
   await p.fill("#coaReason","Compare a second threshold.");
   await p.click("#coaSave");await p.waitForSelector("#coaExport");
   const pack=await archive(p);
@@ -189,6 +193,27 @@ async function simple(b){
   await p.click("#coaSave");
   assert.match(await p.innerText("#coaStatus"),/incompatible/);
   await p.click("#coaRemove1");await p.click("#coaRemove0");
+  // Construct two synthetic records with authentic inputs. A digest alone
+  // cannot establish that the resulting estimate is reasonable or comparable.
+  const [changedMethod,unexplained]=await p.evaluate(async ref=>{
+    const results=[];
+    for(const mode of ["method","unexplained"]){
+      const record=structuredClone(await caseReview.get(ref));
+      record.run.meta.runId=crypto.randomUUID();
+      if(mode==="method") record.run.meta.methodVersion="Alternate method fixture";
+      else record.run.summary.p80+=1;
+      caseReview.capture(record.run,[],{budget:125,percentile:80});
+      results.push({ref:(await caseReview.list()).find(x=>x.run.meta.runId===record.run.meta.runId).id});
+    }
+    return results;
+  },base.ref);
+  await add(p,changedMethod);
+  assert.match(await p.innerText("#coaResults"),/Statistical methods differ/);
+  assert.deepEqual(await values(p,"P80 rank · lower first"),["#1","#1","Excluded"]);
+  await p.click("#coaRemove1");
+  await add(p,unexplained);
+  assert.match(await p.innerText("#coaResults"),/Unexplained result change/);
+  await p.click("#coaRemove1");
   await p.fill("#coaTarget","100.01");assert.equal(await p.locator("#coaMatrix").count(),0);
   await p.fill("#coaTarget","80");
   await p.fill("#coaStep","0");assert.equal(await p.locator("#coaMatrix").count(),0);
@@ -211,6 +236,9 @@ async function simple(b){
     assert.match(await p.innerText("#coaStatus"),/Range complete/);
     return p.locator("#coaRange tbody tr").evaluateAll(rows=>rows.map(r=>[...r.cells].map(c=>c.textContent)));
   };
+  await p.fill("#coaLow","12.34");
+  await p.click("#tab-inputs");await p.click("#tab-compare");
+  assert.equal(await p.inputValue("#coaLow"),"12.34");
   const signature=await p.evaluate(()=>modelSignature(state));
   const qty=await test("QTY",0,4,1,"55");
   assert.deepEqual(qty.map(row=>row[2]).slice(0,5),["$425.00","$125.00","$25.00","$125.00","$425.00"]);
@@ -238,6 +266,16 @@ async function simple(b){
   assert.equal(bound.recordId,last.ref);
   assert.deepEqual(bound.rows,saved.revisions[0].sweep.rows);
   assert.ok(!/reviewer|capacity|Fixed|Cost lead/.test(JSON.stringify(bound)));
+  const ask=(revisionId,recordId)=>p.evaluate(async({revisionId,recordId})=>{
+    const project=(await caseReview.get(recordId)).modelHash;
+    const session=caseQuestions.session({recordId,project,enabled:true,purpose:"synthetic-review",role:"local-reviewer"});
+    return session.ask("explainPivot",{revisionId});
+  },{revisionId,recordId});
+  const answer=await ask(revision,last.ref);
+  assert.equal(answer.claims[0].sweepRevision,revision);
+  assert.match(answer.claims[0].text,/No crossing/);
+  assert.ok(answer.claims[0].evidence.every(source=>source.revision===last.ref));
+  await assert.rejects(ask(revision,base.ref),/outside the selected review scope/);
   await p.click("#coaRevise");await p.fill("#coaBudget","100");
   assert.equal(await p.locator("#coaRange").count(),0);
   await p.click("#tab-inputs");

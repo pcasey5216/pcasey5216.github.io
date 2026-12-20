@@ -44,6 +44,7 @@
 #caseBriefDialog summary {cursor:pointer;font-weight:600;color:var(--accent);}
 #caseBriefDialog :is(#cbClaims,#cbDifference) {overflow:auto;max-height:220px;}
 #caseBriefDialog #cbVerified {font-weight:650;color:var(--ink);}
+#caseBriefDialog [tabindex="0"]:focus-visible {outline:3px solid var(--focus);outline-offset:1px;}
 #caseBriefDialog .cb-actions {justify-content:flex-start;}
 #caseBriefDialog [hidden] {display:none!important;}
 @media(max-width:760px){

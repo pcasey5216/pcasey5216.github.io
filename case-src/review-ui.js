@@ -7,13 +7,13 @@ function reviewLauncher(receipt,result){
   action.textContent=result?"Review this run":"Review library";
   action.onclick=()=>openRunReview(action,result?.meta?.runId);
   const note=document.createElement("small");
-  note.dataset.reviewNotice="";note.setAttribute("role","status");
+  note.dataset.reviewNotice="";note.setAttribute("aria-live","polite");
   note.textContent=caseReview.status();
   bar.append(action,note);
   receipt.querySelector("h2").after(bar);
 }
 
-function openRunReview(opener,runId){
+function openRunReview(opener,runId,fromCharts=false){
   const panel=document.createElement("dialog");
   panel.id="caseReview";panel.setAttribute("aria-labelledby","reviewHeading");
   document.body.append(panel);
@@ -72,8 +72,8 @@ function openRunReview(opener,runId){
   },"reviewExport");
   save.disabled=true;
   el(footer,"small","Full review files include inputs, notes and trial totals. Check before sharing.");
-  let library=[], record,rows=[],mode="checks", focusPath, returning=true;
-  const dismiss=()=>{panel.remove();if(returning)(opener.isConnected?opener:$("#reviewRun"))?.focus({preventScroll:true})};
+  let library=[], record,rows=[],stopReads, focusPath, returning=true;
+  const dismiss=()=>{stopReads?.();panel.remove();if(returning)(opener.isConnected?opener:$("#reviewRun"))?.focus({preventScroll:true})};
   panel.addEventListener("close",dismiss,{once:true});
   panel.addEventListener("keydown",e=>e.stopPropagation());
   panel.showModal();
@@ -92,16 +92,25 @@ function openRunReview(opener,runId){
   selector.onchange=()=>show(selector.value);
   async function load(id){
     library=await caseReview.list();
-    const selected=library.find(r=>id?r.id===id:r.run.meta.runId===runId);
+    const current=fromCharts && !id ? library.find(r=>r.run.meta.runId===runId && r.decision.increment===.01 &&
+      r.decision.budget===readMoneyInput($("#inBudget")) && pct(r.decision.target)===$("#decisionPercentile").value+"%"):null;
+    const selected=current||library.find(r=>id?r.id===id:r.run.meta.runId===runId);
     const absent=runId && !id && !selected;
     const label=r=>name(r)+" · "+dollars(r.decision.budget)+" / "+pct(r.decision.target)+" · "+r.id.slice(0,7)+" · "+r.run.meta.ranAt+" · "+r.run.meta.runId.slice(0,8);
     options(selector,[...(!library.length||absent?[["","Choose a saved review"]]:[]),...library.map(r=>[r.id,label(r)])],
       absent?"":selected?.id||library[0]?.id);
     selector.disabled=!library.length;
     show(selector.value);
+    if(fromCharts && !id && selected && !current){
+      switchMode("decision");
+      $("#reviewUseBudget")?.click();
+      tell("Charts has different funding settings. Save a new decision to use them in a briefing. The saved review is unchanged.");
+    }
+    fromCharts=false;
     if(absent)tell("This run has no complete review record. Older results may lack line or trial evidence. Run again or open a saved review. "+caseReview.status(),true);
   }
   function show(id){
+    stopReads?.();stopReads=null;
     record=library.find(r=>r.id===id);save.disabled=!record;
     tell(caseReview.status(),!!caseReview.status());view.replaceChildren();nav.replaceChildren();context.replaceChildren();
     if(!record){
@@ -128,22 +137,34 @@ function openRunReview(opener,runId){
     if(typeof reviewQuestions!=="undefined"){
       button(nav,"Ask about this run",()=>switchMode("questions"),"review-questions").dataset.page="questions";
     }
-    if(typeof openCaseBriefing==="function")button(nav,"Create briefing",b=>openCaseBriefing(record,b),"reviewBriefing");
+    if(typeof openCaseBriefing==="function")button(nav,"Create briefing",b=>{
+      if(modeChanged() && !confirm("Use the saved decision of "+dollars(d.budget)+" at "+pct(d.target)+"? Save a new decision first to include the pending edits."))return;
+      openCaseBriefing(record,b);
+    },"reviewBriefing");
     switchMode("checks");
   }
+  function modeChanged(){return view.querySelector(".rv-form[data-modified=true]")!=null}
   function switchMode(key,path){
-    mode=key;focusPath=path;view.replaceChildren();
+    stopReads?.();stopReads=null;focusPath=path;view.replaceChildren();
     for(const b of nav.querySelectorAll("[data-page]"))b.setAttribute("aria-pressed",String(b.dataset.page===key));
     if(key==="checks")inventory();
     if(key==="decision")funding();
     if(key==="evidence")evidence();
-    if(key==="questions")reviewQuestions(view,record,rows,path=>switchMode("checks",path));
+    if(key==="questions")stopReads=reviewQuestions(view,record,(path,id)=>{
+      if(id!==record.id){
+        if(!library.some(o=>o.id===id) || !confirm("Switch to the cited review "+id.slice(0,8)+"? This ends the current question session."))return;
+        selector.value=id;show(id);
+      }
+      switchMode("checks",path);
+      view.querySelector('[aria-pressed="true"]')?.focus();
+    });
   }
   function inventory(){
     const fail=rows.filter(r=>r.status==="fail").length, passes=rows.filter(r=>r.status==="pass").length;
     const applicable=rows.filter(r=>r.status!=="not applicable").length;
     const count=el(view,"div",null,"rv-count");
-    el(count,"strong",applicable?number(passes)+" of "+number(applicable)+" applicable checks passed":"No applicable checks");
+    const incomplete=rows.some(r=>r.path==="inventory");
+    el(count,"strong",incomplete?"Incomplete inventory · inspect exceptions":applicable?number(passes)+" of "+number(applicable)+" applicable checks passed":"No applicable checks");
     if(fail)el(count,"strong",fail+" failed","rv-error");
     el(count,"span","Includes missing and unsupported items. Sampling methods and assumptions require expert review.");
     const layout=el(view,"div",null,"rv-layout");
@@ -211,7 +232,8 @@ function openRunReview(opener,runId){
     detail.replaceChildren();
     const run=record.run,inputs=run.meta.inputs,line=lines.get(r.lineId);
     const heading=el(detail,"div",null,"rv-bar");
-    el(heading,"h3",line?line.name:r.path);
+    const readable=r.path.split(".").map(k=>{try{return decodeURIComponent(k)}catch{return k}}).join(" · ");
+    el(heading,"h3",line?line.name:readable);
     el(heading,"strong",r.status,"rv-"+r.status.split(" ")[0]);
     el(detail,"p",r.note||"The observed value was compared with the independent calculation.");
     const values=el(detail,"div",null,"rv-values");
@@ -231,19 +253,27 @@ function openRunReview(opener,runId){
         const check=rows.find(row=>row.lineId===other.id&&row.path.endsWith(".pointBY"));
         if(check)button(detail,"Trace "+other.name,()=>link(check));
       }
-      el(detail,"p",(line.start||"Annual driver")+" — "+(line.end||"")+" · "+(line.phase||"Annual")+" · "+dollars(l.pointBY)+" BY");
+      el(detail,"p",(line.fyDriver?"Fiscal quantities · "+line.fyDriver:
+        (line.start||"Undated")+" — "+(line.end||"")+" · "+String(line.phase||"Annual").replaceAll("_"," ").toLowerCase())+" · "+dollars(l.pointBY)+" BY");
       const wrap=el(detail,"div",null,"rv-table");
       wrap.tabIndex=0;wrap.setAttribute("role","region");wrap.setAttribute("aria-label","Frozen point by year");
       const t=el(wrap,"table"),header=t.createTHead().insertRow();
       for(const h of ["FY","Weight","Factor","Point · "+run.meta.outputBasis])el(header,"th",h).scope="col";
       const tb=t.createTBody();
+      const annual=new Map(rows.filter(c=>c.lineId===line.id && c.path.endsWith(".point")).map(c=>[c.fy,c]));
       run.fy.keys.forEach((fy,i)=>{
         const tr=tb.insertRow();if(fy===r.fy)tr.className="rv-mark";
         el(tr,"th",fy).scope="row";
+        const check=annual.get(fy);
+        if(check?.status==="not applicable"){
+          const empty=tr.insertCell();empty.colSpan=3;empty.textContent="Outside schedule";return;
+        }
+        if(check?.status!=="pass")tr.className="rv-provisional";
         const weight=l.pointWeights[i],factor=l.pointFactors[i],point=l.pointBY*weight*factor;
         for(const [label,value] of [[(100*weight).toFixed(3)+"%",weight],[number(factor),factor],[dollars(point),point]]){
           const cell=tr.insertCell();cell.textContent=label;cell.title=String(value);
         }
+        if(check?.status!=="pass")tr.lastElementChild.append(" · "+(check?.status||"unchecked"));
       });
       const working=state.lines.find(l=>l.id===line.id);
       if(working)button(detail,"Open working line",()=>{returning=false;panel.close();openCheckTarget({line:working})},"reviewDrill");
@@ -280,17 +310,18 @@ function openRunReview(opener,runId){
         await load(next.id);switchMode("decision");tell("New decision saved with the same trial evidence. "+caseReview.status());
       }finally{b.disabled=false}
     },"reviewSave");
-    if(m.runId===state.lastMeta?.runId)button(actions,"Use Charts budget",()=>{
-      budget.value=$("#inBudget").value;preview();
+    if(m.runId===state.lastMeta?.runId)button(actions,"Use Charts settings",()=>{
+      budget.value=$("#inBudget").value;target.value=$("#decisionPercentile").value;increment.value=".01";preview();
     },"reviewUseBudget");
     function preview(){
-      block.replaceChildren();apply.disabled=true;
+      block.replaceChildren();apply.disabled=true;form.dataset.modified="true";
       try{
         const p=params();
         if(!Number.isInteger(target.valueAsNumber))throw Error("Choose a whole percentage from 1 through 100.");
         const c=caseVerify.coverage(r.totals,p.budget,p.target,p.increment);
         const changed=Object.entries(p).some(([k,v])=>JSON.stringify(d[k])!==JSON.stringify(v));
         apply.disabled=!changed;
+        form.dataset.modified=String(changed);
         el(block,"small",changed?"Unsaved decision · original retained":"Saved decision · "+({floor:"initial funding floor",analyst:"entered budget",limit:"budget capped at $10 trillion"})[d.budgetSource]);
         el(block,"h3",c.met?"Target met":"Below target",c.met?"rv-pass":"rv-warning");
         el(block,"p",number(c.count)+" of "+number(m.iterations)+" trials at or below "+dollars(p.budget)+" · "+(100*c.count/m.iterations).toFixed(4)+"%");
