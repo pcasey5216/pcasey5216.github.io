@@ -1,0 +1,63 @@
+/* Decision sets sit beside the pair comparison and reuse the worksheet palette. */
+#caseAlternatives { margin-bottom:12px; min-width:0; }
+#desk #coaPanel { margin:0; font-size:13px; font-variant-numeric:tabular-nums; }
+#desk #coaPanel > summary { color:var(--ink); font-size:16px; line-height:1.45; }
+#coaPanel > summary span { display:inline-block; color:var(--muted); margin-left:15px; font-size:12px; font-weight:400; }
+#coaPanel .coa-body,.coa-results,.coa-members,.coa-range { display:grid; grid-template-columns:minmax(0,1fr); gap:10px; }
+#coaPanel .coa-body { padding:16px; gap:14px; }
+#coaPanel .coa-results:empty,#coaPanel .coa-range:empty,#coaStatus:empty { display:none; }
+#desk #coaPanel p { margin:0; overflow-wrap:anywhere; }
+#desk #coaStatus:not(:empty) { margin:12px 16px 0; padding:9px 12px; }
+#desk #coaStatus:not(.coa-warn) { background:var(--good-bg); color:var(--good); }
+#coaPanel .coa-warn { background:var(--warn-bg); color:var(--warn); border-left:3px solid var(--warn-edge); padding:8px 12px; }
+#coaPanel :is(.coa-meta,.coa-tools,.coa-actions,.coa-subhead) { display:flex; align-items:center; flex-wrap:wrap; gap:8px 12px; }
+#coaPanel .coa-tools { align-items:flex-end; }
+#coaPanel .coa-meta { border-left:3px solid var(--baseline); padding:10px 12px; background:var(--soft); color:var(--secondary); overflow-wrap:anywhere; }
+#coaPanel .coa-meta strong { color:var(--baseline); }
+#coaPanel small { display:block; color:var(--muted); font-size:12px; line-height:1.5; overflow-wrap:anywhere; }
+#coaPanel .coa-fields { display:grid; gap:8px 12px; align-items:end; }
+#coaPanel .coa-tools label { flex:1 1 270px; max-width:620px; margin-right:auto; }
+#coaPanel .coa-editor { grid-template-columns:1fr 1.5fr 2.2fr; }
+#coaPanel .coa-member { grid-template-columns:1.55fr 1.3fr minmax(135px,.75fr) 1.4fr auto; }
+#coaPanel .coa-add { grid-template-columns:minmax(0,600px) auto; justify-content:start; }
+#coaPanel .coa-terms { grid-template-columns:repeat(5,1fr) 1.4fr; }
+#coaPanel .coa-probe { grid-template-columns:2.5fr repeat(4,1fr) auto; margin-block:10px; }
+#desk #coaPanel label { display:grid; gap:4px; color:var(--secondary); min-width:0; font-size:12px; margin:0; }
+#desk #coaPanel :is(input,select) { width:100%; max-width:100%; text-overflow:ellipsis; }
+#desk #coaPanel :is(input,select):disabled { opacity:1; padding-inline:0; color:var(--ink); background:transparent; border:0; border-bottom:1px solid var(--line); border-radius:0; appearance:none; }
+#coaPanel .coa-scroll { overflow:auto; max-height:540px; border:1px solid var(--line); border-radius:4px; }
+#coaPanel table { min-width:0; width:100%; border-collapse:separate; border-spacing:0; }
+#desk #coaPanel :is(td,th) { font-size:13px; padding:7px 10px; text-align:right; border:0; border-bottom:1px solid var(--line); border-right:1px solid var(--line); min-width:165px; max-width:325px; white-space:normal; overflow-wrap:anywhere; line-height:1.4; vertical-align:top; }
+#desk #coaPanel th { font-weight:600; }
+#desk #coaPanel th[scope=row] { position:sticky; left:0; text-align:left; background:var(--paper); color:var(--ink); z-index:1; }
+#desk #coaPanel th[scope=col] { position:sticky; top:0; z-index:2; color:var(--accent); }
+#desk #coaPanel .coa-results th[scope=col]:nth-child(2) { color:var(--baseline); }
+#desk #coaPanel th[scope=col]:first-child { left:0; z-index:3; color:var(--ink); text-align:left; }
+#desk #coaPanel .coa-met { color:var(--good); }
+#desk #coaPanel .coa-meter { position:relative; margin:6px 0 3px; background:var(--line); width:100%; height:5px; }
+#desk #coaPanel .coa-meter span { display:block; height:100%; background:var(--series); }
+#desk #coaPanel .coa-meter i { display:block; position:absolute; top:-3px; width:2px; height:11px; background:var(--ink); transform:translateX(-1px); }
+#desk #coaPanel td:nth-child(2) .coa-meter span { background:var(--baseline); }
+#desk #coaPanel #coaMatrix tbody tr:nth-child(3) td { background:var(--soft); font-weight:650; }
+#desk #coaPanel #coaMatrix tr:hover td { background:var(--soft); }
+#desk #coaPanel .coa-warn:not(:empty) { overflow-wrap:anywhere; }
+#desk #coaPanel .coa-miss { color:var(--bad); }
+#desk #coaPanel .coa-unknown { color:var(--muted); }
+#desk #coaPanel .coa-detail { background:var(--paper); border:0; border-top:1px solid var(--line); padding:0; margin:0; }
+#desk #coaPanel .coa-detail summary { color:var(--accent); padding:10px 0 4px; font-size:13px; overflow-wrap:anywhere; font-weight:600; cursor:pointer; }
+#desk #coaPanel .coa-detail[open] summary { padding-bottom:10px; }
+#desk #coaPanel .coa-detail :is(th,td) { min-width:130px; }
+@media(max-width:1000px) {
+  #coaPanel :is(.coa-member,.coa-terms,.coa-probe) { grid-template-columns:repeat(3,minmax(0,1fr)); }
+}
+@media(max-width:720px) {
+  #desk #coaPanel .coa-body { padding:12px; gap:12px; }
+  #coaPanel > summary span { display:block; margin:3px 0 0 18px; }
+  #coaPanel .coa-fields { grid-template-columns:minmax(0,1fr); }
+  #coaPanel :is(.coa-terms,.coa-probe) { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  #coaPanel .coa-probe label:first-child { grid-column:1 / -1; }
+  #desk #coaPanel .coa-member { padding-block:10px; border-block:1px solid var(--line); }
+  #desk #coaPanel :is(th,td) { font-size:12px; min-width:150px; padding:7px; }
+  #desk #coaPanel table th:first-child { min-width:85px; max-width:100px; }
+  #desk #coaPanel button { min-height:38px; white-space:normal; }
+}

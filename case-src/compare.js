@@ -257,6 +257,9 @@ function renderComparison(){
   };
   const box=$("#runComparison") || create("div");
   if(!box.id){box.id="runComparison";pane.prepend(box);}
+  const host=$("#caseAlternatives") || create("div");
+  if(!host.id){host.id="caseAlternatives";box.before(host);}
+  renderAlternatives(host);
   const expanded=box.querySelector("details")?.open;
   const heading=create("div",undefined,"pair-head");
   heading.append(create("h2","Compare completed runs"));
