@@ -1,5 +1,9 @@
 # CASE 5.4 workbench
 
+## Local run review preview
+
+The review branch retains the 5.4.0 calculation engine and adds separately versioned review features. Use a fresh profile with fictional estimates. Complete a run, then open **Diagnostics → Review this run** or **Charts → Review & create PowerPoint**. See [Run review and recovery](case-src/review.md), [Independent calculation checks](case-src/verify.md), [Courses of action](case-src/alternatives.md) and [Editable briefings](case-src/briefing.md).
+
 [Open the offline workbench](Cost_Analysis_Simulation_Engine.html) in a modern browser. The root HTML contains the application, worker, Help and built-in examples. The portfolio entry and public URL are unchanged. The optional online example opens a preview before changing the working estimate. Local files continue to work offline.
 
 ## Working in 5.4
